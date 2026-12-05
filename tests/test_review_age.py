@@ -81,3 +81,36 @@ class ReviewAge(Tree):
             found = self.findings(data)
             self.assertEqual([item.tag for item in found],
                              ['REVIEW-AGE CONFIG'], data)
+
+    def test_malformed_values_are_config_findings_not_crashes(self):
+        self.write('docs/c.md', PAGE)
+        for data in (self.watch(days='x'), self.watch(days=-1),
+                     self.watch(days=True), self.watch(files='docs/*.md'),
+                     self.watch(files=[1]), {'review-age': {'pattern': 5}},
+                     {'review-age': {'days': 30}},
+                     {'review-age': [1, {'pattern': PATTERN, 'days': 400}]}):
+            found = self.findings(data)
+            self.assertEqual([item.tag for item in found],
+                             ['REVIEW-AGE CONFIG'], data)
+
+    def test_days_zero_makes_every_entry_due(self):
+        self.write('docs/c.md', PAGE)
+        found = self.findings(self.watch(days=0))
+        self.assertIn('2 reviewed 0+ days ago', found[0].message)
+
+    def test_optional_date_group_that_took_no_part_is_skipped(self):
+        self.write('docs/c.md', '# T\n\n_x_\n')
+        found = self.findings({'review-age': {
+            'pattern': r'^(?P<date>\d{4}-\d{2}-\d{2})?_x_$'}})
+        self.assertEqual(found, [])
+
+    def test_date_not_in_yyyy_mm_dd_form_is_bad(self):
+        self.write('docs/c.md', '# T\n\n_Checked: 20200101_\n')
+        found = self.findings({'review-age': {
+            'pattern': r'^_Checked: (?P<date>\S+)_$'}})
+        self.assertEqual([item.tag for item in found], ['BAD REVIEW DATE'])
+
+    def test_heading_label_falls_back_to_line_without_a_heading(self):
+        self.write('docs/c.md', 'intro\n_Checked: 2020-01-01_\n')
+        found = self.findings(self.watch())
+        self.assertIn('line 2 (2020-01-01)', found[0].message)

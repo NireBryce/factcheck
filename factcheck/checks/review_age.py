@@ -14,11 +14,16 @@ names what to run. Opt-in: nothing runs until `pattern` is set.
     action = "run the relevance pass in skill `concepts`"
 
 - `pattern` is a regex matched against each line outside fenced code; its
-  named group `date` holds a YYYY-MM-DD date. Required.
-- `days` (default 30): an entry this many days old or more is due.
-- `files`: globs narrowing scope `pages`; default every page in it.
-- `label`: `"heading"` (default) names an entry by the nearest heading
-  above its date line; `"line"` by its line number.
+  named group `date` holds a YYYY-MM-DD date. Required. A match where the
+  group took no part (an optional group) is skipped.
+- `days` (default 30): a whole number of days, 0 or more; an entry this
+  many days old or more is due.
+- `files`: a list of globs narrowing scope `pages`; default every page in
+  it.
+- `label`: `"heading"` (default) names an entry by the nearest ATX (`#`)
+  heading above its date line, or by line number when none is above it;
+  `"line"` always by line number. Setext (underlined) headings aren't
+  read.
 - `action`: text appended to the finding, saying what to run.
 
 Several kinds of dated line can be watched at once with an array of
@@ -26,10 +31,13 @@ tables, `[[review-age]]`, each taking the same keys.
 
 Findings:
 - REVIEW, one per page: the due entries, their dates and the action.
-- **REVIEW-AGE CONFIG** (hard): a pattern that doesn't compile or has no
-  `date` group, or a `label` other than the two above.
-- **BAD REVIEW DATE** (hard): a matched date that isn't a real date or is
-  in the future. A future date would silence the entry indefinitely, the
+- **REVIEW-AGE CONFIG** (hard): a pattern that isn't a string, doesn't
+  compile or has no `date` group; a watch that sets other keys but no
+  pattern, or isn't a table; a `days` that isn't a whole number 0 or
+  more; `files` that isn't a list of strings; or a `label` other than the
+  two above.
+- **BAD REVIEW DATE** (hard): a matched date that isn't a real YYYY-MM-DD
+  date or is in the future. A future date would silence the entry indefinitely, the
   same reason `dates` rejects one.
 """
 import datetime
@@ -51,13 +59,38 @@ def today():
     return datetime.date.today()
 
 
+ISO_DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
+
+
 def watches(cfg):
     """The configured watches: the section as one table or an array of
-    tables, keeping only those that set `pattern`."""
+    tables. An absent or empty section gives none, so the check is off."""
     section = cfg.section('review-age')
     tables = section if isinstance(section, list) else [section]
-    return [table for table in tables
-            if isinstance(table, dict) and table.get('pattern')]
+    return [table for table in tables if table != {}]
+
+
+def config_error(watch):
+    """Why a watch can't run, or None. Compiling the pattern is checked
+    separately, since that needs the compiled regex."""
+    if not isinstance(watch, dict):
+        return f'{watch!r} is not a table'
+    pattern = watch.get('pattern')
+    if pattern is None:
+        return 'sets keys but no `pattern`, so it watches nothing'
+    if not isinstance(pattern, str) or not pattern:
+        return f'pattern {pattern!r} is not a regex string'
+    label = watch.get('label', 'heading')
+    if label not in ('heading', 'line'):
+        return f'label {label!r} is not "heading" or "line"'
+    days = watch.get('days', DEFAULT_DAYS)
+    if isinstance(days, bool) or not isinstance(days, int) or days < 0:
+        return f'days {days!r} is not a whole number 0 or more'
+    files = watch.get('files', [])
+    if not (isinstance(files, list)
+            and all(isinstance(glob, str) for glob in files)):
+        return f'files {files!r} is not a list of globs'
+    return None
 
 
 def entries(text, regex):
@@ -72,7 +105,7 @@ def entries(text, regex):
             heading = match.group(1)
             continue
         match = regex.search(line)
-        if match:
+        if match and match.group('date') is not None:
             yield lineno, match.group('date'), heading
 
 
@@ -84,6 +117,10 @@ def check_review_age(root, cfg):
              for path in cfg.scope('pages')]
     for index, watch in enumerate(watches(cfg)):
         where = f'[review-age] #{index + 1}'
+        error = config_error(watch)
+        if error:
+            findings.append(Finding('REVIEW-AGE CONFIG', where, error))
+            continue
         try:
             regex = re.compile(watch['pattern'])
         except re.error as error:
@@ -95,20 +132,18 @@ def check_review_age(root, cfg):
                                     'pattern has no named group `date`'))
             continue
         label = watch.get('label', 'heading')
-        if label not in ('heading', 'line'):
-            findings.append(Finding(
-                'REVIEW-AGE CONFIG', where,
-                f'label {label!r} is not "heading" or "line"'))
-            continue
-        days = int(watch.get('days', DEFAULT_DAYS))
+        days = watch.get('days', DEFAULT_DAYS)
         action = watch.get('action', '')
         globs = [glob_regex(pattern) for pattern in watch.get('files', [])]
         for rel, path in pages:
             if globs and not any(rx.match(rel) for rx in globs):
                 continue
             due = []
-            for lineno, stamp, heading in entries(path.read_text(), regex):
+            text = path.read_text(errors='replace')
+            for lineno, stamp, heading in entries(text, regex):
                 try:
+                    if not ISO_DATE.fullmatch(stamp):
+                        raise ValueError(stamp)
                     dated = datetime.date.fromisoformat(stamp)
                 except ValueError:
                     findings.append(Finding(
