@@ -3,5 +3,5 @@
 from . import (  # noqa: F401
     anchors, commands, conflicts, contents, counts, dates, docrefs, drift,
     fixrefs, generated, history, issue_refs, lessons, links, paths, pins,
-    recipes, restatement, rules, siblings, skillfiles, skills, summaries,
-    symbol_refs)
+    recipes, restatement, review_age, rules, siblings, skillfiles, skills,
+    summaries, symbol_refs)
