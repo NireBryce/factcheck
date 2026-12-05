@@ -388,6 +388,42 @@ def check_shared(root, cfg):
         self.assertEqual(code, 2)
         self.assertIn("'nope' is not a directory", out.getvalue())
 
+    def test_a_file_is_not_a_directory(self):
+        from factcheck import config, plugins
+        (self.root / 'afile').write_text('')
+        cfg = config.Config(self.root, {'plugins': {'paths': ['afile']}})
+        with self.assertRaisesRegex(plugins.PluginConfigError,
+                                    "'afile' is not a directory"):
+            plugins.load(cfg)
+
+    def test_value_must_be_a_list_of_strings(self):
+        from factcheck import config, plugins
+        for value in ('scripts/lib', [1], ['scripts/lib', None]):
+            cfg = config.Config(self.root, {'plugins': {'paths': value}})
+            with self.assertRaisesRegex(plugins.PluginConfigError,
+                                        'must be a list of strings'):
+                plugins.load(cfg)
+
+    def test_absolute_entry_is_used_as_given(self):
+        from factcheck import config, plugins
+        absolute = str((self.root / 'scripts' / 'lib').resolve())
+        cfg = config.Config(self.root, {'plugins': {
+            'paths': [absolute], 'load': ['plugins/zz_user.py']}})
+        plugins.load(cfg)
+        self.assertEqual(sys.path.count(absolute), 1)
+
+    def test_fix_generated_reports_a_config_error_and_exits_2(self):
+        conf = self.root / 'factcheck.toml'
+        conf.write_text('[plugins]\npaths = ["nope"]\n')
+        page = self.root / 'p.md'
+        page.write_text('# P\n')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cli.main(['--root', str(self.root), '--config', str(conf),
+                             'fix-generated', str(page)], out=out)
+        self.assertEqual(code, 2)
+        self.assertIn("'nope' is not a directory", out.getvalue())
+
 
 if __name__ == '__main__':
     unittest.main()

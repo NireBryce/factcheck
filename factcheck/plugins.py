@@ -30,14 +30,24 @@ import sys
 
 
 class PluginConfigError(ValueError):
-    """`[plugins]` names something that isn't there."""
+    """`[plugins]` names something that isn't there, or isn't shaped
+    the way the key needs."""
 
 
 def add_paths(cfg):
     """Put each `[plugins] paths` directory on sys.path, first in list
-    order, once each. Raises PluginConfigError for a missing one."""
+    order, once each. A relative entry resolves against the root; an
+    absolute one is used as given. Raises PluginConfigError for a value
+    that isn't a list of strings, or an entry that isn't a directory.
+    Each plugin's own directory is inserted after these as it loads, so
+    a module beside a plugin shadows a same-named one in `paths`."""
+    listed = cfg.section('plugins').get('paths', [])
+    if not (isinstance(listed, list)
+            and all(isinstance(rel, str) for rel in listed)):
+        raise PluginConfigError(
+            f"[plugins] paths must be a list of strings, got {listed!r}")
     dirs = []
-    for rel in cfg.section('plugins').get('paths', []):
+    for rel in listed:
         path = (cfg.root / rel).resolve()
         if not path.is_dir():
             raise PluginConfigError(
