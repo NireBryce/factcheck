@@ -53,7 +53,7 @@ SYMBOL_OK = re.compile(r'<!--\s*symbol-ok:[^>]*-->')
 MENTION = re.compile(
     r'`([\w./-]+\.\w+)(?::\d+(?:-\d+)?)?`\s*\(([^()]*)\)')
 NAME = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\(\))?')
-QUOTED = re.compile(r'"([^"]+)"')
+QUOTED = re.compile(r'"([^"]*)"')
 SEE = ("a name beside a path that the file does not contain: a rename or "
        "removal the doc missed, or a deliberate historical name (mark it "
        "<!-- symbol-ok: reason -->)")
@@ -67,23 +67,45 @@ def names_in(parenthesised, exts=DEFAULT_EXTS):
     return None if items is None else [value for _, value in items]
 
 
+def split_items(parenthesised):
+    """The comma-separated items, not splitting inside double quotes, or
+    None when a quote is left open."""
+    items, current, inside = [], [], False
+    for char in parenthesised:
+        if char == '"':
+            inside = not inside
+        if char == ',' and not inside:
+            items.append(''.join(current))
+            current = []
+        else:
+            current.append(char)
+    if inside:
+        return None
+    items.append(''.join(current))
+    return items
+
+
 def items_in(parenthesised, exts=DEFAULT_EXTS, quoted=False):
-    """[('name', part) | ('text', literal)] for a parenthesis, or None
-    when any item is neither an identifier nor (with `quoted`) a
-    double-quoted literal, or is a file name. Quoted items are taken out
-    first, so a comma inside one doesn't split it."""
+    """[('name', part) | ('text', literal)] for a parenthesis, in the
+    order written, or None (the parenthesis is prose) when any
+    comma-separated item is neither an identifier nor, with `quoted`, a
+    single double-quoted literal, or is a file name. A comma inside quotes
+    doesn't split an item. The file-name rule applies to names only: a
+    quoted literal is text to find, whatever it ends in."""
+    items = split_items(parenthesised) if quoted else parenthesised.split(',')
+    if items is None:
+        return None
     out = []
-    if quoted:
-        for match in QUOTED.finditer(parenthesised):
-            literal = ' '.join(match.group(1).split())
+    for item in items:
+        item = item.strip()
+        if quoted and '"' in item:
+            match = QUOTED.fullmatch(item)
+            literal = ' '.join(match.group(1).split()) if match else ''
             if not literal:
                 return None
             out.append(('text', literal))
-        parenthesised = QUOTED.sub('', parenthesised)
-    for item in parenthesised.split(','):
-        item = item.strip().strip('`').strip()
-        if not item and out:
-            continue  # the slot a quoted item was taken out of
+            continue
+        item = item.strip('`').strip()
         if not NAME.fullmatch(item) or item.endswith(tuple(exts)):
             return None
         out.extend(('name', part)

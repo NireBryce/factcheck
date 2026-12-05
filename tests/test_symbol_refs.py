@@ -125,6 +125,23 @@ class QuotedText(Tree):
         self.assertEqual([item.message for item in found],
                          ['"a, b" does not occur in `discover.py`'])
 
+    def test_words_beside_a_quote_make_the_parenthesis_prose(self):
+        # `see` would otherwise be checked as a name in discover.py.
+        for doc in ('`discover.py` (see "def _safe")\n',
+                    '`discover.py` ("def _safe" "def _id_shaped")\n',
+                    '`discover.py` ("def _safe"x)\n',
+                    '`discover.py` ("def _safe", , `_safe`)\n'):
+            self.assertEqual(self.findings(doc), [], doc)
+
+    def test_missing_cited_file_is_left_to_paths(self):
+        self.assertEqual(self.findings('`gone.md` ("anything")\n'), [])
+
+    def test_findings_follow_the_written_order(self):
+        found = self.findings(
+            '`discover.py` ("not here", `_absent`, "nor here")\n')
+        self.assertEqual([item.tag for item in found],
+                         ['MISSING TEXT', 'MISSING SYMBOL', 'MISSING TEXT'])
+
     def test_quoted_items_are_prose_unless_opted_in(self):
         self.assertEqual(self.findings(
             '`rules.md` ("Say which rung you got to")\n', ON), [])
