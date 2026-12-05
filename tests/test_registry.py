@@ -327,5 +327,67 @@ def check_zz(root, cfg):
             registry.CHECKS.pop('zz-plugin')
 
 
+class PluginPaths(unittest.TestCase):
+    PLUGIN = '''
+from factcheck.findings import Finding
+from factcheck.registry import check
+import zz_shared_lib
+
+
+@check('zz-uses-shared')
+def check_shared(root, cfg):
+    return [Finding('SHARED', 'x', zz_shared_lib.MESSAGE)]
+'''
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = pathlib.Path(self.tmp.name)
+        (self.root / 'scripts' / 'lib').mkdir(parents=True)
+        (self.root / 'scripts' / 'lib' / 'zz_shared_lib.py').write_text(
+            "MESSAGE = 'from the shared lib'\n")
+        (self.root / 'plugins').mkdir()
+        (self.root / 'plugins' / 'zz_user.py').write_text(self.PLUGIN)
+        self.saved_path = list(sys.path)
+        self.addCleanup(self.restore)
+
+    def restore(self):
+        sys.path[:] = self.saved_path
+        sys.modules.pop('zz_shared_lib', None)
+        registry.CHECKS.pop('zz-uses-shared', None)
+
+    def test_listed_directory_is_importable_by_a_plugin(self):
+        from factcheck import config, plugins
+        cfg = config.Config(self.root, {'plugins': {
+            'paths': ['scripts/lib'], 'load': ['plugins/zz_user.py']}})
+        plugins.load(cfg)
+        found = registry.CHECKS['zz-uses-shared'].fn(self.root, cfg)
+        self.assertEqual(found[0].message, 'from the shared lib')
+
+    def test_path_is_added_once_across_loads(self):
+        from factcheck import config, plugins
+        cfg = config.Config(self.root, {'plugins': {'paths': ['scripts/lib']}})
+        plugins.load(cfg)
+        plugins.load(cfg)
+        entry = str((self.root / 'scripts' / 'lib').resolve())
+        self.assertEqual(sys.path.count(entry), 1)
+
+    def test_missing_directory_is_a_config_error(self):
+        from factcheck import config, plugins
+        cfg = config.Config(self.root, {'plugins': {'paths': ['nope']}})
+        with self.assertRaisesRegex(plugins.PluginConfigError, "'nope'"):
+            plugins.load(cfg)
+
+    def test_cli_reports_a_missing_directory_and_exits_2(self):
+        conf = self.root / 'factcheck.toml'
+        conf.write_text('[plugins]\npaths = ["nope"]\n')
+        out = io.StringIO()
+        code = cli.main(['--root', str(self.root), '--config', str(conf),
+                         'check'], out=out)
+        self.assertEqual(code, 2)
+        self.assertIn("'nope' is not a directory", out.getvalue())
+
+
 if __name__ == '__main__':
     unittest.main()

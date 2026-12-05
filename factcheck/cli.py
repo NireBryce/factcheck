@@ -308,7 +308,11 @@ def main(argv=None, out=None):
     if cmd in PIN_TOOLS:
         return _pin_tool(cmd, root, cfg, positional[1:], out)
 
-    plugins.load(cfg)
+    try:
+        plugins.load(cfg)
+    except plugins.PluginConfigError as error:
+        out.write(f"{error}\n")
+        return 2
     return _run_checks(cmd, root, cfg, skip, out)
 
 
