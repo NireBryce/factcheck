@@ -70,6 +70,21 @@ class Contents(Tree):
         f = self.findings()
         self.assertEqual([finding.tag for finding in f], ['MISSING CONTENTS'])
 
+    def test_min_headings_below_one_is_treated_as_one(self):
+        self.write_page('# T\n\n## Only\n\ntext\n')
+        for value in (0, -1):
+            f = self.findings({'contents': {'min-headings': value}})
+            self.assertEqual([finding.tag for finding in f],
+                             ['MISSING CONTENTS'], value)
+        self.write_page('# T\n\ntext\n')
+        self.assertEqual(self.findings({'contents': {'min-headings': 0}}),
+                         [])
+
+    def test_min_headings_and_exempt_combine(self):
+        self.write_page('# T\n\n## A\n\n## B\n\n## C\n')
+        self.assertEqual(self.findings({'contents': {
+            'min-headings': 3, 'exempt': [r'wiki/page\.md']}}), [])
+
     def test_short_page_block_is_still_checked_for_staleness(self):
         self.write_page('# T\n\n## Contents\n\n- [Gone](#gone)\n\n'
                         '## Only\n\ntext\n')
