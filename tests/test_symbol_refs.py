@@ -86,3 +86,49 @@ class SymbolRefs(Tree):
     def test_untracked_file_is_not_read(self):
         self.write('untracked.py', 'x = 1\n')
         self.assertEqual(self.findings('`untracked.py` (`_gone`)\n'), [])
+
+
+QUOTED = {'symbol-refs': {'enable': True, 'quoted': True}}
+
+
+class QuotedText(Tree):
+    def setUp(self):
+        super().setUp()
+        subprocess.run(['git', 'init', '-q', str(self.root)], check=True)
+        self.write('src/pkg/discover.py',
+                   'def _safe(x):\n    return x\n\n'
+                   'def _id_shaped(x):\n    return x\n')
+        self.write('src/pkg/rules.md',
+                   '# Rules\n\nSay which rung\nyou reached, never more.\n'
+                   '_Sibling reviewed: 2026-01-01 -- why_\n')
+
+    def findings(self, doc, data=QUOTED):
+        self.write('README.md', doc)
+        subprocess.run(['git', '-C', str(self.root), 'add', '.'], check=True)
+        return symbol_refs.check_symbol_refs(self.root, self.cfg(data))
+
+    def test_present_text_passes_across_a_line_wrap(self):
+        self.assertEqual(self.findings(
+            '`rules.md` ("Say which rung you reached")\n'
+            '`rules.md` ("_Sibling reviewed:")\n'), [])
+
+    def test_absent_text_is_a_hard_finding(self):
+        found = self.findings('`rules.md` ("Say which rung you got to")\n')
+        self.assertEqual([(item.tag, item.path, item.review)
+                          for item in found],
+                         [('MISSING TEXT', 'README.md:1', False)])
+        self.assertIn('"Say which rung you got to"', found[0].message)
+
+    def test_text_and_names_mix_and_commas_stay_inside_quotes(self):
+        found = self.findings(
+            '`discover.py` (`_safe`, "def _id_shaped", "a, b")\n')
+        self.assertEqual([item.message for item in found],
+                         ['"a, b" does not occur in `discover.py`'])
+
+    def test_quoted_items_are_prose_unless_opted_in(self):
+        self.assertEqual(self.findings(
+            '`rules.md` ("Say which rung you got to")\n', ON), [])
+
+    def test_opt_out_line_is_skipped(self):
+        self.assertEqual(self.findings(
+            '`rules.md` ("gone") <!-- symbol-ok: historical -->\n'), [])
