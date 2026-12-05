@@ -11,16 +11,18 @@ meant to stay scannable. This check holds named pages under a limit:
 
 Each key is a glob (the config's glob language) matched against the pages
 in scope `pages`. A value is a word limit: a number, or a string naming
-another setting as `section.key`, so the cap moves with that setting. The
-table form adds `fix`, a command the finding names.
+another setting as `section.key` (split at the first dot, so the section
+name has none), and the cap moves with that setting. The table form adds
+`fix`, a command string the finding names.
 
 Words are counted as `wc -w` counts them, the same count `siblings` uses,
 so the two checks agree about a page's length.
 
 Findings, all hard:
 - **OVER CAP**: a page over its limit.
-- **CAP CONFIG**: a value that is neither a number nor a set `section.key`,
-  or a glob that matches no page. A cap that matches nothing would pass
+- **CAP CONFIG**: a value that is neither a positive number nor a
+  `section.key` set to one, a `fix` that isn't a string, a `[caps]` that
+  isn't a table, or a glob that matches no page. A cap that matches nothing would pass
   forever, so a typo in a path fails instead of going quiet.
 """
 from ..findings import Finding
@@ -41,14 +43,18 @@ def resolve_limit(cfg, value):
     if isinstance(value, bool):
         return None, f'{value!r} is not a word count'
     if isinstance(value, int):
+        if value < 1:
+            return None, f'{value} is not a positive word count'
         return value, f'{value}-word cap'
     if isinstance(value, str):
         section, _, key = value.partition('.')
-        setting = cfg.section(section).get(key) if key else None
-        if isinstance(setting, int) and not isinstance(setting, bool):
+        table = cfg.section(section)
+        setting = table.get(key) if key and isinstance(table, dict) else None
+        if (isinstance(setting, int) and not isinstance(setting, bool)
+                and setting >= 1):
             return setting, f'{setting}-word cap from `{value}`'
-        return None, (f'names `{value}`, which is not set to a number in '
-                      'this config')
+        return None, (f'names `{value}`, which is not set to a positive '
+                      'number in this config')
     return None, f'{value!r} is not a word count or a `section.key` name'
 
 
@@ -57,11 +63,21 @@ def check_caps(root, cfg):
     findings = []
     pages = [(path.relative_to(root).as_posix(), path)
              for path in cfg.scope('pages')]
-    for pattern, value in cfg.section('caps').items():
+    caps = cfg.section('caps')
+    if not isinstance(caps, dict):
+        return [Finding('CAP CONFIG', 'caps',
+                        f'[caps] must be a table of glob = limit, '
+                        f'got {caps!r}')]
+    for pattern, value in caps.items():
         fix = None
         if isinstance(value, dict):
             fix = value.get('fix')
             value = value.get('words')
+            if fix is not None and not isinstance(fix, str):
+                findings.append(Finding(
+                    'CAP CONFIG', pattern,
+                    f'`fix` must be a command string, got {fix!r}'))
+                continue
         limit, label = resolve_limit(cfg, value)
         if limit is None:
             findings.append(Finding('CAP CONFIG', pattern, label))
@@ -75,7 +91,7 @@ def check_caps(root, cfg):
                 'fails'))
             continue
         for rel, path in matched:
-            count = words(path.read_text())
+            count = words(path.read_text(errors='replace'))
             if count > limit:
                 message = f'{count} words, over its {label}'
                 if fix:

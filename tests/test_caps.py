@@ -65,6 +65,47 @@ class Caps(Tree):
             self.assertEqual([finding.tag for finding in found],
                              ['CAP CONFIG'], value)
 
+    def test_non_positive_limit_is_a_config_finding(self):
+        self.write('docs/page.md', SHORT)
+        for value in (0, -1):
+            found = self.findings({'caps': {'docs/page.md': value}})
+            self.assertEqual([finding.tag for finding in found],
+                             ['CAP CONFIG'], value)
+
+    def test_name_pointing_at_a_non_table_or_non_number(self):
+        self.write('docs/page.md', SHORT)
+        for data in ({'title': 'x'}, {'s': {'k': 'ten'}}, {'s': {'k': True}},
+                     {'s': {'k': -5}}):
+            name = 'title.x' if 'title' in data else 's.k'
+            found = self.findings({**data, 'caps': {'docs/page.md': name}})
+            self.assertEqual([finding.tag for finding in found],
+                             ['CAP CONFIG'], data)
+
+    def test_caps_that_is_not_a_table_is_a_config_finding(self):
+        self.write('docs/page.md', SHORT)
+        found = self.findings({'caps': 5})
+        self.assertEqual([finding.tag for finding in found], ['CAP CONFIG'])
+
+    def test_non_string_fix_is_a_config_finding(self):
+        self.write('docs/page.md', LONG)
+        found = self.findings({'caps': {'docs/page.md': {
+            'words': 10, 'fix': 5}}})
+        self.assertEqual([finding.tag for finding in found], ['CAP CONFIG'])
+
+    def test_page_at_exactly_its_cap_passes(self):
+        self.write('docs/page.md', SHORT)
+        self.assertEqual(self.findings({'caps': {'docs/page.md': 5}}), [])
+
+    def test_no_fix_means_no_fix_text(self):
+        self.write('docs/page.md', LONG)
+        found = self.findings({'caps': {'docs/page.md': 10}})
+        self.assertNotIn('run `', found[0].message)
+
+    def test_undecodable_page_is_counted_not_fatal(self):
+        self.write('docs/page.md', SHORT)
+        (self.root / 'docs/page.md').write_bytes(b'\xff\xfe one two\n')
+        self.assertEqual(self.findings({'caps': {'docs/page.md': 10}}), [])
+
     def test_glob_matching_no_page_is_a_config_finding(self):
         self.write('docs/page.md', SHORT)
         found = self.findings({'caps': {'docs/typo.md': 10}})
