@@ -2,14 +2,21 @@
 plugin tests use the same ones, so a plugin test exercises the real
 `Finding`, `@check` and `Config` instead of stubs that can drift.
 
+    import pathlib
     from factcheck.testing import Tree, run_check
+
+    # tests/ sits beside plugins/ in the consuming repo.
+    PLUGIN = pathlib.Path(__file__).resolve().parents[1] / 'plugins/roster.py'
 
     class MyRosterTest(Tree):
         def test_missing_host_is_found(self):
             self.write('docs/hosts.md', '# Hosts\\n')
             found = run_check('my-roster', self.root,
-                              {'plugins': {'load': ['plugins/roster.py']}})
+                              {'plugins': {'load': [str(PLUGIN)]}})
             self.assertEqual([item.tag for item in found], ['MY TAG'])
+
+The plugin path is absolute because the temp tree holds only what the
+test writes; a relative path resolves against that tree.
 
 Stdlib only, like the rest of the package, so a test runs under a bare
 `python3` with this package on `PYTHONPATH`.

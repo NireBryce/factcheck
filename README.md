@@ -234,19 +234,25 @@ result as a real run does. Stdlib only, so the test runs under a bare
 `python3` with factcheck on `PYTHONPATH`:
 
 ```python
+import pathlib
 from factcheck.testing import Tree, run_check
+
+# tests/ sits beside plugins/ in the consuming repo.
+PLUGIN = pathlib.Path(__file__).resolve().parents[1] / 'plugins/my-checks.py'
 
 class RosterTest(Tree):
     def test_missing_host_is_found(self):
         self.write('docs/hosts.md', '# Hosts\n')
         found = run_check('my-roster', self.root,
-                          {'plugins': {'load': ['plugins/my-checks.py']}})
+                          {'plugins': {'load': [str(PLUGIN)]}})
         self.assertEqual([f.tag for f in found], ['MY TAG'])
 ```
 
-A relative plugin path resolves against the root the test passes; pass
-an absolute path to load the plugin from its real place in the consuming
-repo. A test that runs git should
+The temp tree holds only what the test writes, so the example loads the
+plugin by absolute path from its real place in the consuming repo; a
+relative path resolves against the temp tree. `run_check` lets a
+check's exceptions reach the test, including the not-a-git-checkout
+error a real run reports as skipped. A test that runs git should
 call `strip_inherited_git_env()` once before it starts, as factcheck's own
 suite does.
 
