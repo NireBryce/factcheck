@@ -11,6 +11,10 @@ Two halves:
 
 A page with no `##` headings at all is skipped either way -- there is
 nothing to list, and the fixer declines to write an empty block.
+`[contents] min-headings` (default 1) raises that floor for the missing
+half only: a page with fewer `##` headings needs no block, so a short
+page doesn't need an exempt pattern of its own. A block a short page
+does carry is still checked for staleness.
 
 `fix-contents` is the actual fix for every finding here (and for a broken
 anchor pointing at the page's own Contents block): it rewrites the block in
@@ -80,15 +84,18 @@ def actual_contents_items(text):
 @check('contents', order=100)
 def check_contents(root, cfg):
     findings = []
+    section = cfg.section('contents')
     exempt = [re.compile(rx) for rx in
-              cfg.section('contents').get('exempt', DEFAULT_EXEMPT)]
+              section.get('exempt', DEFAULT_EXEMPT)]
+    min_headings = max(1, int(section.get('min-headings', 1)))
     for path in cfg.scope('pages'):
         rel = path.relative_to(root).as_posix()
         text = path.read_text()
         actual = actual_contents_items(text)
         expected = expected_contents_items(text)
         if actual is None:
-            if expected and not any(rx.search(rel) for rx in exempt):
+            if (len(expected) >= min_headings
+                    and not any(rx.search(rel) for rx in exempt)):
                 findings.append(Finding(
                     'MISSING CONTENTS', str(path),
                     f"has {len(expected)} `##` headings but no '## Contents' "
