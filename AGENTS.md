@@ -162,8 +162,9 @@ broken and here is the fix" beats incident framing.
   is right.
 - **The plugin API is public.** Consumers' plugins import from
   `factcheck.findings`, `factcheck.registry`, `factcheck.fixers` and
-  `factcheck.mdcore`. Changing a signature there is a breaking change:
-  say so in the commit body and the PR.
+  `factcheck.mdcore`, and their tests import `factcheck.testing`.
+  Changing a signature there is a breaking change: say so in the commit
+  body and the PR.
 - **Commit messages:** Conventional Commits prefix on the first line
   (`feat:`, `fix:`, `docs:`, `chore:`, `test:`); the body says what, why
   and what was verified.
