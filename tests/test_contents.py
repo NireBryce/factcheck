@@ -55,6 +55,42 @@ class Contents(Tree):
         self.write('wiki/other-for-agents.md', '# T\n\n## A\n\n## B\n')
         self.assertEqual(self.findings(), [])
 
+    def test_min_headings_spares_a_short_page(self):
+        self.write_page('# T\n\n## Only\n\ntext\n')
+        self.assertEqual(
+            self.findings({'contents': {'min-headings': 3}}), [])
+
+    def test_min_headings_still_requires_a_block_at_the_floor(self):
+        self.write_page('# T\n\n## A\n\n## B\n\n## C\n')
+        f = self.findings({'contents': {'min-headings': 3}})
+        self.assertEqual([finding.tag for finding in f], ['MISSING CONTENTS'])
+
+    def test_min_headings_default_keeps_one_heading_pages_checked(self):
+        self.write_page('# T\n\n## Only\n\ntext\n')
+        f = self.findings()
+        self.assertEqual([finding.tag for finding in f], ['MISSING CONTENTS'])
+
+    def test_min_headings_below_one_is_treated_as_one(self):
+        self.write_page('# T\n\n## Only\n\ntext\n')
+        for value in (0, -1):
+            f = self.findings({'contents': {'min-headings': value}})
+            self.assertEqual([finding.tag for finding in f],
+                             ['MISSING CONTENTS'], value)
+        self.write_page('# T\n\ntext\n')
+        self.assertEqual(self.findings({'contents': {'min-headings': 0}}),
+                         [])
+
+    def test_min_headings_and_exempt_combine(self):
+        self.write_page('# T\n\n## A\n\n## B\n\n## C\n')
+        self.assertEqual(self.findings({'contents': {
+            'min-headings': 3, 'exempt': [r'wiki/page\.md']}}), [])
+
+    def test_short_page_block_is_still_checked_for_staleness(self):
+        self.write_page('# T\n\n## Contents\n\n- [Gone](#gone)\n\n'
+                        '## Only\n\ntext\n')
+        f = self.findings({'contents': {'min-headings': 3}})
+        self.assertEqual([finding.tag for finding in f], ['STALE CONTENTS'])
+
     def test_exempt_list_is_configurable(self):
         self.write_page(PAGE.split('## Contents')[0] + '## Alpha\n')
         f = self.findings({'contents': {'exempt': [r'wiki/page\.md']}})
