@@ -226,6 +226,30 @@ per invocation. See `plugins/example/pending-decisions.py` for the smallest
 real one. A fixer registers through `factcheck.fixers` and never joins
 `check`'s aggregate -- fixers rewrite files; checks only report.
 
+Test a plugin with `factcheck.testing`, the helpers factcheck's own suite
+uses: `Tree` (a unittest case with a temp repo and a `write` helper),
+`make_config(root, data)`, and `run_check(name, root, config)`, which
+loads the plugins the config lists, runs one check and validates its
+result as a real run does. Stdlib only, so the test runs under a bare
+`python3` with factcheck on `PYTHONPATH`:
+
+```python
+from factcheck.testing import Tree, run_check
+
+class RosterTest(Tree):
+    def test_missing_host_is_found(self):
+        self.write('docs/hosts.md', '# Hosts\n')
+        found = run_check('my-roster', self.root,
+                          {'plugins': {'load': ['plugins/my-checks.py']}})
+        self.assertEqual([f.tag for f in found], ['MY TAG'])
+```
+
+A relative plugin path resolves against the root the test passes; pass
+an absolute path to load the plugin from its real place in the consuming
+repo. A test that runs git should
+call `strip_inherited_git_env()` once before it starts, as factcheck's own
+suite does.
+
 ## Provenance: parity with check_docs.py
 
 factcheck generalizes a checker (`check_docs.py`) that lived inside the <!-- path-ok: the ancestor checker, in another repo -->
