@@ -34,6 +34,25 @@ def strip_inherited_git_env(environ=os.environ):
     return removed
 
 
+# Point git at no global or system config. A developer's global config can
+# turn on commit signing (`commit.gpgsign`), so a fixture's `git commit`
+# would ask their signing agent for approval, or fail where none is
+# running; other settings there (hooks, templates, `init.defaultBranch`)
+# would make results differ between machines. Fixtures set the identity
+# they commit with.
+ISOLATED_GIT_CONFIG = {'GIT_CONFIG_GLOBAL': os.devnull,
+                       'GIT_CONFIG_NOSYSTEM': '1'}
+
+
+def isolate_git_config(environ=os.environ):
+    """Sets ISOLATED_GIT_CONFIG in `environ`; returns the values it
+    replaced (None where unset). Called with strip_inherited_git_env when
+    the test package is imported."""
+    replaced = {name: environ.get(name) for name in ISOLATED_GIT_CONFIG}
+    environ.update(ISOLATED_GIT_CONFIG)
+    return replaced
+
+
 class Tree(unittest.TestCase):
     """A temp directory dressed up as a small repo, plus dict-configs."""
 
