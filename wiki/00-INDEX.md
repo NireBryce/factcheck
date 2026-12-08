@@ -2,11 +2,12 @@
 
 _Last modified: 2026-12-08_
 
-Working notes about this repo that are too long for `AGENTS.md` and
-don't belong in a skill: the wiki's own rules, its generated indexes and
-the concepts a reader meets without a definition. `README.md` (at the
-repo root) is the user-facing manual; `AGENTS.md` is the always-loaded
-summary for agents; this wiki holds the detail both point to.
+This wiki holds notes about the repository that are too long for
+`AGENTS.md` and don't belong in a skill: the wiki's own rules, its
+generated indexes, and definitions of terms used across the repository.
+`README.md` at the repository root is the user manual, and `AGENTS.md`
+is the contributor guide that agents load automatically. This wiki holds
+the detail both of them point to.
 
 ## Contents
 
@@ -40,17 +41,19 @@ summary for agents; this wiki holds the detail both point to.
   [concepts/glossary.md](concepts/glossary.md): the repo's terms,
   conventions and mechanisms, each with the file that carries it.
 - `wiki/meta/scripts/`: the wiki's scripts. `recent_pages.py` and
-  `concepts.py` back the generated tables and the concept checks;
-  `history_candidates.py` and `wiki_churn.py` only report.
+  `concepts.py` produce the generated tables and support the concept
+  checks; `history_candidates.py` and `wiki_churn.py` only print
+  reports.
 
-The past-mistakes index that `AGENTS.md` cites as "§N" lives in
-nixos-configs' wiki, the repo factcheck was extracted from.
+The lessons index that `AGENTS.md` refers to with "§N" is in the wiki
+of nixos-configs, the repository factcheck was extracted from.
 
 ## Why links and not a rewrite
 
-One fact written in two places drifts: the copy nobody edits stays
-wrong. So a page here links to the file that holds a fact (a module
-docstring, `AGENTS.md`, a skill) instead of restating it, and the
-exceptions are named in the style guide. The one deliberate duplication,
-a page and its `<page>-for-agents.md` sibling, has the `siblings` check under
-it.
+When a fact is written in two places, the two copies drift apart: one
+gets updated and the other stays wrong. So a page here links to the
+file that holds a fact (a module docstring, `AGENTS.md`, a skill)
+instead of restating it. The style guide lists the exceptions. The one
+intentional duplication, a page and its `<page>-for-agents.md` sibling,
+is guarded by the `siblings` check, which fails when the two fall out of
+step.

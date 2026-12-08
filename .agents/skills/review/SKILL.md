@@ -8,23 +8,25 @@ when_to_use: Reviewing a PR, branch or commit, or before saying your own change 
 
 ## Applies to
 
-You're asked to review a PR, branch or commit, yours or someone else's,
-or you're about to say "done" on your own change. It adds factcheck's
-own failure modes to a generic code-review pass. Not for writing a check
-from scratch; AGENTS.md "Before calling it done" covers that.
+You are asked to review a PR, branch or commit, whether yours or someone
+else's, or you are about to say your own change is done. This skill
+adds the ways a documentation checker typically goes wrong to an
+ordinary code review. For writing a new check from scratch, see
+AGENTS.md "Before calling it done" instead.
 
-## Run first: the mechanical checks
+## First, run the mechanical checks
 
-Reading a diff is never enough.
+Reading the diff alone is not enough.
 
 1. `scripts/check`: the tests, the registry listing and the self-check.
    It is exactly what CI runs.
-2. `git status --short`: an untracked new test or plugin file never ran
-   in CI.
-3. For a range of several commits, each commit green on its own (skill
-   `ship`, step 1).
-4. For a change to a check's behaviour, run it on a real consumer repo,
-   before and after, and diff the findings:
+2. `git status --short`: a new test or plugin file that was never
+   committed did not run in CI.
+3. For a range of several commits, check that each commit passes on its
+   own (skill `ship`, step 1).
+4. For a change to how a check behaves, run factcheck on a real
+   consuming repository before and after the change, and compare the
+   findings:
 
    ```sh
    python3 -m factcheck check --root <consumer> > /tmp/before.txt   # on origin/main
@@ -32,53 +34,59 @@ Reading a diff is never enough.
    diff /tmp/before.txt /tmp/after.txt
    ```
 
-   Every added or vanished finding is explained in the PR. That is the
-   *parity on a consumer* rung.
+   The PR should explain every finding that appears or disappears. This
+   is the *parity on a consumer* rung.
 
-## Read for: traps a diff can't show
+## Then read for problems the diff doesn't show
 
-- **A new check without a failing fixture.** Its test must fail with the
-  check removed or broken. Try it: comment out the check's core and run
-  the test.
-- **A test whose input is only the author's model of a doc** (nixos-configs §50). Prefer
-  a fixture lifted from a real consumer's docs.
-- **A trigger that never fires** (nixos-configs §28). Does the pattern occur in any real
-  input? A check that has never produced a finding outside its own test
-  is unproven.
-- **Silent misses in a regex over prose** (nixos-configs §22): `\w` misses `-`, a
-  backtick or a line wrap splits the token, case differs. Is there a
+- **A new check without a failing fixture.** Its test must fail when the
+  check is removed or broken. Try it: comment out the core of the check
+  and run the test.
+- **A test whose input reflects only the author's idea of what docs look
+  like** (nixos-configs §50). A fixture copied from a real consumer's
+  docs is better.
+- **A pattern that never occurs** (nixos-configs §28). Does what the
+  check looks for appear in any real input? A check that has never
+  reported anything outside its own test is unproven.
+- **A regular expression over prose that misses without error**
+  (nixos-configs §22): `\w` does not match `-`, a backtick or line break
+  can split the text being matched, or the case differs. Is there a
   fixture for each spelling the docs actually use?
-- **Hard vs REVIEW.** A heuristic that can be wrong on a correct doc must
-  emit `REVIEW`, never a hard finding that fails someone's CI.
-- **A new default that encodes one repo's conventions.** It must be
-  overridable in config, and the README's checks table must name the key.
-- **Stdlib only, 3.11 syntax.** No new import from outside the standard
-  library. No syntax or stdlib API newer than 3.11; CI's 3.11 job is the
-  backstop.
+- **Hard findings and REVIEW findings.** A heuristic that can be wrong
+  about a correct document must report `REVIEW`, never a hard finding
+  that would fail someone's CI.
+- **A new default that reflects one repository's conventions.** It must
+  be overridable in config, and the README's checks table must name the
+  config key.
+- **Standard library only, Python 3.11 syntax.** No new import from
+  outside the standard library, and no syntax or standard-library API
+  newer than 3.11. CI's 3.11 job catches what review misses.
 - **The plugin API.** A changed signature in `factcheck.findings`,
   `factcheck.registry`, `factcheck.fixers` or `factcheck.mdcore` breaks
-  consumers' plugins. Is it called out?
-- **Symlinks and fences.** Docs are walked in one place, which skips
-  symlinks; fences have one definition (`mdcore.fences`). A check that
-  globs or detects fences on its own reintroduces the bugs those exist to
-  prevent.
+  consumers' plugins. Does the change say so?
+- **Symlinks and code fences.** Documents are found by one shared
+  function, which skips symlinks, and there is one definition of a code
+  fence (`mdcore.fences`). A check that globs files or detects fences on
+  its own brings back the bugs those shared pieces exist to prevent.
 - **The README.** Did the change make its checks table, config keys or
-  examples stale (AGENTS.md, "A change that makes the README stale")?
+  examples out of date (AGENTS.md, "A change that makes the README
+  stale")?
 
-## Conventions worth flagging
+## Conventions to point out
 
-- Trailer `Co-Authored-By: <agent>`, name only. CI's trailers job fails
-  the PR otherwise.
-- Public text about a check says what it enforces, not what got past it.
-- A dated "as of" claim is when someone last looked, not proof (skill
-  `fact-hygiene`).
+- The trailer is `Co-Authored-By: <agent>`, with the name only. CI's
+  trailers job fails the PR otherwise.
+- Public text about a check says what it enforces, not which inputs got
+  past it before.
+- A dated "as of" claim records when someone last looked; it does not
+  prove the claim is still true (skill `fact-hygiene`).
 
-## Saying the outcome
+## Reporting the result
 
 Name the rung reached: *tests pass*, *self-check passes*, *parity on a
-consumer*, *used*. An undated "verified" means *tests pass*.
+consumer*, or *used*. A "verified" without a rung means *tests pass*.
 
 ## See also
 
-- `ship`: the pre-PR gate, from the author's side.
+- `ship`: the checks before opening a PR, from the author's side.
 - Adapted from nixos-configs' `review` skill.

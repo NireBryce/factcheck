@@ -8,22 +8,25 @@ when_to_use: Someone reports a false finding, a missed finding, a crash or odd o
 
 ## Applies to
 
-Someone reports a false finding, a missed finding, a traceback or "weird"
-output, and you're about to reproduce or diagnose it. Run this **before**
-that. Not for deciding whether to write up something you already found
-(`propose-issue`), and not when the user already points at the cause.
+Someone reports a false finding, a missed finding, a traceback, or
+output that looks wrong, and you are about to reproduce or diagnose it.
+Do this **before** you start. It does not apply when you are deciding
+whether to write up something you found yourself (use
+`propose-issue`), or when the user already points you at the cause.
 
 ## Why
 
-In the repo factcheck came from, hours went into re-deriving a bug from a
-live session when it had been written up two days earlier, one link
-from the docs index (nixos-configs §39, its issue 72). Prose saying "check
-first" didn't make the check happen; a triggered skill does.
+In the repository factcheck came from, hours were spent working out a
+bug again during a session when it had already been written up two days
+earlier, one link away from the docs index (nixos-configs §39, that
+repository's issue 72). A line in the docs saying "check first" did not
+make anyone check; a skill that is triggered by the situation does.
 
 ## Steps
 
-1. **Before reproducing**, search with a couple of guesses from the
-   report's wording (the finding's tag, the error text, the check name):
+1. **Before reproducing anything**, search using a few words from the
+   report, such as the finding's tag, the error text, or the check
+   name:
 
    ```sh
    gh issue list --repo NireBryce/factcheck --state all --search "<keywords>"
@@ -31,19 +34,23 @@ first" didn't make the check happen; a triggered skill does.
    grep -rn "<keywords>" README.md AGENTS.md tests/ examples/
    ```
 
-   A finding that only shows up in a consumer may be that consumer's
-   config or plugin. Look there too, but read only; don't file there
-   (`propose-issue`).
-2. **Hit:** read it fully and resume from where it left off. If it is
-   stale or wrong, fix *that*; don't start a parallel investigation.
-3. **No hit:** reproduce for real, with the reporter's input, not a
-   fixture you wrote from the description (AGENTS.md; nixos-configs §50).
-   The reporter's stated cause is a hypothesis until the code or the
-   reproduction shows it (§51). Once it's diagnosed, don't leave it only in your reply: propose an issue, and
-   add the failing input as a fixture test with the fix.
-4. **Say fixed vs verified precisely.** A fix with a passing fixture is
-   *tests pass*. It is *parity on a consumer* only once the reporter's
-   repo produces the right findings.
+   A finding that appears only in a consuming repository may come from
+   that repository's config or plugins. Look there as well, but only
+   read; don't file anything there (see `propose-issue`).
+2. **If you find a match**, read it in full and continue from where it
+   left off. If it is out of date or wrong, correct it rather than
+   starting a separate investigation.
+3. **If you find nothing**, reproduce the problem with the reporter's
+   actual input, not with a fixture you wrote from their description
+   (AGENTS.md; nixos-configs §50). Treat the reporter's explanation of
+   the cause as a guess until the code or the reproduction confirms it
+   (§51). Once you have a diagnosis, don't leave it only in your reply:
+   propose an issue, and add the failing input as a fixture test along
+   with the fix.
+4. **Be precise about "fixed" and "verified".** A fix with a passing
+   fixture test has reached *tests pass*. It reaches *parity on a
+   consumer* only when the reporter's repository produces the correct
+   findings.
 
 ## See also
 

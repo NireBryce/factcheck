@@ -2,18 +2,19 @@
 
 _Last modified: 2026-12-08_
 
-How pages in `wiki/` are laid out, named, linked and kept current. Read it
-before adding a page, splitting one, or reorganizing links. The rules
-come from [../00-INDEX.md](../00-INDEX.md)'s "Why links and not a
-rewrite" paragraph. How to write the prose itself is `AGENTS.md`'s "Write
-plainly" rule, which covers every file in the repo, not only the wiki.
-Adapted from nixos-configs' `wiki/meta/styleguide.md`, with that repo's
-topic folders left out.
+This page explains how pages in `wiki/` are laid out, named, linked and
+kept up to date. Read it before adding a page, splitting one, or
+reorganizing links. The rules follow from the "Why links and not a
+rewrite" section of [../00-INDEX.md](../00-INDEX.md). For how to write
+the prose itself, see the "Write plainly" rule in `AGENTS.md`, which
+applies to every file in the repository, not only the wiki. This page
+is adapted from nixos-configs' `wiki/meta/styleguide.md`, leaving out
+that repository's topic folders.
 
 > **Condensed version:**
-> [styleguide-for-agents.md](styleguide-for-agents.md): the same ground
-> with the narrative stripped out, for an agent loading it mid-task. Edit
-> both pages in the same change.
+> [styleguide-for-agents.md](styleguide-for-agents.md) covers the same
+> rules without the explanations, for an agent that loads it in the
+> middle of a task. Edit both pages in the same change.
 
 ## Contents
 
@@ -27,165 +28,181 @@ topic folders left out.
 
 ## Where a page goes
 
-- **`wiki/` root** holds only the entry point, `00-INDEX.md`, with a
-  `README.md` symlink to it. Everything else is in a folder.
+- **The `wiki/` root** holds only the entry point, `00-INDEX.md`, and a
+  `README.md` symlink to it. Every other page is in a folder.
 - **`wiki/meta/`** holds the wiki's own rules and indexes: this page and
   its sibling, the skills index, the two recent-pages tables, and
-  `scripts/`, the wiki's generators and reports.
-- **`wiki/concepts/`** holds the concept pages: `recent.md`, newest
-  first and capped in length, and `glossary.md`, which takes what ages
-  off `recent.md`. Skill `wiki-concepts` covers both.
+  `scripts/`, which contains the wiki's generators and reports.
+- **`wiki/concepts/`** holds the concept pages: `recent.md`, with the
+  newest entries first and a length limit, and `glossary.md`, which
+  receives entries as they move off `recent.md`. Skill `wiki-concepts`
+  covers both.
 - **A topic folder** (`wiki/<topic>/`) is added when two or more pages
-  share a reader. Give it a `00-INDEX.md` and a `README.md` symlink, and
-  link it from the root index.
+  serve the same reader. Give it a `00-INDEX.md` and a `README.md`
+  symlink, and link to it from the root index.
 - **`<page>-for-agents.md`** is the condensed sibling of a long page:
-  facts, paths, config keys, commands and traps, one line each. The rule
-  is in [Two audiences per page](#two-audiences-per-page).
+  facts, paths, config keys, commands and pitfalls, one line each. The
+  rule is in [Two audiences per page](#two-audiences-per-page).
 - **`<page>-history.md`** is a companion for a page that has collected
-  resolved incidents (a superseded design, a bug since fixed) whose
-  outcome still matters but whose account doesn't need loading on every
-  read. Don't reach for it by default. The test: does understanding the
-  *current* behaviour need this paragraph, or only understanding how it
-  came to be? Only the second kind moves, and the page keeps a one-to-two
-  sentence summary and a link. Procedure: skill `wiki-history-sweep`;
+  accounts of resolved problems (a replaced design, a bug that has been
+  fixed) whose outcome still matters, but which readers don't need on
+  every visit. Don't create one by default. The test is: does
+  understanding the *current* behaviour need this paragraph, or only
+  understanding how it came to be? Only paragraphs of the second kind
+  move, and the original page keeps a summary of one or two sentences
+  and a link. The procedure is skill `wiki-history-sweep`.
   `wiki/meta/scripts/history_candidates.py` lists sections that might
-  qualify, and most of its hits are wrong by design.
+  qualify; most of what it lists does not, and it is designed to err
+  that way.
 
 ## Naming
 
-- kebab-case, matching the subject exactly.
-- `00-INDEX.md` is reserved for a directory's index, never a
-  single-topic page. It sorts first in a listing.
-- Each directory with a `00-INDEX.md` also carries a `README.md` symlink
-  to it, the name GitHub shows by default. Edit the target; never link to
-  the symlink. factcheck's scopes skip symlinks, so the same bytes aren't
-  scanned twice.
-- Name a how-to page for the reader's task (adding a check), not for
-  the module it touches. A plural noun reads as a list of the things.
+- Use kebab-case, matching the subject exactly.
+- `00-INDEX.md` is reserved for a directory's index and is never used
+  for a page about a single topic. The name sorts first in a directory
+  listing.
+- Every directory with a `00-INDEX.md` also has a `README.md` symlink to
+  it, because that is the file GitHub displays by default. Edit the
+  target, and never link to the symlink. factcheck's scopes skip
+  symlinks, so the same content is not checked twice.
+- Name a how-to page after the reader's task (adding a check), not after
+  the module it touches. A plural noun suggests the page is a list of
+  those things.
 
 ## Content shape
 
-Every page opens like this:
+Every page starts like this:
 
 ```
 # Page title
 
 _Last modified: 2026-12-08_
 
-<intro prose: what this page is>
+<introduction: what this page is>
 
 > **Condensed version:** ...   (only on a page with a sibling)
 
 ## Contents
 ```
 
-- **`_Last modified: YYYY-MM-DD_`** right after the title. Whoever changes
-  a page's content bumps it to today in the same change; a mechanical
-  touch (a regenerated table, a Contents rewrite, a typo) doesn't. The
-  line orders [recently-changed.md](recently-changed.md) and is what the
-  `siblings` check compares. The `dates` check fails a page without it, or
-  with a malformed or future date; it can't tell whether the date is
-  still true, which is on the editor.
-- **`## Contents`**: one link per `##` heading, after the intro and the
-  condensed-version pointer. Write it with
-  `python3 -m factcheck fix-contents <page>`, never by hand: GitHub's
-  heading slugs drop punctuation in ways that are easy to get wrong, and
-  the fixer uses the same slug function the `anchors` check does. Pass
-  only the page you changed. `<page>-for-agents.md` siblings and the concept
-  pages carry no Contents block; `<page>-history.md` companions do.
-- **Index over restatement.** Link to the file that holds a fact (a
-  module docstring, `AGENTS.md`, a skill) rather than copying it in. When
-  a page starts collecting *why* instead of *where*, the reasoning
-  belongs in the linked file's own header. The exceptions: this page,
-  which has nothing to link to, and the concept pages, whose entries are
-  definitions by design.
-- **Dates are absolute** (`2026-12-08`), never "today" or "last week", so
-  a stale page can be recognized from its own text.
+- **`_Last modified: YYYY-MM-DD_`** comes directly after the title.
+  Whoever changes a page's content updates it to today's date in the
+  same change. A mechanical change (a regenerated table, a rewritten
+  Contents block, a typo fix) does not update it. The date determines
+  the order of [recently-changed.md](recently-changed.md), and it is
+  what the `siblings` check compares. The `dates` check fails a page
+  that lacks the line, or whose date is malformed or in the future. It
+  cannot tell whether the date is still accurate; that is the editor's
+  responsibility.
+- **`## Contents`** contains one link per `##` heading, placed after
+  the introduction and the condensed-version pointer. Generate it with
+  `python3 -m factcheck fix-contents <page>` rather than by hand:
+  GitHub's heading slugs drop punctuation in ways that are easy to get
+  wrong, and the fixer uses the same slug function as the `anchors`
+  check. Pass only the page you changed. `<page>-for-agents.md` siblings
+  and the concept pages have no Contents block; `<page>-history.md`
+  companions do.
+- **Link instead of restating.** Link to the file that holds a fact (a
+  module docstring, `AGENTS.md`, a skill) rather than copying the fact
+  in. When a page starts collecting explanations of *why* rather than
+  pointers to *where*, the explanation belongs in the header of the
+  linked file. The exceptions are this page, which has nothing to link
+  to, and the concept pages, whose entries are definitions by design.
+- **Write dates in full** (`2026-12-08`), never "today" or "last week",
+  so a reader can tell from the page itself that it may be out of date.
 - **See-also sections** point sideways to sibling pages and outward to
-  the skill that carries the general form of a trap. The wiki page is the
-  instance; the skill is the reusable lesson.
+  the skill that describes the general form of a pitfall. The wiki page
+  describes one instance; the skill holds the reusable lesson.
 
 ## Two audiences per page
 
-A page over **1,000 words** serves an agent one of two ways: a
-`<page>-for-agents.md` sibling, or a `## Quick facts` section as its first
-section after Contents.
+A page over **1,000 words** provides a condensed version for agents in
+one of two ways: a `<page>-for-agents.md` sibling, or a `## Quick facts`
+section as its first section after Contents.
 
-**A sibling** is for a page whose human half is long narrative, where the
-dense version is a fraction of it. The human page stays explanation for
-someone reading cold; the sibling is the same ground at maximum density,
-for an agent that loaded it to do one thing and pays for every token of
-narrative around that thing.
+**A sibling** suits a page whose main content is a long explanation,
+where the condensed version is a small fraction of it. The main page
+stays written for someone reading it with no background. The sibling
+covers the same ground as compactly as possible, for an agent that
+loaded it to do one thing and pays for every word of explanation around
+that thing.
 
-**Quick facts** is for a page that is already compact or procedural: a
-runbook, a reference table. There a sibling would restate the page and
-every edit would be paid twice. Put the dense facts at the top and leave
-the body as written. Fold an existing pair into this shape when the
-sibling passes about 45% of its source's words, or when the two halves
-change in the same commits most of the time.
+**Quick facts** suits a page that is already compact or procedural,
+such as a runbook or a reference table. A sibling would repeat that
+page, and every edit would have to be made twice. Put the condensed
+facts at the top and leave the rest of the page as it is. Merge an
+existing pair into this form when the sibling grows past about 45% of
+its source's length, or when the two halves usually change in the same
+commits.
 
 **What goes in a sibling**: paths, config keys, exact commands, check
-names, and each trap as one declarative line. Tables where a table fits.
-**What doesn't**: how something came to be, what was tried first, who
-confirmed it, the reasoning behind a choice, see-also sprawl. One
-see-also line back to the human page.
+names, and each pitfall as a single statement. Use tables where they
+fit. **What doesn't**: how something came about, what was tried first,
+who confirmed it, the reasoning behind a choice, and long see-also
+lists. Include one see-also line pointing back to the main page.
 
-**One thing that looks like narration and isn't**: a qualifier on a
+**One thing that looks like narrative but isn't**: a qualifier on a
 claim, such as `unverified` or `last checked <date>`. Who verified
-something is narration; whether it was verified is part of the fact, and
-a sibling that drops it states a guess as settled. Skill `fact-hygiene`.
+something is narrative, but whether it was verified is part of the
+fact. A sibling that drops the qualifier presents a guess as settled.
+See skill `fact-hygiene`.
 
 A page under 1,000 words may have a sibling but usually shouldn't: the
-sibling's own title, date line and back-link outweigh what compressing it
-saves. `<page>-history.md` companions and the glossary never need one.
+sibling's own title, date line and back-link cost more than the
+compression saves. `<page>-history.md` companions and the glossary never
+need one.
 
 ### The one deliberate duplication
 
-A pair states the same facts twice, against "index over restatement". It
-is allowed because `siblings` guards it. The check fails when:
+A pair of pages states the same facts twice, which goes against "link
+instead of restating". It is allowed because the `siblings` check
+guards it. The check fails when:
 
-- a sibling has no source page, or a page over the line has neither a
-  sibling nor a first-section `## Quick facts`;
-- **the sibling's `_Last modified:_` predates its source's**, so editing a
-  page without following in its sibling fails the run and names the
-  pair. This is the point of the check;
+- a sibling has no source page, or a page over the length threshold has
+  neither a sibling nor a first-section `## Quick facts`;
+- **the sibling's `_Last modified:_` date is earlier than its source's**.
+  This means editing a page without updating its sibling fails the run
+  and names the pair, which is the main purpose of the check;
 - the two pages don't link to each other.
 
-It also reports a sibling over half its source's word count, as REVIEW
-only: cut narration, not facts, and if what's left is all load-bearing,
-over budget is the right answer.
+It also reports a sibling that is more than half the length of its
+source, as a REVIEW finding only. Cut explanation rather than facts; if
+everything left is needed, being over the limit is acceptable.
 
-A source edit with nothing to sync (a reorder, a typo) clears the
-staleness finding with a line on the sibling:
+If a change to the source page needs no change to the sibling (a
+reordering, a typo fix), add a line like this to the sibling to clear
+the date finding:
 
 ```
 _Sibling reviewed: 2026-12-08 -- header reorder, no facts moved_
 ```
 
-The reason is mandatory and a future date is itself a finding. Never bump
-the sibling's own date instead: that turns a caught omission into a
-silent one, and no check can tell the difference.
+The reason is required, and a date in the future is itself a finding.
+Never update the sibling's own date instead: that turns an omission the
+check would catch into one nobody sees, and no check can tell the
+difference.
 
 ## Linking
 
-- Relative paths, recomputed for the file's actual depth. Moving a page
-  means walking every link in it.
-- Link both ways: an index links down to a page, and the page links back
-  up.
-- `links` fails a link to a file that doesn't exist, `anchors` a
-  `#fragment` that names no heading, and `paths` reports a backticked
+- Use relative paths, computed for the file's actual depth in the tree.
+  Moving a page means checking every link in it.
+- Link in both directions: an index links down to a page, and the page
+  links back up.
+- `links` fails a link to a file that doesn't exist, `anchors` fails a
+  `#fragment` that matches no heading, and `paths` reports a backticked
   path that names no tracked file.
 
 ## Keeping this from rotting
 
-Whichever change makes a page stale corrects it in the same change, not
-as a follow-up (skill `wiki-sync`). Read an undated claim as a claim
-about when someone last looked, not about the tree today.
+The change that makes a page out of date also corrects it, rather than
+leaving it for a follow-up (skill `wiki-sync`). Read an undated claim as
+a statement about when someone last looked, not about the current state
+of the code.
 
 ### Generated regions
 
-A table whose every fact the repo already knows is not written by hand.
-It sits between two comment lines:
+A table made entirely of facts the repository already knows is not
+written by hand. It sits between two comment lines:
 
 ```
 <!-- generated:<name> -- from <source>, by `factcheck fix-generated`; ... -->
@@ -194,26 +211,29 @@ It sits between two comment lines:
 ```
 
 `python3 -m factcheck fix-generated <page>` rewrites everything between
-them from the source the marker names, and the `generated` check fails
-while a region is out of date. To change a generated fact, change its
-source and regenerate; an edit inside the region is undone on the next
-run. A regeneration is a mechanical touch: no date bump, no sibling edit.
+the markers from the source named in the first marker, and the
+`generated` check fails while a region is out of date. To change a
+generated fact, change its source and regenerate; an edit made inside
+the region is overwritten the next time it is regenerated. Regenerating
+counts as a mechanical change: don't update the date or edit the
+sibling for it.
 
-The regions here come from plugins in `plugins/`, loaded through
+The regions in this wiki come from plugins in `plugins/`, loaded through
 `.agents/factcheck`: `wiki_skills_index.py` (the skills index) and
 `wiki_recent_regions.py` (the two recent-pages tables). The recent-pages
-tables go stale whenever a page's date changes or a page is added, so
-`.githooks/pre-commit` regenerates and stages them when a commit stages a
-wiki page.
+tables go out of date whenever a page's date changes or a page is
+added, so `.githooks/pre-commit` regenerates them and adds them to the
+commit whenever a commit includes a wiki page.
 
 ### Concepts
 
-A term, convention or mechanism that a reader meets without a definition
+A term, convention or mechanism that readers meet without a definition
 gets an entry on [../concepts/recent.md](../concepts/recent.md) in the
-change that introduces it. Each entry names the files that carry the
-concept and a literal anchor text that must still be in one of them, so
-the `concepts` check (`plugins/wiki_concepts.py`) fails when the concept
-is renamed or removed and the entry isn't. Skill `wiki-concepts`.
+change that introduces it. Each entry names the files that contain the
+concept and an anchor, a piece of literal text that must still appear
+in one of those files. The `concepts` check (`plugins/wiki_concepts.py`)
+therefore fails when the concept is renamed or removed and the entry is
+not updated. See skill `wiki-concepts`.
 
 ## See also
 

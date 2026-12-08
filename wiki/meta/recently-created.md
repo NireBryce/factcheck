@@ -2,9 +2,9 @@
 
 _Last modified: 2026-12-08_
 
-The wiki pages added most recently, newest first, from git history with
-renames followed: a moved page keeps the date it was first added. A page
-not yet committed counts as created today. A `-for-agents` sibling isn't
+The wiki pages added most recently, newest first, taken from git history. Renames are
+followed, so a moved page keeps the date it was first added. A page
+that has not been committed yet counts as created today. A `-for-agents` sibling isn't
 listed separately. Pages edited recently:
 [recently-changed.md](recently-changed.md).
 
@@ -31,6 +31,6 @@ listed separately. Pages edited recently:
 
 Same as [recently-changed.md](recently-changed.md#how-it-stays-current):
 `wiki/meta/scripts/recent_pages.py` computes the rows, `.githooks/pre-commit`
-regenerates the table, and the `generated` check fails while it is stale.
-A shallow clone has no history to read, which the check reports as a
-finding.
+regenerates the table, and the `generated` check fails while it is out
+of date. A shallow clone has no history to read, and the check reports
+that as a finding.

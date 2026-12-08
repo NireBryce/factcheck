@@ -2,10 +2,11 @@
 
 _Last modified: 2026-12-08_
 
-Every skill in `.agents/skills/`, with what it does and when it fires.
-The table is generated from each skill's frontmatter, so it can't
-disagree with the skills themselves. `AGENTS.md` names which skills came
-from nixos-configs.
+Every skill in `.agents/skills/`, with what it does and when to use it.
+A skill is a written procedure for a recurring task, which an agent
+loads when the task comes up. The table is generated from each skill's
+frontmatter, so it always matches the skills themselves. `AGENTS.md`
+says which skills were adapted from nixos-configs.
 
 ## Contents
 
@@ -43,12 +44,14 @@ from nixos-configs.
 
 Each skill is a plain markdown file at `.agents/skills/<name>/SKILL.md`.
 Claude Code reads them through the `.claude/skills` symlink and lists
-each one by its `description` and `when_to_use` frontmatter; any other
-harness can read the files directly. The directory is flat: skills that
-share a prefix (`wiki-*`) sort together, which is the only grouping.
+each one by its `description` and `when_to_use` frontmatter; other
+agent harnesses, and people, can read the files directly. The directory
+has no subfolders. Skills that share a prefix (`wiki-*`) sort together,
+and that is the only grouping.
 
 ## Adding or changing a skill
 
-Skill `new-skill` covers the frontmatter. The `skill-files` and `skills`
-checks validate the files; this table changes when the frontmatter does,
-through `python3 -m factcheck fix-generated wiki/meta/skills-index.md`.
+Skill `new-skill` explains how to write the frontmatter. The
+`skill-files` and `skills` checks validate the files. When the
+frontmatter changes, regenerate this table with
+`python3 -m factcheck fix-generated wiki/meta/skills-index.md`.
