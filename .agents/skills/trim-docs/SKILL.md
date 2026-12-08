@@ -43,15 +43,18 @@ says which ones run here and over which files (`contents`, `dates` and
 - **Section names quoted in prose.** Skills cite AGENTS.md sections by
   their bold lead or heading text ("AGENTS.md, "Public text""). `docrefs`
   checks such a quote only when the word "section" or "heading" sits next
-  to it, so most of these citations are unchecked. Grep the old words
+  to it and the sentence names exactly one `.md` page in backticks or as
+  a link. A bare AGENTS.md doesn't count, so these citations are
+  effectively unchecked. Grep the old words
   before rewording a bold lead or a heading.
 - **`skills` and `skill-files`.** A backticked name next to the word
   "skill" must name a real directory under `.agents/skills/`; a skill's
   frontmatter must keep the shape skill `new-skill` describes.
 - **`links` and `paths`.** Relative links must resolve; a backticked
   filename that names no tracked file is a REVIEW.
-- **`docrefs` bare counts.** A number from three up directly before a
-  countable noun ("five skills") is a finding. Don't add one while
+- **`docrefs` bare counts.** A number from three up before "files",
+  "modules", "subdirectories", "hosts", "recipes" or "skills" ("five
+  skills") is a finding; other nouns go unchecked but rot the same way. Don't add one while
   rewording; name the items or point at the command that counts them
   (skill `fact-hygiene`, rule 4).
 - **§ numbers.** A "§N" here points at nixos-configs' lessons index
