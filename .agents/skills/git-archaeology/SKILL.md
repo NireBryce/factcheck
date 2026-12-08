@@ -8,46 +8,50 @@ when_to_use: Asked when something was removed, git log on a file's current path 
 
 ## Applies to
 
-You need the commit behind a date or claim you're recording, or "when
-was this check, key or comment removed?", and `git log` scoped to the
-file's current path came back empty. Also before concluding that no
-commit ever touched something: an empty result usually indicts the
-pathspec, not the history.
+You need the commit behind a date or claim you are about to record, or
+you are asked when a check, config key or comment was removed, and
+`git log` limited to the file's current path returned nothing. Use it
+also before concluding that no commit ever touched something: an empty
+result usually means the path filter was wrong, not that the history is
+empty.
 
-## The issue
+## The problem
 
-`git log -- <path>`, and the pickaxe `-S`/`-G` with a pathspec, match only
-commits where *that exact path* changed. A file that was moved or renamed
-doesn't match its old path. factcheck itself was extracted from a checker
-that lived under another repo's paths, so much of its history isn't in
-this repo at all: look in nixos-configs for anything older than the
-extraction.
+`git log -- <path>`, and the pickaxe options `-S` and `-G` combined with
+a path, only match commits in which *that exact path* changed. If the
+file was moved or renamed, commits made under its old path don't match.
+factcheck itself was extracted from a checker that lived at different
+paths in another repository, so much of its history is not in this
+repository at all. For anything older than the extraction, look in
+nixos-configs.
 
 ## Steps
 
-1. **Pick a needle that existed verbatim** where you expect the change,
-   such as the removed line's own words. A distinctive phrase beats a
-   common word.
-2. **Search across renames, not paths:**
+1. **Choose a search string that existed word for word** where you
+   expect the change, such as the exact text of the removed line. A
+   distinctive phrase works better than a common word.
+2. **Search across all paths the file has had:**
 
    ```sh
    git log --all --format='%h %cs %s' -S '<needle>' -- '*<filename>'
    ```
 
-   In a bare wildcard pathspec `*` crosses directory separators, so
-   `'*links.py'` matches every path the file has lived at. A distinctive
-   needle can drop the pathspec entirely.
-3. **Read `%cs`; don't pre-scope with `--since`/`--until`.** Filtering
-   results by date is safe; scoping the search with a wrong pathspec is
-   what produces the empty result. `%cs` is the committer date, when the
-   commit landed.
-4. **Verify the hit.** A pickaxe hit means the needle's count changed,
-   not that this is *the* commit: a move also changes it. Read it with
+   In a pathspec that is only a wildcard, `*` also matches directory
+   separators, so `'*links.py'` matches every path the file has had. With
+   a distinctive enough search string, you can leave out the pathspec
+   entirely.
+3. **Read the dates from `%cs` instead of narrowing with `--since` or
+   `--until`.** Filtering the results by date afterwards is safe; what
+   produces a wrongly empty result is narrowing the search with a wrong
+   path. `%cs` is the committer date, which is when the commit landed.
+4. **Check the result.** A pickaxe match means the number of occurrences
+   of the string changed in that commit, which a move also does, so it
+   is not necessarily the commit you want. Read it with
    `git show <hash> -- '*<filename>'`.
-5. **Record the hash and the date together**, so the claim stays
-   checkable after the next rename.
+5. **Record the hash together with the date**, so the claim can still be
+   checked after the next rename.
 
 ## See also
 
-`fact-hygiene` (where those hashes get recorded). Adapted from
-nixos-configs' `git-archaeology` skill.
+`fact-hygiene`, which covers where those hashes get recorded. Adapted
+from nixos-configs' `git-archaeology` skill.
