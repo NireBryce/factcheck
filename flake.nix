@@ -2,7 +2,7 @@
   description =
     "factcheck: checks the claims a project's documentation makes against the repository it documents";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =
     { self, nixpkgs }:
