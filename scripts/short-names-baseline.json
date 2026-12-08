@@ -49,7 +49,6 @@
   "tests/test_commands.py": 13,
   "tests/test_config.py": 11,
   "tests/test_conflicts.py": 15,
-  "tests/test_contents.py": 9,
   "tests/test_counts.py": 13,
   "tests/test_dates.py": 16,
   "tests/test_docrefs.py": 20,
