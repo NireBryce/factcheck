@@ -229,8 +229,9 @@ incident-report framing is not.
   hard finding claims to be correct and fails the run.
 - **The plugin API is public.** Consumers' plugins import from
   `factcheck.findings`, `factcheck.registry`, `factcheck.fixers` and
-  `factcheck.mdcore`. Changing a signature in those modules breaks
-  consumers, so say so in the commit body and the PR.
+  `factcheck.mdcore`, and their tests import `factcheck.testing`.
+  Changing a signature in those modules breaks consumers, so say so in
+  the commit body and the PR.
 - **Commit messages** start with a Conventional Commits prefix (`feat:`,
   `fix:`, `docs:`, `chore:`, `test:`). The body says what changed, why,
   and how it was verified.

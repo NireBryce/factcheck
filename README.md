@@ -270,6 +270,38 @@ them twice, so a caller can re-run the tool in the same process.
 Fixers register through `factcheck.fixers` and are never run by
 `check`: fixers rewrite files, while checks only report.
 
+Test a plugin with `factcheck.testing`, the helpers factcheck's own suite
+uses: `Tree` (a unittest case with a temp repo and a `write` helper),
+`make_config(root, data)`, and `run_check(name, root, config)`, which
+loads the plugins the config lists, runs one check and validates its
+result as a real run does. Stdlib only, so the test runs under a bare
+`python3` with factcheck on `PYTHONPATH`:
+
+```python
+import pathlib
+from factcheck.testing import Tree, run_check
+
+# tests/ sits beside plugins/ in the consuming repo.
+PLUGIN = pathlib.Path(__file__).resolve().parents[1] / 'plugins/my-checks.py'
+
+class RosterTest(Tree):
+    def test_missing_host_is_found(self):
+        self.write('docs/hosts.md', '# Hosts\n')
+        found = run_check('my-roster', self.root,
+                          {'plugins': {'load': [str(PLUGIN)]}})
+        self.assertEqual([f.tag for f in found], ['MY TAG'])
+```
+
+The temp tree holds only what the test writes, so the example loads the
+plugin by absolute path from its real place in the consuming repo; a
+relative path resolves against the temp tree. `run_check` lets a
+check's exceptions reach the test, including the not-a-git-checkout
+error a real run reports as skipped. A test that runs git should
+call `strip_inherited_git_env()` and `isolate_git_config()` once before
+it starts, as factcheck's own suite does: the first stops it reaching the
+repo a git hook ran it from, the second stops it reading the developer's
+global git config.
+
 ## Provenance: parity with check_docs.py
 
 factcheck is a generalized version of `check_docs.py`, a checker that <!-- path-ok: the ancestor checker, in another repo -->

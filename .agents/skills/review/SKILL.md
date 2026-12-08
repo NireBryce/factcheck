@@ -65,7 +65,8 @@ Reading the diff alone is not enough.
   newer than 3.11. CI's 3.11 job catches what review misses.
 - **Check for changes to the plugin API.** A changed signature in `factcheck.findings`,
   `factcheck.registry`, `factcheck.fixers` or `factcheck.mdcore` breaks
-  consumers' plugins. Does the change say so?
+  consumers' plugins, and one in `factcheck.testing` breaks their tests.
+  Does the change say so?
 - **Check that symlinks and code fences are handled centrally.** Documents are found by one shared
   function, which skips symlinks, and there is one definition of a code
   fence (`mdcore.fences`). A check that globs files or detects fences on

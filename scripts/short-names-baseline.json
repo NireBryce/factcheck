@@ -44,7 +44,6 @@
   "plugins/example/pending-decisions.py": 2,
   "scripts/ship.py": 2,
   "scripts/worktree.py": 2,
-  "tests/helpers.py": 4,
   "tests/test_anchors.py": 3,
   "tests/test_check_trailers.py": 26,
   "tests/test_cli_root.py": 2,
