@@ -101,7 +101,9 @@ switched off — no separate flag.
 The rows below are generated from the registry, so a check that registers
 without a description fails the self-check until it has one; the two prose
 columns are hand-written. `factcheck fix-generated README.md` regenerates
-it (`plugins/readme_checks_table.py`).
+it (`plugins/readme_checks_table.py`). Checks this repo registers through
+its own plugins, such as the wiki's `concepts`, are not part of the tool
+and have no row.
 
 <!-- generated:checks-table -- from the check and fixer registries, by factcheck; change the source, not this table. Hand-written, kept per row: claims it checks, bindings (config) -->
 
@@ -118,7 +120,7 @@ it (`plugins/readme_checks_table.py`).
 | `symbol-refs` | a name given beside a backticked path, `` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in that file as a whole word (dotted names check each part). A hard finding when the file resolves and lacks the name; a missing or untracked file is left to `paths`; a parenthesis that is not a plain name list is prose and skipped. Opt-in; a line with `<!-- symbol-ok: reason -->` is skipped | scope `docs`, `[symbol-refs] enable` |
 | `contents` | a page's `## Contents` list matches its own headings; a page that should have one has one | scope `pages`, `[contents] exempt` |
 | `pins` | every configured `[[pins]]` entry resolves to exactly one region of its file today — by 1-based `line`, by a `start`/`end` pair of literal per-line patterns, or by `heading` (+`level`) — and any `contains` text still sits inside the region; a selector matching more than one line resolves to nothing rather than to the first hit | config `[[pins]]` tables: `id`, `file`, one of `line` / `start`+`end` / `heading`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
-| `dates` | the `_Last modified: YYYY-MM-DD_` line exists right after the title, in exactly the configured shape, names a real date, and isn't in the future | scope `pages`, `[dates] line` |
+| `dates` | the `_Last modified: YYYY-MM-DD_` line exists right after the title, in exactly the configured shape, names a real date, and isn't in the future | scope `pages`, `[dates] line, exempt` |
 | `counts` | prose count claims — "all five hosts", "all three nixos hosts", "two of the three nixos hosts" — against actual counts | scope `docs`, `[counts] noun, classes, source, counters`, counters from plugins |
 | `generated` | every registered generated region exists on its home page and renders exactly what its source produces today; hand-written columns are carried per row, and a new row's empty hand cell is a finding until filled | regions registered by plugins |
 | `siblings` | the `<page>-for-agents.md` pairing: no orphans, long sources have a sibling (or a folded `## Quick facts` section), the sibling isn't older than its source unless a dated reviewed-line says why, word budget (REVIEW only), back-links both ways | scope `pages`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
@@ -267,17 +269,20 @@ docs domain is already public on its own site.
 ## Development
 
 ```sh
-scripts/check   # the tests, the registry listing, and the self-check
+scripts/check   # the tests, the short-names ratchet, the registry listing, and the self-check
 ```
 
 CI runs exactly that script on Python 3.11, 3.13 and 3.14, plus a check
 that a PR's commits carry the canonical agent trailer. No dependencies;
 no install. `git config core.hooksPath .githooks` wires the local hooks
-(trailer fix-up at commit, `scripts/check` before push).
+(trailer fix-up at commit, the wiki's recent-pages tables regenerated
+when a wiki page is staged, `scripts/check` before push).
 
 Agents working here start at [AGENTS.md](AGENTS.md) (`CLAUDE.md` is a
 symlink to it); the procedures for landing a change, reviewing one, and
-writing docs that stay true are skills under `.agents/skills/`.
+writing docs that stay true are skills under `.agents/skills/`. Longer
+working notes, the wiki's style guide and a glossary of the repo's terms
+are in [wiki/00-INDEX.md](wiki/00-INDEX.md).
 
 ## License
 

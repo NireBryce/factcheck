@@ -136,6 +136,7 @@ class WiringTest(unittest.TestCase):
                    for p in (ROOT / '.agents' / 'hooks').iterdir()}
         self.assertEqual(named, on_disk)
         for rel in named | {'.githooks/commit-msg', '.githooks/pre-push',
+                            '.githooks/pre-commit',
                             'scripts/check', 'scripts/check_trailers.py'}:
             self.assertTrue(os.access(ROOT / rel, os.X_OK), rel)
 

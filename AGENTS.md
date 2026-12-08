@@ -208,23 +208,75 @@ broken and here is the fix" beats incident framing.
   in CI over a PR's own commits. Any other agent's trailer passes through
   all three, so form it correctly at write time.
 - **Prose that means the person says "the user"**, never a name.
+- **Name variables for what they hold.** No one-character names in
+  Python: `result`, `repo`, `match`, `path`, not `r`, `p`, `m`. `_` for an
+  ignored value is the only exception. A letter makes the reader trace
+  back to its assignment to learn what it is. `scripts/short_names.py
+  check` (in `scripts/check`) holds each file to its count in
+  `scripts/short-names-baseline.json`, which only shrinks: after renaming,
+  run `scripts/short_names.py update` and commit the smaller baseline. A
+  file the baseline doesn't list is held to zero (nixos-configs §54).
+
+**Write plainly.** This applies to everything you write here: this file,
+skills, the wiki, code comments, commit messages, PR bodies. The readers
+are agents and contributors who haven't seen the history, and they need
+to act on the text.
+- Lead with the instruction or fact, then give the reason in one
+  sentence. A reader who knows why can handle the case the rule didn't
+  anticipate.
+- Use imperatives for instructions and plain declaratives for facts.
+  Define a term at first use, and call the same thing by the same name
+  throughout.
+- Show a command with its expected output instead of describing it with
+  adjectives.
+- Cut emphasis and filler: *deliberately, critically, importantly,
+  notably, actually, genuinely, simply*, "it's worth noting", "the key
+  insight", "turns out". If a point matters, say what breaks when it's
+  ignored.
+- Say literally what you mean: no metaphors ("bitten", "footgun", "paper
+  over"), no rhetorical questions, no "not X, but Y" framing where a
+  direct statement works, and no triplets chosen for rhythm.
+- Don't narrate your own process ("I found", "we discovered"). State the
+  result; for an incident, one dated line of facts.
+- Existing text is fixed when you edit that passage (skill
+  `boyscouting`), not in a sweep that buries the real change.
+
+## Docs
+
+The wiki is `wiki/`; start at `wiki/00-INDEX.md`, which routes by task.
+Its rules are `wiki/meta/styleguide.md`, condensed in
+`styleguide-for-agents.md`. A long page is either a pair (read the
+`<page>-for-agents.md` half) or opens with `## Quick facts` (read that first).
+Edit both halves of a pair in the same change: `siblings` fails
+otherwise. The mechanics are in `.agents/rules/wiki.md`, which Claude Code
+loads when a `wiki/**` file is read.
+
+A change that makes a wiki page stale corrects it in the same change
+(skill `wiki-sync`). A new page: skill `new-wiki-page`. A new term,
+convention or mechanism: an entry on `wiki/concepts/recent.md` (skill
+`wiki-concepts`). The past-mistakes index stays in nixos-configs; "§N"
+points there (top of this file).
 
 ## Commands
 
 ```sh
-scripts/check                        # tests + registry listing + self-check; what CI runs
+scripts/check                        # tests + short-names + registry listing + self-check; what CI runs
 python3 -m unittest tests.test_links # one test module
 python3 -m factcheck <check> --root <repo>   # one check against another repo
 python3 -m factcheck <check> --root <repo> --config <file>   # config kept outside that repo
 scripts/worktree.py new <branch>     # worktree off origin/main (skill use-a-worktree); prune cleans up
 scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the header says what each checks
+python3 -m factcheck fix-generated <page>   # rewrite a page's generated regions
+wiki/meta/scripts/concepts.py rotate|brief|review|checked|suggest|swept   # skill wiki-concepts
+wiki/meta/scripts/history_candidates.py | wiki_churn.py   # wiki reports, never fail
 ```
 
 `nix develop` gives a shell with Python 3.11 (the floor) as `python3`,
 plus git, gh and jq.
 
 `git config core.hooksPath .githooks` wires the git hooks: `commit-msg`
-fixes the trailer and `pre-push` runs `scripts/check`. Under Claude Code
+fixes the trailer, `pre-commit` regenerates the wiki's recent-pages
+tables when a wiki page is staged, and `pre-push` runs `scripts/check`. Under Claude Code
 the session-start hook sets it when it is unset.
 
 ## Skills
@@ -234,5 +286,7 @@ that directory. Every one is plain markdown; read the file when its task
 comes up. `ship`, `use-a-worktree`, `review`, `fact-hygiene`, `new-skill`,
 `boyscouting`, `git-archaeology`, `propose-issue`, `investigate-bug`,
 `handoff`, `trim-docs` and `explain-tricky-code` are adapted from
-nixos-configs' skills of the same names; `docs-audit` merges that repo's
-`docs-audit-all` and `wiki-fact-check`.
+nixos-configs' skills of the same names, as are the wiki's `new-wiki-page`,
+`wiki-sync`, `wiki-concepts` and `wiki-history-sweep`; `docs-audit` merges
+that repo's `docs-audit-all` and `wiki-fact-check`. Every skill, with what
+it does and when it fires, is listed in `wiki/meta/skills-index.md`.
