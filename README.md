@@ -135,14 +135,16 @@ part of the tool and have no row.
 | `links` | every relative markdown link resolves to a real file (percent-decoded first) | scope `docs` |
 | `anchors` | every `#fragment` resolves to a real heading, slugged the way GitHub renders it, including `-1` dedup counters | scope `docs` |
 | `paths` | backticked filenames in the docs that name no git-tracked file, matched by suffix (`checks/links.py` finds `factcheck/checks/links.py`) after dropping `./`/`../`. REVIEW only: historical names kept to explain a rename are a legitimate reason a mention won't resolve. Opt-in; a line with `<!-- path-ok: reason -->` is skipped | scope `docs`, `[paths] enable, exts, ignore` |
-| `symbol-refs` | a name given beside a backticked path, `` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in that file as a whole word (dotted names check each part). A hard finding when the file resolves and lacks the name; a missing or untracked file is left to `paths`; a parenthesis that is not a plain name list is prose and skipped. Opt-in; a line with `<!-- symbol-ok: reason -->` is skipped | scope `docs`, `[symbol-refs] enable` |
+| `symbol-refs` | a name given beside a backticked path, `` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in that file as a whole word (dotted names check each part). A hard finding when the file resolves and lacks the name; a missing or untracked file is left to `paths`; a parenthesis that is not a plain name list is prose and skipped. With `quoted = true`, a double-quoted item, `` `AGENTS.md` ("Say which rung you reached") ``, is literal text the file must contain, whitespace runs folded so a wrapped phrase matches (MISSING TEXT); each comma-separated item must be one quoted literal or one name, or the parenthesis is prose. Opt-in; a line with `<!-- symbol-ok: reason -->` is skipped | scope `docs`, `[symbol-refs] enable, quoted` |
 | `contents` | a page's `## Contents` list matches its own headings; a page that should have one has one (one with at least `min-headings` `##` headings, default 1, and not exempt) | scope `pages`, `[contents] exempt, min-headings` |
 | `pins` | every configured `[[pins]]` entry resolves to exactly one region of its file today — by 1-based `line`, by a `start`/`end` pair of literal per-line patterns, or by `heading` (+`level`) — and any `contains` text still sits inside the region; a selector matching more than one line resolves to nothing rather than to the first hit | config `[[pins]]` tables: `id`, `file`, one of `line` / `start`+`end` / `heading`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
 | `dates` | the `_Last modified: YYYY-MM-DD_` line exists right after the title, in exactly the configured shape, names a real date, and isn't in the future | scope `pages`, `[dates] line, exempt` |
 | `counts` | prose count claims — "all five hosts", "all three nixos hosts", "two of the three nixos hosts" — against actual counts | scope `docs`, `[counts] noun, classes, source, counters`, counters from plugins |
 | `generated` | every registered generated region exists on its home page and renders exactly what its source produces today; hand-written columns are carried per row, and a new row's empty hand cell is a finding until filled | regions registered by plugins |
 | `siblings` | the `<page>-for-agents.md` pairing: no orphans, long sources have a sibling (or a folded `## Quick facts` section), the sibling isn't older than its source unless a dated reviewed-line says why, word budget (REVIEW only), back-links both ways | scope `pages`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
+| `caps` | a page named by a glob stays at or under its word limit, counted as `wc -w` counts (the same count as `siblings`). A limit is a number or a `section.key` naming another setting, so the cap moves with it; the table form `{ words, fix }` names a command in the finding. A limit that resolves to no positive number, a non-string `fix`, or a glob that matches no page is a hard CAP CONFIG finding | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
 | `lessons-index` | a numbered lessons index stays whole: one `- **§N**` entry per lesson, linking its own `N-slug.md` article and stating the rule, each carrying the required fields (default `Home:` and `Enforced:`), an article for every number, no gaps from 1 to the top. Opt-in: off until `page` is set <!-- path-ok: example names -->. With `shape = "table"` the page is instead one table (default header Lesson, Rule, Home): every row has a Home, every skill and path the Home names resolves (hard), and a Home whose files share none of the rule's distinctive terms is a REVIEW | `[lessons] page, dir, exempt` (no default), `fields, marker`; table shape: `shape, columns, rule-column, home-column, min-overlap` |
+| `review-age` | dated review lines older than `days`: each line outside fenced code matching `pattern` (its named group `date`, YYYY-MM-DD) is aged, and a page's due entries are one REVIEW finding naming each by its nearest heading (or line) plus the configured `action`. A future, unreal or non-YYYY-MM-DD date, and a malformed watch (a pattern that isn't a regex string or has no `date` group, a watch with no pattern, a `days` that isn't a whole number 0 or more, `files` that isn't a list, an unknown `label`), are hard findings. Opt-in; several watches as `[[review-age]]` | scope `pages`, `[review-age] pattern, days, files, label, action` |
 | `drift` | where an accuracy pass should start: each doc's commits since its date (the `dates` line, else its last commit) under the files and directories it cites in backticks or links, markdown changes not counted. REVIEW only, top docs first; a commit under a cited path is a lead, not a claim the doc is wrong. Opt-in | scope `docs`, `[dates] line`, `[drift] enable, top, min-commits, min-dir-depth` |
 | `rules` | path-scoped rule files: frontmatter is exactly a non-empty `paths:` list of quoted globs, every glob matches a git-tracked file, and the pointer doc names each rule | `[rules] dir, pointer` |
 | `summaries` | every tracked file under a directory carries a marker line (default: `# package summary:` on package modules) | `[summaries] dir, suffix, marker, tag, exclude-*` |
@@ -230,7 +232,17 @@ List it in the config by its path relative to the repository root:
 ```toml
 [plugins]
 load = ["plugins/my-checks.py"]
+paths = ["scripts/lib"]   # optional: directories plugins import from
 ```
+
+A plugin's own directory is importable, for a plugin split across
+files. `paths` adds other repo directories, once each and before any
+plugin loads, for code a plugin shares with the rest of the repo (one
+parser used by both a check and a script). Entries resolve against the
+root; an absolute one is used as given. A plugin's own directory comes
+first on `sys.path`, so a module beside the plugin shadows a same-named
+one in `paths`. A value that isn't a list of strings, or an entry that
+isn't a directory, stops the run with exit 2 and names it.
 
 ```python
 # plugins/my-checks.py -- a complete minimal plugin
@@ -259,6 +271,38 @@ them twice, so a caller can re-run the tool in the same process.
 `plugins/example/pending-decisions.py` is the smallest real example.
 Fixers register through `factcheck.fixers` and are never run by
 `check`: fixers rewrite files, while checks only report.
+
+Test a plugin with `factcheck.testing`, the helpers factcheck's own suite
+uses: `Tree` (a unittest case with a temp repo and a `write` helper),
+`make_config(root, data)`, and `run_check(name, root, config)`, which
+loads the plugins the config lists, runs one check and validates its
+result as a real run does. Stdlib only, so the test runs under a bare
+`python3` with factcheck on `PYTHONPATH`:
+
+```python
+import pathlib
+from factcheck.testing import Tree, run_check
+
+# tests/ sits beside plugins/ in the consuming repo.
+PLUGIN = pathlib.Path(__file__).resolve().parents[1] / 'plugins/my-checks.py'
+
+class RosterTest(Tree):
+    def test_missing_host_is_found(self):
+        self.write('docs/hosts.md', '# Hosts\n')
+        found = run_check('my-roster', self.root,
+                          {'plugins': {'load': [str(PLUGIN)]}})
+        self.assertEqual([f.tag for f in found], ['MY TAG'])
+```
+
+The temp tree holds only what the test writes, so the example loads the
+plugin by absolute path from its real place in the consuming repo; a
+relative path resolves against the temp tree. `run_check` lets a
+check's exceptions reach the test, including the not-a-git-checkout
+error a real run reports as skipped. A test that runs git should
+call `strip_inherited_git_env()` and `isolate_git_config()` once before
+it starts, as factcheck's own suite does: the first stops it reaching the
+repo a git hook ran it from, the second stops it reading the developer's
+global git config.
 
 ## Provenance: parity with check_docs.py
 

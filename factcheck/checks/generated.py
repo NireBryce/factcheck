@@ -23,7 +23,11 @@ def fix_generated(root, cfg, files):
     Prints what it updated, any hand text a dropped row carried, and the
     findings still standing after the write (an empty hand cell to fill
     in); exits 1 while any remain."""
-    plugins.load(cfg)
+    try:
+        plugins.load(cfg)
+    except plugins.PluginConfigError as error:
+        print(f"fix-generated: {error}")
+        return 2
     pages = [(Path(f) if Path(f).is_absolute() else Path.cwd() / f).resolve()
              for f in files]
     root = Path(root).resolve()
