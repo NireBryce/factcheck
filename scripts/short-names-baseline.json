@@ -28,7 +28,6 @@
   "factcheck/checks/skillfiles.py": 24,
   "factcheck/checks/skills.py": 5,
   "factcheck/checks/summaries.py": 9,
-  "factcheck/checks/symbol_refs.py": 12,
   "factcheck/cli.py": 79,
   "factcheck/config.py": 13,
   "factcheck/findings.py": 5,
