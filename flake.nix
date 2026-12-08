@@ -31,5 +31,21 @@
     in
     {
       packages = forAll (pkgs: { default = pkg pkgs; });
+
+      # `nix develop`: what scripts/check and the agent hooks need.
+      # python3 is 3.11, the supported floor (AGENTS.md, Conventions), so
+      # a stdlib API newer than 3.11 fails here and not only in CI's 3.11
+      # job. jq is needed by the .agents/hooks guards and their tests; gh
+      # by scripts/ship.py and the issue-refs check.
+      devShells = forAll (pkgs: {
+        default = pkgs.mkShell {
+          packages = [
+            pkgs.python311
+            pkgs.git
+            pkgs.gh
+            pkgs.jq
+          ];
+        };
+      });
     };
 }
