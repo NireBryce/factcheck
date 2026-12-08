@@ -2,31 +2,11 @@ name: Bug report
 description: A finding that is wrong, drift that went uncaught, or a crash.
 labels: [bug]
 body:
-  - type: dropdown
+  - type: input
     id: check
     attributes:
       label: Check
-      description: "`factcheck checks` lists them; pick the one whose behavior is wrong, or \"not check-specific\"."
-      options:
-        - conflicts
-        - recipes
-        - skills
-        - skill-files
-        - links
-        - anchors
-        - paths
-        - contents
-        - dates
-        - counts
-        - generated
-        - siblings
-        - lessons-index
-        - drift
-        - rules
-        - summaries
-        - docrefs
-        - restatement
-        - not check-specific
+      description: "The check whose behavior is wrong, as `factcheck checks` names it, or \"not check-specific\"."
     validations:
       required: true
 
