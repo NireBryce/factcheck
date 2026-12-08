@@ -257,38 +257,52 @@ incident-report framing is not.
 
 **Write plainly.** This applies to everything written in this repo:
 this file, skills, the wiki, code comments, commit messages and PR
-bodies. Readers are agents and contributors who don't know the history
-and need to act on what they read.
+bodies.
 
-- Start with the instruction or fact, then give the reason in one
-  sentence. A reader who knows the reason can handle cases the rule
-  didn't anticipate.
-- Use the imperative for instructions and plain statements for facts.
+The test for every sentence is whether this reader can understand it
+and act on it: a contributor who knows Python, git and markdown, has not
+seen this repository's history, and arrived at the sentence from a
+search or a link rather than by reading from the top. If the reader
+would have to guess what a sentence refers to, what a term means, or
+why a rule exists, rewrite it until they wouldn't. Passing the checks
+below does not by itself mean a sentence passes this test.
+
+A sentence usually fails the test in one of these ways:
+
+- **The point comes after the story.** Start with the instruction or
+  fact, then give the reason in one sentence. A reader who knows the
+  reason can handle cases the rule didn't anticipate. Use the
+  imperative for instructions and plain statements for facts.
+- **It uses a term the reader hasn't met, or two names for one thing.**
   Define a term the first time you use it, and keep calling the same
   thing by the same name.
-- Show a command together with its expected output, rather than
-  describing it with adjectives.
-- Leave out emphasis and filler words: *deliberately, critically,
-  importantly, notably, actually, genuinely, simply*, "it's worth
-  noting", "the key insight", "turns out". If a point matters, say what
-  goes wrong when it is ignored.
-- Write every sentence so it is complete on its own. Don't leave out
-  the subject or verb because a heading, a bold label, a table column,
-  a list's lead-in or the previous sentence implies it. Write "This page
-  lists the wiki pages added most recently", not "The wiki pages added
-  most recently"; write "Use this skill when creating a page", not
-  "Creating a page." Repeating words from the heading is fine. Tables,
-  commands and file paths in a list are exempt, as are skill
-  `description` fields, which skill `new-skill` requires to start with a
-  verb.
-- Say literally what you mean. Avoid metaphors ("bitten", "footgun",
-  "paper over"), rhetorical questions, "not X, but Y" constructions
-  where a direct statement works, and lists of three chosen for rhythm.
-- Don't narrate your own process ("I found", "we discovered"). State the
-  result. For an incident, write one dated line of facts.
-- Fix the wording of existing text when you are editing that passage
-  for another reason (skill `boyscouting`), not in a separate sweep that
-  hides the real change in the diff.
+- **It depends on context it doesn't contain.** A sentence must be
+  complete on its own. Don't leave out the subject or verb because a
+  heading, a bold label, a table column, a list's lead-in or the
+  previous sentence implies it. Write "This page lists the wiki pages
+  added most recently", not "The wiki pages added most recently"; write
+  "Use this skill when creating a page", not "Creating a page."
+  Repeating words from the heading is fine. Tables, commands and file
+  paths in a list are exempt, as is the `description` field in a skill's frontmatter, which skill
+  `new-skill` requires to start with a verb.
+- **It describes instead of showing.** Show a command together with its
+  expected output, rather than describing it with adjectives.
+- **It signals importance instead of explaining it.** Words such as
+  *deliberately, critically, importantly, notably, actually, genuinely,
+  simply*, "it's worth noting", "the key insight" and "turns out" tell
+  the reader something matters without saying why. Say what goes wrong
+  when the point is ignored, or delete the word.
+- **It says something other than what it means.** Metaphors
+  ("bitten", "footgun", "paper over"), rhetorical questions, "not X,
+  but Y" constructions where a direct statement works, and lists of
+  three chosen for rhythm all make the reader translate before acting.
+- **It tells the writer's story.** "I found" and "we discovered" are
+  about the writer, not the code. State the result; for an incident,
+  write one dated line of facts.
+
+Fix the wording of existing text when you are editing that passage for
+another reason (skill `boyscouting`), not in a separate sweep that hides
+the real change in the diff.
 
 ## Docs
 

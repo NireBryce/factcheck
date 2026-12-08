@@ -79,24 +79,14 @@ are the ones a trim can break:
 
 ## Rewriting for a plain tone
 
-The readers are agents and contributors who don't know the history and
-need to act on the text. In the passages you edit:
-
-- Start with the instruction or fact, then give the reason in one
-  sentence. Use the imperative for instructions and plain statements
-  for facts.
-- Replace emphasis and filler (*deliberately, critically, importantly,
-  actually, simply*, "it's worth noting") with what goes wrong if the
-  point is ignored, or delete it.
-- Say literally what you mean: no metaphors, no rhetorical questions,
-  and no "not X, but Y" constructions where a direct statement works.
-- Define a term the first time you use it, and use one name for each
-  thing.
-- Write complete sentences. Don't rely on a heading, a bold label or
-  the previous sentence to supply a missing subject or verb (AGENTS.md,
-  "Write plainly").
-- Don't narrate the author's process ("I found"). State the result.
-- Show a command with its expected output rather than describing it.
+In the passages you edit, apply the reader test from AGENTS.md, "Write
+plainly": a contributor who has not seen the history and arrives at a
+sentence from a search or a link must be able to understand it and act
+on it. The same section lists the usual ways a sentence fails that test,
+such as a point buried after the story, an undefined term, a fragment
+that relies on its heading, or filler words in place of a reason. A
+trim that removes words but leaves the reader guessing has made the
+text worse.
 
 Fix only passages you are already editing for the trim. A repo-wide
 change of tone in the same diff hides the real change.
