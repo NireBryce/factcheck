@@ -26,7 +26,11 @@ handled the case better, that part is an issue here.
 
 ## Steps
 
-1. **Verify, don't recall.** Re-run the command or re-read the file.
+1. **Verify, don't recall.** Re-run the command or re-read the file. A
+   cause that came from a report, a subagent or memory is a hypothesis
+   until you have read the code or run the reproduction that shows it
+   (nixos-configs §51). Quote what you read; otherwise write "likely" in
+   the body and say what would confirm it.
 2. **Check it isn't already tracked** (skill `investigate-bug`, step 1).
    Stop if it is.
 3. **Ask with real content**: a title, a short drafted body and a label
