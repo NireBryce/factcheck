@@ -6,49 +6,57 @@ when_to_use: Noticing a stale comment, dead import, unused variable or similar s
 
 # Boyscouting
 
+"Boyscouting" means leaving code a little better than you found it, by
+fixing small problems in the files you are already working on.
+
 ## Applies to
 
-You're editing a file for a real task and notice something small and
-local: a stale comment, a dead import, a misnamed variable, a duplicated
-three-liner. Not for:
+You are editing a file as part of a real task and notice something
+small and local: an out-of-date comment, an unused import, a badly
+named variable, or a short block of code that is duplicated. It does not apply to the following cases:
 
-- a defect worth tracking: `propose-issue`;
-- a README claim your change made stale: fix it as part of the change
-  (AGENTS.md, "A change that makes the README stale");
-- a deliberate broad tidy-up: say so and make it the task.
+- a defect worth tracking: use `propose-issue`;
+- a README claim that your own change made out of date: fix it as part
+  of the change (AGENTS.md, "A change that makes the README stale");
+- an intentional broad cleanup: say that is what you are doing and make
+  it the task.
 
 ## The rule
 
-Fix only what the diff touches or sits next to. Put the fix in the same
-commit as the main task, and say in the commit body that it's incidental.
+Fix only what your diff already touches or what sits directly next to
+it. Put the fix in the same commit as the main task, and mention in the
+commit body that it is incidental.
 
 ## What qualifies
 
-- Small, obviously correct, and reviewable in seconds next to the real
-  change.
-- In a file, or lines next to ones, you're editing anyway. Having to open
-  a file you otherwise wouldn't makes it a separate task.
-- Changes no behaviour, no finding a check emits, and no plugin API. If
-  you can't tell that it's behaviour-neutral, it needs real verification
-  and isn't a quick tidy.
+- The fix is small, clearly correct, and can be reviewed in a few
+  seconds next to the main change.
+- It is in a file you are already editing, on or near lines you are
+  changing. If you would have to open a file you otherwise wouldn't, it
+  is a separate task.
+- It changes no behaviour, no finding a check reports, and no part of
+  the plugin API. If you cannot tell whether it changes behaviour, it
+  needs proper verification and is not a quick tidy-up.
 
 ## What doesn't
 
-- **A real bug**, even a tiny one, once it has a failure scenario:
-  `propose-issue`, unless the user is present and says to fix it now.
-- **A rename or restructure** because you'd have written it differently.
-- **A file you weren't going to touch.**
+- **A real bug does not qualify**, however small, once you can
+  describe how it fails. Use `propose-issue` instead, unless the user is present and tells you to fix
+  it now.
+- **Don't rename or restructure code** just because you would have
+  written it differently.
+- **Don't change a file you were not going to touch.**
 
 ## Steps
 
-1. Spot something small in a file you're already changing.
-2. If it needs another file or changes behaviour, stop and use
-   `propose-issue`, or mention it.
-3. Make the fix, minimal and local.
-4. Report it ("also removed an unused import in the same file") and add a
-   trailing clause to the commit body.
+1. Notice something small in a file you are already changing.
+2. If fixing it would need another file or change behaviour, stop, and
+   either use `propose-issue` or mention it to the user.
+3. Make the fix, keeping it minimal and local.
+4. Mention it in your report ("also removed an unused import in the
+   same file") and add a short note to the commit body.
 
 ## See also
 
-`propose-issue` (noticed, not fixed). Adapted from nixos-configs'
-`boyscouting` skill.
+`propose-issue`, for problems you notice but don't fix. Adapted from
+nixos-configs' `boyscouting` skill.
