@@ -220,6 +220,9 @@ scripts/worktree.py new <branch>     # worktree off origin/main (skill use-a-wor
 scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the header says what each checks
 ```
 
+`nix develop` gives a shell with Python 3.11 (the floor) as `python3`,
+plus git, gh and jq.
+
 `git config core.hooksPath .githooks` wires the git hooks: `commit-msg`
 fixes the trailer and `pre-push` runs `scripts/check`. Under Claude Code
 the session-start hook sets it when it is unset.
