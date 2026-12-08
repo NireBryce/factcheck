@@ -56,5 +56,5 @@ the rule fails CI.
 
 - The other skills in `.agents/skills/` are the worked examples.
 - Adapted from nixos-configs' `new-skill` skill. That repo's `**Needs:**`
-  tag for hook-dependent skills isn't used here, because factcheck has no
-  guard hooks.
+  tag for hook-dependent skills isn't used here: no skill here depends on
+  a guard hook in `.agents/hooks/` to be safe to follow.
