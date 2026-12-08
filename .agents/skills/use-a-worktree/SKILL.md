@@ -37,14 +37,42 @@ here.
 **Create**, based on `origin/main`:
 
 ```sh
-git -C <repo> fetch origin
-git -C <repo> worktree add <scratch>/wt-<branch> -b <branch> origin/main
+scripts/worktree.py new <branch> [--root <dir>]
 ```
 
-`<scratch>` is the scratch directory your harness names, or `/tmp`.
+It fetches, refuses a branch that exists locally or on `origin` or a
+path that exists, runs `git worktree add <root>/wt-<name> -b <branch>
+origin/main` (`<name>` is the branch minus its `feat/`-style prefix),
+and prints only the path. `<root>` defaults to `$AGENT_SCRATCH`, else
+the shared checkout's `.claude/worktrees/` (gitignored). Manual fallback:
+
+```sh
+git -C <repo> fetch origin
+git -C <repo> worktree add <root>/wt-<name> -b <branch> origin/main
+```
+
 Verify you are in it (`git -C <path> status -sb`) before anything that
-changes state. A shell tool can reset cwd between calls, so use absolute
-paths or `git -C`.
+changes state.
+
+**Claude Code: enter the worktree instead of typing its path on every
+call.** The Bash tool keeps a `cd` between calls only inside the
+session's working directories, and the scratchpad is outside them, so a
+scratchpad worktree needs `git -C <path>` or an absolute path on every
+command. Create it under the default `.claude/worktrees/`, then switch
+the session into it with the `EnterWorktree` tool (deferred: load it
+with `ToolSearch` `select:EnterWorktree,ExitWorktree`):
+
+```text
+EnterWorktree path=<repo>/.claude/worktrees/wt-<name>
+```
+
+After that, bare `git`, `scripts/check` and `gh` run in the worktree.
+Don't use `EnterWorktree name=...` for shipping work: it creates a
+`worktree-<name>` branch off the harness's own base, not your branch off
+`origin/main`. A worktree entered with `path` is not removed by
+`ExitWorktree`: call it with `action: "keep"`, then clean up as below.
+Other harnesses, and a shell tool that resets cwd between calls: use
+`git -C <path>` and absolute paths.
 
 **Give `worktree add` an absolute path.** `git -C <repo> worktree add
 <path>` resolves a relative `<path>` against `<repo>`, not your shell's
@@ -73,6 +101,19 @@ the wrong root (nixos-configs §44).
 **Clean up** when the work has shipped or been abandoned:
 
 ```sh
+scripts/worktree.py prune            # what it would remove; removes nothing
+scripts/worktree.py prune --yes
+```
+
+It looks only at linked worktrees under the same root as `new`, and
+removes one only when it is clean and either landed on `origin/main`
+(by patch-id, or by a PR gh records as merged, or detached with nothing
+ahead) or fresh (nothing ahead, never pushed, untouched for `--min-age`
+minutes, default 60). It never touches the shared checkout, the
+worktree it runs in, a locked one, or one on `main` or `master`.
+Manual fallback:
+
+```sh
 git -C <repo> worktree remove --force <path>
 git -C <repo> branch -d <branch>     # fails while a worktree holds it
 ```
@@ -84,4 +125,5 @@ prints it. Don't remove a worktree you don't recognize without checking
 ## See also
 
 - `ship`: step 1 uses throwaway detached worktrees.
-- Adapted from nixos-configs' `use-a-worktree` skill.
+- Adapted from nixos-configs' `use-a-worktree` skill, and
+  `scripts/worktree.py` from that repo's script of the same name.
