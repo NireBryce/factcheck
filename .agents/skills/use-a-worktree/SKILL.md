@@ -8,126 +8,142 @@ when_to_use: Before any task that will branch, commit, merge or check out, at th
 
 ## Applies to
 
-The first time in a session that you are about to run a git command
-that changes what is checked out or what a branch points at: `checkout
--b`, `commit`, `merge`, `branch -f`/`-d`. Not for read-only work:
-reading files, running `scripts/check` on what is checked out, grepping.
+Use this the first time in a session that you are about to run a git
+command that changes what is checked out or where a branch points:
+`checkout -b`, `commit`, `merge`, `branch -f` or `branch -d`. It is not
+needed for read-only work such as reading files, grepping, or running
+`scripts/check` on what is already checked out.
 
 Stay in the shared checkout when:
 
-- the user names it or says to work there;
+- the user names it or tells you to work there;
 - the task is about the shared checkout's own state;
-- you already made a worktree for this branch earlier in the
-  conversation (one per task, not one per command).
+- you already created a worktree for this branch earlier in the
+  conversation (use one worktree per task, not one per command).
 
 ## Why
 
-Two sessions sharing one checkout see each other's `checkout`, commits
-and branch deletions mid-task: files revert, branches change underneath,
-and `git branch -f` fails because the branch is checked out in the other
-session's directory. A worktree has its own directory and `HEAD` and
-shares everything else (branches, objects, `git worktree list`).
+Several sessions can work in the same repository at once. If they share
+one checkout, each sees the others' checkouts, commits and branch
+deletions while its own task is in progress: files change back, the
+current branch changes, and `git branch -f` fails because the branch is
+checked out in another session's directory. A git worktree is a second
+working directory for the same repository. It has its own files and its
+own `HEAD`, and shares everything else: branches, objects, and the list
+shown by `git worktree list`.
 
 ## How
 
 **Subagents under Claude Code:** pass `isolation: "worktree"` to the
-Agent tool. That needs `.claude/` to be a real directory, which it is
-here.
+Agent tool. This requires `.claude/` to be a real directory rather than
+a symlink, which it is in this repository.
 
-**Create**, based on `origin/main`:
+**Create a worktree** based on `origin/main`:
 
 ```sh
 scripts/worktree.py new <branch> [--root <dir>]
 ```
 
-It fetches, refuses a branch that exists locally or on `origin` or a
-path that exists, runs `git worktree add <root>/wt-<name> -b <branch>
-origin/main` (`<name>` is the branch minus its `feat/`-style prefix),
-and prints only the path. `<root>` defaults to `$AGENT_SCRATCH`, else
-the shared checkout's `.claude/worktrees/` (gitignored); with
-`$AGENT_SCRATCH` set, the worktree lands there instead, and
-`EnterWorktree` below needs that path. Manual fallback:
+The script fetches from origin. It refuses if the branch already exists
+locally or on `origin`, or if the target path exists. It then runs
+`git worktree add <root>/wt-<name> -b <branch> origin/main`, where
+`<name>` is the branch name without its type prefix (such as `feat/`),
+and prints only the new path. `<root>` defaults to `$AGENT_SCRATCH` if
+that is set, and otherwise to `.claude/worktrees/` inside the shared
+checkout (which git ignores). If `$AGENT_SCRATCH` is set, the worktree
+is created there, and `EnterWorktree` below needs that path. To do the
+same by hand:
 
 ```sh
 git -C <repo> fetch origin
 git -C <repo> worktree add <root>/wt-<name> -b <branch> origin/main
 ```
 
-Verify you are in it (`git -C <path> status -sb`) before anything that
-changes state.
+Before running anything that changes state, confirm you are in the
+worktree with `git -C <path> status -sb`.
 
-**Claude Code: enter the worktree instead of typing its path on every
-call.** The Bash tool keeps a `cd` between calls only inside the
-session's working directories, and the scratchpad is outside them, so a
-scratchpad worktree needs `git -C <path>` or an absolute path on every
-command. Create it under the default `.claude/worktrees/`, then switch
-the session into it with the `EnterWorktree` tool (deferred: load it
-with `ToolSearch` `select:EnterWorktree,ExitWorktree`):
+**Under Claude Code, enter the worktree so you don't have to give its
+path on every command.** The Bash tool keeps a `cd` between calls only
+inside the session's working directories. The scratch directory is
+outside them, so a worktree there needs `git -C <path>` or an absolute
+path on every command. Instead, create the worktree under the default
+`.claude/worktrees/` and switch the session into it with the
+`EnterWorktree` tool (it is a deferred tool; load it with `ToolSearch`
+`select:EnterWorktree,ExitWorktree`):
 
 ```text
 EnterWorktree path=<repo>/.claude/worktrees/wt-<name>
 ```
 
-After that, bare `git`, `scripts/check` and `gh` run in the worktree.
-Don't use `EnterWorktree name=...` for shipping work: it creates a
-`worktree-<name>` branch off the harness's own base, not your branch off
-`origin/main`. A worktree entered with `path` is not removed by
-`ExitWorktree`: call it with `action: "keep"`, then clean up as below.
-Other harnesses, and a shell tool that resets cwd between calls: use
-`git -C <path>` and absolute paths.
+After that, plain `git`, `scripts/check` and `gh` commands run in the
+worktree. Don't use `EnterWorktree name=...` for work you will ship: it
+creates a branch called `worktree-<name>` from the harness's own base,
+rather than your branch from `origin/main`. `ExitWorktree` does not
+remove a worktree that was entered with `path`, so call it with
+`action: "keep"` and clean up as described below. In other harnesses,
+or with a shell tool that resets the working directory between calls,
+use `git -C <path>` and absolute paths.
 
 **Give `worktree add` an absolute path.** `git -C <repo> worktree add
-<path>` resolves a relative `<path>` against `<repo>`, not your shell's
-directory: `git -C wt-a worktree add wt-b` puts `wt-b` inside `wt-a`. An
-unset variable in the path (`"$S/wt-b"` with `$S` empty) becomes `/wt-b`.
-Echo the variable first, and read `git worktree list` afterwards to see
-where it landed.
+<path>` resolves a relative `<path>` against `<repo>`, not against your
+shell's current directory, so `git -C wt-a worktree add wt-b` creates
+`wt-b` inside `wt-a`. An unset variable in the path also causes
+problems: `"$S/wt-b"` with `$S` empty becomes `/wt-b`. Echo the variable
+first, and check `git worktree list` afterwards to see where the
+worktree was created.
 
-**Already edited in the shared checkout?** Move the edits instead of
-committing there, and only when every dirty path is yours:
+**If you already edited files in the shared checkout**, move the edits
+to the worktree instead of committing in the shared checkout. Do this
+only when every modified path is yours:
 
 ```sh
-git -C <repo> status --short     # anything not yours: stop and ask
-git -C <repo> diff > <scratch>/x.patch   # `git add -N` new files first
+git -C <repo> status --short     # if anything isn't yours, stop and ask
+git -C <repo> diff > <scratch>/x.patch   # run `git add -N` on new files first
 git -C <worktree> apply <scratch>/x.patch
-git -C <repo> stash push -m "<what>"     # then drop, once the worktree has them
+git -C <repo> stash push -m "<what>"     # drop this once the worktree has the changes
 ```
 
-**Check a commit without moving a branch:** `git worktree add --detach
-<path> <sha>`.
+**To check a commit without moving any branch**, use
+`git worktree add --detach <path> <sha>`.
 
-**Git inside a hook** run from a worktree: use `git -C "$repo_root"`, not
-`cd` plus a cleared `GIT_DIR`. An inherited `GIT_DIR` retargets git at
-the wrong root (nixos-configs §44).
+**When a hook runs git inside a worktree**, use `git -C "$repo_root"`
+rather than `cd` combined with clearing `GIT_DIR`. An inherited
+`GIT_DIR` points git at the wrong repository root (nixos-configs §44).
 
-**Clean up** when the work has shipped or been abandoned:
+**Clean up** once the work has been merged or abandoned:
 
 ```sh
-scripts/worktree.py prune            # what it would remove; removes nothing
+scripts/worktree.py prune            # lists what it would remove; removes nothing
 scripts/worktree.py prune --yes
 ```
 
-It looks only at the `wt-*` worktrees `new` makes under its root, so a
-subagent worktree the harness put there is left alone, and it removes
-one only when it is clean and either landed on `origin/main` (by
-patch-id, by a merged PR whose head commit is the branch's tip, or
-detached with nothing ahead) or fresh (nothing ahead, never pushed). A
-branch with nothing ahead is also kept until untouched for `--min-age`
-minutes (default 60). It never touches the shared checkout, the
-worktree it runs in, a locked one, or one on `main` or `master`.
-Manual fallback:
+`prune` only considers the `wt-*` worktrees that `new` creates under its
+root, so a subagent worktree the harness put in the same place is left
+alone. It removes a worktree only when the worktree has no uncommitted
+changes and either:
+
+- its work is on `origin/main`: matched by patch id, by a merged PR whose
+  head commit is the branch's tip, or because it is detached with no
+  commits ahead of `origin/main`; or
+- it is fresh: no commits ahead, and never pushed.
+
+A branch with no commits ahead is also kept until it has been untouched
+for `--min-age` minutes (60 by default). `prune` never touches the shared
+checkout, the worktree it runs in, a locked worktree, or one on `main`
+or `master`. To clean up by hand:
 
 ```sh
-git -C <repo> worktree remove <path>   # refuses a dirty one; check what's in it
-git -C <repo> branch -d <branch>     # fails while a worktree holds it
+git -C <repo> worktree remove <path>   # refuses if there are changes; check what they are
+git -C <repo> branch -d <branch>     # fails while a worktree has the branch checked out
 ```
 
-Glance at `git worktree list` at session start; the session-start hook
-prints it. Don't remove a worktree you don't recognize without checking
-`git -C <path> status`. It may belong to a live session.
+At the start of a session, look at `git worktree list`; the
+session-start hook prints it. Don't remove a worktree you don't
+recognize without first checking `git -C <path> status`, because it may
+belong to another session that is still running.
 
 ## See also
 
-- `ship`: step 1 uses throwaway detached worktrees.
-- Adapted from nixos-configs' `use-a-worktree` skill, and
-  `scripts/worktree.py` from that repo's script of the same name.
+- `ship`: step 1 uses temporary detached worktrees.
+- Adapted from nixos-configs' `use-a-worktree` skill; `scripts/worktree.py`
+  is adapted from that repository's script of the same name.

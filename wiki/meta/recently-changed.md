@@ -2,11 +2,12 @@
 
 _Last modified: 2026-12-08_
 
-The wiki pages whose content changed most recently, newest first, by each
-page's `_Last modified:` line. An edit that doesn't bump that line (a
-typo fix, a regenerated table) doesn't move a page. A `-for-agents`
-sibling isn't listed separately; its human page links to it. Pages
-created recently: [recently-created.md](recently-created.md).
+This page lists the wiki pages whose content changed most recently,
+newest first, ordered by each page's `_Last modified:` line. An edit
+that doesn't update that line (a typo fix, a regenerated table) doesn't
+move a page up the list. A `-for-agents` sibling isn't listed
+separately, because its main page links to it. For pages that were
+created recently, see [recently-created.md](recently-created.md).
 
 ## Contents
 

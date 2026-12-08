@@ -8,29 +8,33 @@ when_to_use: A change introduces a new term, convention or mechanism, the self-c
 
 ## Applies to
 
-- A change introduces a term, convention or mechanism that a reader will
-  meet without a definition: a new kind of line in a page, a new check
-  name, a new report section, a new hook. Add an entry in the same change.
-- `scripts/check` prints a `CONCEPTS` finding: a hard one (over the cap,
-  a broken entry, an anchor gone) fails the run; a `REVIEW` one says
-  entries are due for the relevance pass or the new-concepts sweep is due.
-- Asked whether the concept pages or glossary are still accurate.
+- A change introduces a term, convention or mechanism that readers will
+  meet without a definition, for example a new kind of line on a page, a
+  new check name, a new report section, or a new hook. Add an entry in
+  the same change.
+- `scripts/check` prints a `CONCEPTS` finding. A hard one (the page is
+  over its length limit, an entry is malformed, or an anchor is gone)
+  fails the run. A `REVIEW` one says that some entries are due for the
+  relevance pass, or that the new-concepts sweep is due.
+- You are asked whether the concept pages or the glossary are still
+  accurate.
 
-Not for: a new wiki page (skill `new-wiki-page`), facts a change made stale
-elsewhere in the wiki (skill `wiki-sync`), or a one-off name used in one
-file. If the term only matters inside one module, its comment is the
+Use something else for a new wiki page (skill `new-wiki-page`), for
+facts a change made out of date elsewhere in the wiki (skill
+`wiki-sync`), or for a name used in only one file. If a term only
+matters inside one module, the comment in that module is its
 definition.
 
 ## The pages
 
-- `wiki/concepts/recent.md`: newest first, capped at the wiki's long-page
-  word count (`.agents/factcheck` `[siblings] required-words`, default
-  1,000, counted like `wc -w`, whole file).
-- `wiki/concepts/glossary.md`: what aged off `recent.md`, alphabetical, no
-  cap.
+- `wiki/concepts/recent.md` lists the newest entries first and is limited to the wiki's
+  long-page word count (`.agents/factcheck` `[siblings] required-words`,
+  1,000 by default, counted over the whole file the way `wc -w` counts).
+- `wiki/concepts/glossary.md` holds entries that have moved off
+  `recent.md`, in alphabetical order, with no length limit.
 
-Entry shape and every rule: the docstring of
-`wiki/meta/scripts/concepts.py`. In short:
+The docstring of `wiki/meta/scripts/concepts.py` gives the entry format
+and every rule. In short:
 
 ```md
 ### Term
@@ -42,98 +46,106 @@ Where: `path/that/carries/it`, `another/file`
 Anchor: `literal text found in one Where file`
 ```
 
-`Introduced` is when the repo gained the concept: take it from git
-(`git log -S'<anchor>' --reverse --format='%ad %h' --date=short`), not
-from today. Choose an `Anchor` that names the concept itself, so a rename
-or removal makes it disappear. Follow skill `fact-hygiene`: no counts or
-values copied from the `Where` files.
+`Introduced` is the date the repository gained the concept. Take it
+from git (`git log -S'<anchor>' --reverse --format='%ad %h'
+--date=short`), not from today's date. Choose an `Anchor` that names the
+concept itself, so that renaming or removing the concept also removes
+the anchor text. Follow skill `fact-hygiene`: don't copy counts or
+values from the `Where` files into the entry.
 
 ## Adding a concept
 
-1. Write the entry at the top of `## Entries` in `recent.md`. Set
-   `Checked` to today.
-2. Run `wiki/meta/scripts/concepts.py rotate`. If the page is over the cap it moves
-   the oldest entries into the glossary in alphabetical order and bumps
-   both pages' dates. It prints what moved.
+1. Write the entry at the top of the `## Entries` section in
+   `recent.md`, with `Checked` set to today.
+2. Run `wiki/meta/scripts/concepts.py rotate`. If the page is over its
+   length limit, this moves the oldest entries into the glossary in
+   alphabetical order, updates the dates on both pages, and prints what
+   it moved.
 3. Run `scripts/check`.
 
 ## How the Haiku passes run
 
-`wiki/meta/scripts/concepts.py review` and `wiki/meta/scripts/concepts.py suggest` call `claude
--p` on Haiku themselves: no tools, no settings files, no MCP servers, a
-short system prompt, an empty working directory. Measured 2026-12-05 on
-the same input: about 3.5k input tokens per call, against about 45k for a
-Haiku subagent, most of it the subagent's starting context.
+`wiki/meta/scripts/concepts.py review` and
+`wiki/meta/scripts/concepts.py suggest` call `claude -p` with the Haiku
+model directly. They run it with no tools, no settings files, no MCP
+servers, a short system prompt, and an empty working directory. In a
+measurement on 2026-12-05 with the same input, this used about 3.5k
+input tokens per call, compared with about 45k for a Haiku subagent,
+most of which was the subagent's starting context.
 
-They run only on a subscription login. Each first drops the environment
-variables that switch to API-key or cloud-provider billing, then asks
-`claude auth status --json` and refuses unless it reports a claude.ai
-login on the first-party API (the script's docstring has the detail). On a
-refusal (exit 2, a `not a subscription login` message), **stop and tell
-the user**. Don't fall back to a subagent: under API-key billing that
-costs money too. If `claude` is missing (another harness), do the same
-reading yourself from `wiki/meta/scripts/concepts.py brief` output, a few lines per
-entry.
+They run only with a subscription login. Each command first removes the
+environment variables that would switch billing to an API key or a
+cloud provider, then runs `claude auth status --json`, and refuses to
+continue unless it reports a claude.ai login on the first-party API (the
+script's docstring has the details). If it refuses (exit status 2 and a
+`not a subscription login` message), **stop and tell the user**. Don't
+use a subagent instead: under API-key billing that also costs money. If
+the `claude` command is not available (for example in another harness),
+do the same reading yourself from the output of
+`wiki/meta/scripts/concepts.py brief`, which gives a few lines per entry.
 
-Check every flag against the source before editing. Haiku sees a few
-lines per file and misses some wording drift, so `review` asks it
-`REVIEW_RUNS` times and reports any entry one run flagged.
+Check each thing Haiku flags against the source before editing. Haiku
+sees only a few lines per file and misses some changes in wording, so
+`review` asks it `REVIEW_RUNS` times and reports any entry that at least
+one run flagged.
 
-## Relevance pass (when `scripts/check` reports entries due)
+## Relevance pass (when `scripts/check` reports entries are due)
 
-`scripts/check` checks, without a model, that every `Where` path exists and the
-anchor is still in one of them. This pass checks meaning: whether the
-definition still matches what the anchor's surroundings say. It covers
-only entries whose `Checked` date is at least `REVIEW_DAYS` old (set in
-the script), so a pass reads only the due entries.
+`scripts/check` verifies, without using a model, that every `Where` path
+exists and that the anchor text is still in one of those files. This
+pass checks meaning: whether the definition still matches what the code
+around the anchor says. It covers only entries whose `Checked` date is
+at least `REVIEW_DAYS` old (a value set in the script), so each pass
+reads only the entries that are due.
 
-1. Run `wiki/meta/scripts/concepts.py review` (`--all` for every entry). It prints
-   `FLAGGED <term> (k/n runs)` with each run's `REWORD` or `STALE`
-   reason, `UNANSWERED <term>` for an entry some run skipped, and the
-   entries every run kept.
-2. Check every `FLAGGED` and `UNANSWERED` entry against the source: read
-   the `Where` file around the anchor yourself.
-   - Nothing wrong: no edit.
-   - Wording drifted: fix the definition, `Where` or `Anchor`.
-   - Concept gone, confirmed: delete the entry (git history keeps it). If
-     it moved, update the entry instead.
-3. Run `wiki/meta/scripts/concepts.py checked "<Term>" "<Term>" ...` for every entry
-   the pass covered, edited or not.
+1. Run `wiki/meta/scripts/concepts.py review` (add `--all` to cover
+   every entry). It prints `FLAGGED <term> (k/n runs)` with each run's
+   `REWORD` or `STALE` reason, `UNANSWERED <term>` for an entry that
+   some run skipped, and the entries that every run kept.
+2. Check each `FLAGGED` and `UNANSWERED` entry against the source by
+   reading the `Where` file around the anchor yourself.
+   - If nothing is wrong, don't edit it.
+   - If the wording has drifted, fix the definition, `Where` or
+     `Anchor`.
+   - If you have confirmed the concept is gone, delete the entry (git
+     history keeps it). If it moved, update the entry instead.
+3. Run `wiki/meta/scripts/concepts.py checked "<Term>" "<Term>" ...`
+   for every entry the pass covered, whether you edited it or not.
 4. Run `scripts/check`.
 
-## New-concepts sweep (when `scripts/check` reports the sweep date old)
+## New-concepts sweep (when `scripts/check` reports the sweep date is old)
 
-`recent.md` carries `_Last swept for new concepts: YYYY-MM-DD_`. The sweep
-finds concepts added without an entry, which the `wiki-sync` trigger
-should have caught.
+`recent.md` contains a line `_Last swept for new concepts: YYYY-MM-DD_`.
+The sweep looks for concepts that were added without an entry, which
+the `wiki-sync` step should have caught.
 
-1. Run `wiki/meta/scripts/concepts.py suggest`. It collects the lines added since the
-   sweep date to README.md, AGENTS.md, rules, skills and the wiki (not
-   the concept pages), and prints up to 8
-   `CANDIDATE <term>: <file> -- <meaning>` lines that no entry covers. If
-   it says the input was capped, rerun with a later `--since` for the rest.
-2. For each candidate, open the file and decide. Add an entry ("Adding a
-   concept" above) only for a term a reader meets across pages without a
-   definition. Skip one-page vocabulary and anything the file defines
-   where the reader meets it.
+1. Run `wiki/meta/scripts/concepts.py suggest`. It collects the lines
+   added since the sweep date to README.md, AGENTS.md, the rules, the
+   skills and the wiki (excluding the concept pages), and prints up to
+   eight `CANDIDATE <term>: <file> -- <meaning>` lines for terms that no
+   entry covers. If it says the input was truncated, run it again with a
+   later `--since` date to see the rest.
+2. For each candidate, open the file and decide. Add an entry (see
+   "Adding a concept" above) only for a term that readers meet on
+   several pages without a definition. Skip vocabulary used on only one
+   page, and anything the file defines where the reader first meets it.
 3. Run `wiki/meta/scripts/concepts.py swept`, then `scripts/check`.
 
 ## Hard findings
 
 | Finding | Fix |
 |---|---|
-| over the cap | `wiki/meta/scripts/concepts.py rotate` |
-| anchor in none of its Where files | find where the concept went (skill `git-archaeology`); update `Where`/`Anchor`, or delete the entry if it's gone |
-| Where path does not exist | the file moved or was deleted; same as above |
-| not newest first / not alphabetical | reorder; `rotate` writes the glossary in order |
-| also an entry on the other page | keep one |
+| over the length limit | `wiki/meta/scripts/concepts.py rotate` |
+| anchor in none of its Where files | find where the concept went (skill `git-archaeology`); update `Where`/`Anchor`, or delete the entry if the concept is gone |
+| Where path does not exist | the file was moved or deleted; handle it as above |
+| not newest first / not alphabetical | reorder the entries; `rotate` writes the glossary in order |
+| also an entry on the other page | keep only one |
 | missing date line, definition, Where or Anchor | complete the entry |
-| no sweep line, or a future sweep date | restore `_Last swept for new concepts: YYYY-MM-DD_` above `## Entries` with a real date |
+| no sweep line, or a sweep date in the future | restore `_Last swept for new concepts: YYYY-MM-DD_` above `## Entries` with a real date |
 
 ## See also
 
-`wiki/meta/scripts/concepts.py` (format, rotation, the Haiku calls and
-their billing guard),
-`plugins/wiki_concepts.py` (what `scripts/check` checks), skill `wiki-sync`
-(its new-concept step points here). Adapted from nixos-configs' `wiki-concepts`
-skill.
+`wiki/meta/scripts/concepts.py` (entry format, rotation, the Haiku calls
+and their billing guard), `plugins/wiki_concepts.py` (what
+`scripts/check` checks), and skill `wiki-sync` (whose new-concept step
+points here). Adapted from nixos-configs' `wiki-concepts` skill.

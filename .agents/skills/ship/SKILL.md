@@ -8,44 +8,46 @@ when_to_use: A bare "push", ship it, land this or merge this, or any ask to get 
 
 ## Applies to
 
-The ask is to get changes onto `main`: a bare "push", "ship it", "land
-this", "merge this". A bare "push" is the phrase most likely to be read
-as license to push straight to `main`. This skill exists so it isn't.
+Use this skill when the request is to get changes onto `main`: a bare
+"push", "ship it", "land this" or "merge this". A bare "push" is the
+request most easily misread as permission to push directly to `main`;
+this skill makes sure it goes through a PR instead.
 
-Other git asks mean less:
+Other git requests ask for less:
 
-| ask | what to do |
+| request | what to do |
 |---|---|
-| "push this branch" | `git push` it. No PR, no gates. |
-| "open a PR" (no merge ask) | Open it and stop. Steps 3 and 4 are not yours to run. |
-| "commit this" | Commit. Pushing was not asked for. |
-| any other branch named outright | Push directly there. |
-| fork, non-`origin` remote | An ordinary push. |
+| "push this branch" | `git push` that branch. No PR and no checks. |
+| "open a PR" (no mention of merging) | Open the PR and stop. Steps 3 and 4 are not yours to run. |
+| "commit this" | Commit. Nobody asked for a push. |
+| a different branch named explicitly | Push directly to that branch. |
+| a fork, or a remote other than `origin` | An ordinary push. |
 
-If you're unsure whether an ask means landing on `main`, ask. Assuming
-*no* is the mistake this skill prevents.
+If you are not sure whether a request means landing on `main`, ask.
+Assuming it doesn't is the mistake this skill exists to prevent.
 
-The steps below run `scripts/ship.py` (its header says what each
-subcommand checks and why). If a script fails in a way you can't fix,
-each step also gives the manual commands; run those instead of being
-stuck, and say which you used.
+The steps below use `scripts/ship.py`; the header of that script
+explains what each subcommand checks and why. If the script fails in a
+way you cannot fix, each step also lists the equivalent manual
+commands. Use those rather than stopping, and say which you used.
 
-## 1. Fetch, then is it green?
+## 1. Fetch, then check that everything passes
 
 ```sh
 git fetch origin
 git status -sb
 git log --oneline origin/main..HEAD
 scripts/check
-scripts/ship.py each        # each commit of origin/main..HEAD on its own
+scripts/ship.py each        # runs scripts/check on each commit in origin/main..HEAD separately
 ```
 
-`scripts/check` is exactly what CI runs, so a red one here is a red PR.
-`ship.py each` runs it on **each** commit in a throwaway detached
-worktree (skill `use-a-worktree`), prints `ok` or `FAIL` per commit with
-the tail of a failure, and removes the worktree however it exits.
+`scripts/check` is exactly what CI runs, so if it fails here, the PR
+will fail too. `ship.py each` runs it on **each** commit in a temporary
+detached worktree (skill `use-a-worktree`), prints `ok` or `FAIL` per
+commit with the end of the output for a failure, and removes the
+worktree however it exits.
 
-Manual fallback:
+To do the same without the script, run:
 
 ```sh
 for c in $(git rev-list --reverse origin/main..HEAD); do
@@ -55,114 +57,130 @@ for c in $(git rev-list --reverse origin/main..HEAD); do
 done
 ```
 
-## 2. Branch, commit, open the PR
+## 2. Branch, commit and open the PR
 
-Never commit onto `main`. If you have commits on a local `main`, move
-them: `git branch <branch>`, then read `git status --short` (anything that
-isn't yours, stop and ask), then point `main` back at `origin/main` and
-check out `<branch>`.
+Never commit on `main`. If you already have commits on a local `main`,
+move them to a branch: run `git branch <branch>`, then read
+`git status --short` (if anything there isn't yours, stop and ask),
+then reset `main` to `origin/main` and check out `<branch>`.
 
-- Branch name and first commit line carry a type prefix: `feat/`,
-  `fix/`, `docs/` for the branch; `feat:`, `fix:`, `docs:` for the
-  commit.
-- Commit named paths, not whatever happens to be staged, with the
-  message on stdin through a quoted heredoc, so backticks in it are not
-  run by the shell:
+- The branch name and the first line of each commit start with a type
+  prefix: `feat/`, `fix/` or `docs/` for the branch, and `feat:`,
+  `fix:` or `docs:` for the commit.
+- Commit specific paths rather than whatever happens to be staged. Pass
+  the message on standard input through a quoted heredoc, so the shell
+  does not execute backticks in it:
 
   ```sh
   scripts/ship.py commit [--agent <you>] -- <paths> <<'EOF'
   feat: <summary>
 
-  <what, why, what was verified>
+  <what changed, why, and how it was verified>
   EOF
   ```
 
-  It refuses on `main`, `master` or a detached HEAD, and appends the
-  trailer. The body describes only what this commit contains. Manual
-  fallback: `git commit -F <msgfile> -- <paths>`.
-- The trailer is `Co-Authored-By: <agent>`, name only (AGENTS.md,
-  Conventions). `ship.py commit` adds `Co-Authored-By: Claude` by default
-  and rewrites a Claude trailer carrying a model or email.
+  The script refuses to commit on `main`, `master` or a detached HEAD,
+  and it appends the trailer. The message body describes only what this
+  commit contains. Without the script, run `git commit -F <msgfile> --
+  <paths>`.
+- The trailer is `Co-Authored-By: <agent>`, with the name only (AGENTS.md,
+  Conventions). `ship.py commit` adds `Co-Authored-By: Claude` by
+  default, and corrects a Claude trailer that includes a model name or
+  email address.
 
-Write the PR body to a file under `.github/pull_request_template.md`'s
-headings, with the `🤖 Generated by an LLM agent` line at the top and the
-bottom. A generated-by footer the harness injects, whatever its wording,
-counts as the bottom one. A body in
-a file, not inline, keeps backticks from being executed by the shell.
+Write the PR body to a file, using the headings in
+`.github/pull_request_template.md`, with the line
+`🤖 Generated by an LLM agent` at both the top and the bottom. If the
+harness adds its own generated-by footer, that counts as the bottom
+line, whatever its wording. Keeping the body in a file, rather than
+inline on the command line, stops the shell from executing backticks in
+it.
 
 ```sh
 scripts/ship.py pr <body-file> [--title "<type>: <summary>"]
-scripts/ship.py pr <body-file> --edit <n>    # replace an open PR's body
+scripts/ship.py pr <body-file> --edit <n>    # replace the body of an open PR
 ```
 
-It pushes the branch when needed and opens the PR against `main`,
-refusing a body without the disclosure line before the first `## `
-heading, or with a kaomoji or text face (`scripts/no_faces.py`). `--title` is needed when the branch has several commits.
-Manual fallback: `git push -u origin <branch>`, then `gh pr create
---base main --body-file <body-file> --title "<type>: <summary>"`.
+The script pushes the branch if needed and opens the PR against `main`.
+It refuses a body that lacks the disclosure line before the first `## `
+heading, or that contains a kaomoji or text face (checked by
+`scripts/no_faces.py`). `--title` is required when the branch has more
+than one commit. Without the script, run `git push -u origin <branch>`, then
+`gh pr create --base main --body-file <body-file> --title "<type>:
+<summary>"`.
 
-For a change to a check, the body says what is now enforced and how that
-was verified (AGENTS.md, "Public text").
+For a change to a check, the body says what the check now enforces and
+how that was verified (AGENTS.md, "Public text").
 
-## 3. Gate, then ask
+## 3. Check readiness, then ask
 
 ```sh
 scripts/ship.py ready <n>
 ```
 
-It waits for CI, then prints READY or NOT READY with the reasons, and
-the summary to ask with. READY means:
+This waits for CI, then prints READY or NOT READY with the reasons, and
+a summary to use when asking the user. READY means all of these hold:
 
 - the PR is open and not a draft;
-- the base is `main`;
-- `mergeStateStatus` is `CLEAN`. `mergeable` alone only means "no
-  conflicts", so don't gate on it;
-- the head is in this repo and is neither a protected branch nor the
-  base (land deletes the head by name; nixos-configs §52);
-- there is a head commit to pin the merge to. `ready` prints it, and
-  the exact `land` command to run with it.
+- its base branch is `main`;
+- `mergeStateStatus` is `CLEAN`. `mergeable` on its own only means there
+  are no conflicts, so don't rely on it;
+- the head branch is in this repository, is not a protected branch, and
+  is not the base branch (step 4 deletes the head branch by name;
+  nixos-configs §52);
+- there is a head commit to pin the merge to. `ready` prints it, along
+  with the exact `land` command to run.
 
-Not ready: fix what's red (`gh run view <run> --log-failed`), push, and
-gate again. Don't ask. Manual fallback: `gh pr checks <n> --watch`, then
-`gh pr view <n> --json
-state,isDraft,mergeStateStatus,baseRefName,headRefName,headRefOid,isCrossRepository,commits`
+If the PR is not ready, fix whatever is failing (`gh run view <run>
+--log-failed` shows the failing CI output), push, and check again.
+Don't ask the user yet. Without the script, run
+`gh pr checks <n> --watch`, then `gh pr view <n> --json
+state,isDraft,mergeStateStatus,baseRefName,headRefName,headRefOid,isCrossRepository,commits`,
 and check each point above yourself.
 
-Ready: show the title, URL, commit list, head commit and the merge
-method, then ask
-**one** question that covers both merging and deleting the branch. Use a
-merge commit, whatever the commit count: every PR in this repo's history
-landed as `Merge pull request #N`, and the commit messages carry reasoning
-a squash would flatten. (A rebase merge also rewrites the base of a
-stacked PR; see below.)
+If it is ready, show the user the title, URL, list of commits, head
+commit and merge method, then ask **one** question that covers both
+merging and deleting the branch. Always use a merge commit, however many
+commits there are. Every PR in this repository's history was merged as
+`Merge pull request #N`, and the individual commit messages carry
+reasoning that a squash would combine into one. (A rebase merge also
+causes problems for stacked PRs; see below.)
 
-**On no:** leave the PR open, say so, stop.
+**If the answer is no:** leave the PR open, say so, and stop.
 
-## 4. Merge, then delete, on yes only
+## 4. Merge, then delete the branch, only after a yes
 
 ```sh
-scripts/ship.py land <n> --head <oid>    # the oid `ready` printed
+scripts/ship.py land <n> --head <oid>    # the commit id that `ready` printed
 ```
 
-It gates again, refuses if the PR head is no longer `<oid>`, merges with
-`--merge --match-head-commit <oid>` (never `--delete-branch`), and
-deletes nothing until the PR reads `MERGED`. Then it updates `main`
-where this checkout has it, or switches to it from the head branch when
-no checkout has it; a checkout on any other branch is not switched away
-from its task. From a linked worktree whose shared checkout holds
-`main`, it detaches the worktree at `origin/main` instead and never
-touches the shared checkout. It deletes the local branch (`-D` only
-when its tip is the merged head, else `-d`), and deletes
-`refs/heads/<branch>` on origin if GitHub hasn't, unless an open PR is
-still based on it. Any failure stops it and prints what is left to do.
+This checks readiness again, and refuses if the PR's head commit is no
+longer `<oid>`. It merges with `--merge --match-head-commit <oid>`
+(never with `--delete-branch`), and deletes nothing until the PR's state
+reads `MERGED`. It then updates local `main`:
 
-`--head` pins the merge to the commit you gated and showed the user, so
-a push in between can't slip in: land refuses, and you gate and ask
-again. A failed merge deletes
-nothing; report it and don't retry silently. Report the merge commit and
-what happened to the branch, including anything `land` left for you.
+- if this checkout has `main` checked out, it updates it;
+- if this checkout is on the head branch and no other checkout has
+  `main`, it switches to `main`;
+- a checkout on any other branch is left alone, so it isn't pulled away
+  from its own task;
+- from a linked worktree whose shared checkout holds `main`, it detaches
+  the worktree at `origin/main` and does not touch the shared checkout.
 
-Manual fallback:
+Finally it deletes the local branch (with `-D` only when the branch tip
+is the merged head commit, otherwise with `-d`), and deletes
+`refs/heads/<branch>` on origin if GitHub hasn't already, unless an open
+PR still uses that branch as its base. If anything fails, it stops and
+prints what is left to do.
+
+`--head` ties the merge to the commit you checked and showed the user,
+so a push made in between cannot be merged without review: `land`
+refuses, and you check and ask again. A failed merge deletes nothing;
+report the failure and don't retry without saying so. Report the merge
+commit and what happened to the branch, including anything `land` left
+for you to do.
+
+To do the same without the script, run:
 
 ```sh
 gh pr merge <n> --merge --match-head-commit <headRefOid>
@@ -171,52 +189,55 @@ git push origin --delete refs/heads/<branch>   # if GitHub didn't already
 git branch -D <branch>
 ```
 
-**Entered the worktree with `EnterWorktree`** (skill `use-a-worktree`)?
-After `land` the session is still in the detached worktree. Run
-`ExitWorktree` with `action: "keep"` (it refuses `remove` for a worktree
-entered by `path`), then `git -C <shared checkout> worktree remove
-<path>`, or `scripts/worktree.py prune --yes` later.
+**If you entered the worktree with `EnterWorktree`** (skill
+`use-a-worktree`), the session is still inside the detached worktree
+after `land`. Run `ExitWorktree` with `action: "keep"` (it refuses
+`remove` for a worktree entered by `path`), then run
+`git -C <shared checkout> worktree remove <path>`, or
+`scripts/worktree.py prune --yes` later.
 
 ## Stacked PRs
 
-A PR based on another PR's branch is retargeted to `main` before its
-base merges (`gh pr edit <child> --base main`), so it never depends on
-what GitHub does to it when the base branch is deleted. `ship.py ready`
-names any open PR based on the head, and `land` leaves the remote branch
-in place, saying so, while one is. Each PR still
-gets its own merge-and-delete question, and the body says which PR it
-is stacked on.
+A stacked PR is one whose base is another PR's branch rather than
+`main`. Retarget it to `main` before its base PR merges (`gh pr edit
+<child> --base main`), so it does not depend on what GitHub does when
+the base branch is deleted. `ship.py ready` lists any open PR based on
+the head branch, and while one exists, `land` leaves the remote branch
+in place and says so. Each PR still gets its own merge-and-delete
+question, and its body says which PR it is stacked on.
 
-The base merges as a merge commit like any other PR, never as a rebase:
-a rebase merge gives the base's commits new SHAs on `main`, while the
-child's branch still carries the old ones, so the child shows them again
-after the retarget.
+Merge the base PR with a merge commit like any other, never with a
+rebase. A rebase merge gives the base's commits new commit ids on
+`main`, while the child branch still contains the old ones, so after
+retargeting, the child PR shows those commits again.
 
 ## A PR branch that conflicts with `main`
 
 Merge `origin/main` into the branch and push it as a fast-forward
-(`git push origin HEAD:<branch>`), then wait for CI on the new head and
-merge pinned to it. A rebase needs `--force-with-lease`, which a cloud
-session's permission layer can deny; don't look for a way around that.
+(`git push origin HEAD:<branch>`). Then wait for CI on the new head and
+merge pinned to that commit. Avoid rebasing: it requires
+`--force-with-lease`, which a cloud session's permission layer may
+refuse, and you should not try to work around that refusal.
 
-PRs that each add a check conflict in the same two places: the import
-list in `factcheck/checks/__init__.py` (resolve it by hand) and the
-README checks table (run `python3 -m factcheck fix-generated README.md`,
-fill the new row's hand cells, then `scripts/check` before committing
-the merge).
+PRs that each add a check usually conflict in the same two places. The
+import list in `factcheck/checks/__init__.py` has to be merged by hand.
+For the README checks table, run `python3 -m factcheck fix-generated
+README.md`, fill in the new row's hand-written cells, and run
+`scripts/check` before committing the merge.
 
 ## In a cloud session
 
-`gh` is read-only there: the proxy answers a PR write, a branch delete
-(`gh api -X DELETE`, `git push --delete`) or a read of an unattached
-repo with HTTP 403. Create, retarget and merge PRs with the GitHub MCP
-tools. For the branch deletion, say it was refused and ask the user to
-delete the branches or turn on "automatically delete head branches";
-don't retry.
+In a cloud session `gh` can only read. The proxy answers HTTP 403 to
+any PR write, to branch deletion (`gh api -X DELETE`,
+`git push --delete`), and to reads of repositories not attached to the
+session. Create, retarget and merge PRs with the GitHub MCP tools
+instead. For the branch deletion, tell the user it was refused and ask
+them to delete the branch themselves or turn on GitHub's "automatically
+delete head branches" setting. Don't retry.
 
 ## See also
 
-- `use-a-worktree`: where the branch lives while you work.
+- `use-a-worktree`: where the branch lives while you work on it.
 - `review`: what to check before step 3.
-- Adapted from nixos-configs' `ship` skill, and `scripts/ship.py` from
-  that repo's script of the same name.
+- Adapted from nixos-configs' `ship` skill; `scripts/ship.py` is adapted
+  from that repository's script of the same name.
