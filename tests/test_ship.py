@@ -138,6 +138,14 @@ class Base(unittest.TestCase):
                                               **extra)))
 
     def ship(self, *args, cwd=None, stdin=None):
+        """Runs ship.py; `land` gets `--head` set to the PR head in the
+        state file (what `ready` would have shown) unless one is given."""
+        if args[:1] == ('land',) and '--head' not in args:
+            oid = json.loads(self.state.read_text())['pr'].get('headRefOid')
+            args = (*args, '--head', oid or '')
+        return self.raw(*args, cwd=cwd, stdin=stdin)
+
+    def raw(self, *args, cwd=None, stdin=None):
         return subprocess.run([sys.executable, str(SHIP), *args],
                               cwd=cwd or self.repo, env=self.env, text=True,
                               input=stdin, capture_output=True)
@@ -164,7 +172,7 @@ class GateTest(unittest.TestCase):
         pr_data = dict(state='OPEN', isDraft=False, mergeStateStatus='CLEAN',
                        mergeable='MERGEABLE', baseRefName='main',
                        headRefName='feat/x', isCrossRepository=False,
-                       commits=[{}])
+                       headRefOid='b' * 40, commits=[{}])
         pr_data.update(over)
         return pr_data
 
@@ -210,6 +218,13 @@ class GateTest(unittest.TestCase):
     def test_draft(self):
         self.assertTrue(ship.gate_problems(self.gate_data(isDraft=True)))
 
+    def test_missing_or_empty_head_oid_refused(self):
+        self.assertEqual(ship.gate_problems(self.gate_data(headRefOid='a' * 40)),
+                         [])
+        for oid in ('', None):
+            problems = ship.gate_problems(self.gate_data(headRefOid=oid))
+            self.assertIn('no headRefOid to pin the merge to', problems)
+
     def test_method_is_always_merge(self):
         self.assertEqual(ship.METHOD, '--merge')
 
@@ -221,6 +236,8 @@ class ReadyTest(Base):
         result = self.ship('ready', '7')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('merge method: --merge', result.stdout)
+        self.assertIn(f'head: {oid}', result.stdout)
+        self.assertIn(f'scripts/ship.py land 7 --head {oid}', result.stdout)
         self.assertIn('READY', result.stdout)
         self.assertIn('gh pr checks 7 --watch --interval 20', self.calls())
 
@@ -239,6 +256,14 @@ class ReadyTest(Base):
         result = self.ship('ready', '7')
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(sum('pr view' in c for c in self.calls()), 3)
+
+    def test_stacked_prs_unlistable_noted(self):
+        oid = self.feature(self.repo)
+        self.set_state(self.pr('feat/x', oid), list_rc=1)
+        result = self.ship('ready', '7')
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn('gh could not list the PRs based on feat/x',
+                      result.stdout)
 
     def test_stacked_child_noted(self):
         oid = self.feature(self.repo)
@@ -264,6 +289,93 @@ class LandTest(Base):
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), oid)  # pulled
         self.assertNotIn('feat/x', self.branches())
 
+    def test_head_moved_since_ready_is_refused(self):
+        # ready showed `shown`; a push then moved the PR head to `pushed`.
+        # land must refuse rather than merge the unseen commit.
+        shown = self.feature(self.repo)
+        commit(self.repo, 'late')
+        git(self.repo, 'push', '-q', 'origin', 'feat/x')
+        pushed = git(self.repo, 'rev-parse', 'HEAD')
+        self.set_state(self.pr('feat/x', pushed))
+        result = self.ship('land', '7', '--head', shown)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f'the PR head is now {pushed}', result.stdout)
+        self.assertEqual(self.merges(), [])
+        self.assertTrue(self.remote_has('feat/x'))
+
+    def test_land_requires_the_shown_head(self):
+        oid = self.feature(self.repo)
+        self.set_state(self.pr('feat/x', oid))
+        result = self.raw('land', '7')
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn('--head', result.stderr)
+        self.assertEqual(self.merges(), [])
+
+    def test_empty_head_oid_merges_nothing(self):
+        oid = self.feature(self.repo)
+        self.set_state(self.pr('feat/x', ''))
+        result = self.ship('land', '7', '--head', '')
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(self.merges(), [])
+        self.assertTrue(self.remote_has('feat/x'))
+        self.assertIn('feat/x', self.branches())
+        del oid
+
+    def test_suffix_named_branch_and_same_named_tag_untouched(self):
+        # The head is `x`; GitHub already deleted refs/heads/x. origin still
+        # has refs/heads/feat/x (another branch) and a tag `x`: neither may
+        # be read as the head branch, nor deleted.
+        oid = self.feature(self.repo, name='x')
+        git(self.repo, 'push', '-q', 'origin', 'main:refs/heads/feat/x')
+        git(self.repo, 'push', '-q', 'origin', 'main:refs/tags/x')
+        self.set_state(self.pr('x', oid))
+        result = self.ship('land', '7')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn('--delete', result.stdout)
+        self.assertTrue(self.remote_has('feat/x'))
+        self.assertEqual(subprocess.run(
+            ['git', '-C', str(self.origin), 'rev-parse', '-q', '--verify',
+             'refs/tags/x'], capture_output=True, env=ENV).returncode, 0)
+
+    def test_failed_fetch_lists_the_deletions_left(self):
+        oid = self.feature(self.repo)
+        self.set_state(self.pr('feat/x', oid), keep_remote=True)
+        git(self.repo, 'config', 'remote.origin.fetch', 'nonsense')
+        result = self.ship('land', '7')
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('FAILED: git fetch origin', result.stdout)
+        self.assertIn('then: git branch -d feat/x', result.stdout)
+        self.assertIn('git push origin --delete refs/heads/feat/x',
+                      result.stdout)
+
+    def test_unrelated_checkout_is_not_switched(self):
+        # main is checked out nowhere; land runs from a worktree on another
+        # task's branch. That worktree must stay on its branch.
+        oid = self.feature(self.repo)
+        git(self.repo, 'switch', '-q', '--detach')
+        other = self.t / 'other'
+        git(self.repo, 'worktree', 'add', '-q', str(other), '-b',
+            'feat/other', 'origin/main')
+        self.set_state(self.pr('feat/x', oid))
+        result = self.ship('land', '7', cwd=other)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(git(other, 'branch', '--show-current'), 'feat/other')
+        self.assertIn('not switched', result.stdout)
+        self.assertNotIn('feat/x', self.branches())
+
+    def test_head_held_by_main_checkout_advice(self):
+        # Run from a linked worktree on main while the main checkout holds
+        # the head: the advice must not be to remove the main checkout.
+        oid = self.feature(self.repo)
+        wt = self.t / 'wt'
+        git(self.repo, 'worktree', 'add', '-q', str(wt), 'main')
+        self.set_state(self.pr('feat/x', oid))
+        result = self.ship('land', '7', cwd=wt)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn(f'git worktree remove {self.repo}', result.stdout)
+        self.assertIn('in the main checkout', result.stdout)
+        self.assertIn('feat/x', self.branches())
+
     def test_several_commits_still_merge(self):
         oid = self.feature(self.repo, commit_count=3)
         self.set_state(self.pr('feat/x', oid, commit_count=3))
@@ -277,7 +389,8 @@ class LandTest(Base):
         self.set_state(self.pr('feat/x', oid), keep_remote=True)
         result = self.ship('land', '7')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn('$ git push origin --delete feat/x', result.stdout)
+        self.assertIn('$ git push origin --delete refs/heads/feat/x',
+                      result.stdout)
         self.assertFalse(self.remote_has('feat/x'))
 
     def test_remote_kept_while_a_pr_is_stacked_on_it(self):
@@ -328,7 +441,8 @@ class LandTest(Base):
         self.racing_delete(really_delete=False)
         result = self.ship('land', '7')
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn('FAILED: git push origin --delete feat/x', result.stdout)
+        self.assertIn('FAILED: git push origin --delete refs/heads/feat/x',
+                      result.stdout)
         self.assertTrue(self.remote_has('feat/x'))
 
     def test_linked_worktree(self):
@@ -361,7 +475,7 @@ class LandTest(Base):
         self.set_state(self.pr('feat/x', oid))
         result = self.ship('land', '7')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn('left as is rather than detaching', result.stdout)
+        self.assertIn('is checked out in the main checkout', result.stdout)
         self.assertEqual(git(self.repo, 'branch', '--show-current'), 'feat/x')
         self.assertIn('feat/x', self.branches())
 
@@ -540,6 +654,14 @@ class CommitTest(Base):
         body = self.last()
         self.assertIn('`backticks` and $(not run)', body)
         self.assertTrue(body.endswith('\n\nCo-Authored-By: Claude'), body)
+
+    def test_body_line_starting_with_trailer_key_still_gets_trailer(self):
+        msg = ('docs: trailers\n\nCo-authored-by: lines are checked in CI'
+               ' over a PR\'s own commits.\nThe rest of the body.\n')
+        result = self.ship('commit', 'a', stdin=msg)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.last().endswith('\n\nCo-Authored-By: Claude'),
+                        self.last())
 
     def test_agent_flag(self):
         result = self.ship('commit', '--agent', 'ZCode', 'a', stdin=self.MSG)

@@ -10,7 +10,7 @@ user) stays in the skill; everything here is order and flags.
   ship.py pr <body-file> [--title T]     push if needed, open the PR
   ship.py pr <body-file> --edit <n> [--title T]   replace a PR's body
   ship.py ready <pr>       wait for CI, gate, print the summary to ask with
-  ship.py land <pr>        gate again, merge, clean up; only after a yes
+  ship.py land <pr> --head <oid>   gate again, merge, clean up; after a yes
 
 Exit status: 0 done; 1 gate refused or a step failed (the message says
 which, and `land` prints what is left to do); 2 usage.
@@ -26,9 +26,10 @@ An empty range exits 1: it checked nothing.
 because `git commit` without one takes whatever happens to be staged.
 The message comes on stdin because backticks and `$(...)` in an inline
 `-m` are executed by the shell; feed it through a quoted heredoc
-(`<<'EOF'`). Appends `Co-Authored-By: <agent>` (default Claude) unless a
-Co-Authored-By trailer is already there. A Claude trailer with a model
-name or email is rewritten to `Co-Authored-By: Claude`, with
+(`<<'EOF'`). Appends `Co-Authored-By: <agent>` (default Claude) unless the
+final trailer paragraph already has a Co-Authored-By line (a body line
+that happens to start with one does not count). A Claude trailer there
+with a model name or email is rewritten to `Co-Authored-By: Claude`, with
 scripts/check_trailers.py's pattern (the same rule .githooks/commit-msg
 applies); any other agent's trailer carrying an email or several words
 gets a warning. Refuses on main, master or a detached HEAD, and when a
@@ -47,30 +48,38 @@ or a detached HEAD, and refuses a body without the
 The gate (`ready` and `land`): state OPEN, not draft, mergeStateStatus
 CLEAN, base main, and a head that `land` may delete by name: in this
 repo (`isCrossRepository` false; a missing field counts as true), not a
-protected branch, not the base (nixos-configs §52). `mergeable` is not
-the CI answer, only "no conflicts". Every PR merges with `--merge`
-(skill ship: the commit messages carry reasoning a squash would flatten,
-and a rebase merge rewrites the base of a stacked PR), pinned with
-`--match-head-commit` to the head the gate read, so a push between the
-ask and the merge fails the merge instead of landing something unseen.
+protected branch, not the base (nixos-configs §52), and a headRefOid
+to pin the merge to. `mergeable` is not the CI answer, only "no
+conflicts". `ready` prints the head oid it gated; `land` requires it as
+`--head` and refuses when the PR head is anything else, so a push
+between the ask and the merge is never landed unseen. Every PR merges
+with `--merge` (skill ship: the commit messages carry reasoning a squash
+would flatten, and a rebase merge rewrites the base of a stacked PR),
+pinned with `--match-head-commit` to that oid, which also fails the
+merge if the head moves after land's own read.
 
 `land` never passes `--delete-branch`. After the merge it re-reads the
 PR and deletes nothing unless the state is MERGED. Then, in order,
 stopping at the first failure and printing the steps left:
 
-  - main: `git checkout main && git pull --ff-only` when no other
-    worktree has it. When one does (the usual case from a linked
-    worktree), that checkout belongs to another session and is not
-    touched; this worktree is detached at origin/main instead, freeing
-    the head branch. The main checkout itself is never detached.
+  - main: `git pull --ff-only` when this checkout has main; `git
+    checkout main` first when no worktree has it and this checkout is on
+    the head branch. A checkout on any other branch is not switched away
+    from its task (the command to update main is printed instead). When
+    another worktree has main (the usual case from a linked worktree),
+    that checkout belongs to another session and is not touched; this
+    worktree is detached at origin/main instead, freeing the head
+    branch. The main checkout itself is never detached.
   - local branch: `-D` when its tip is exactly the headRefOid the merge
     was pinned to, else `-d`. A branch checked out in another worktree
     is left, with the command to finish it.
-  - remote branch: deleted only if `git ls-remote` still finds it (the
-    repo may delete merged branches itself), and a failed delete that
-    leaves it gone counts as done. Skipped, and said so, while an open
-    PR has the head as its base (skill ship, Stacked PRs): those are
-    retargeted to main first; when gh can't say, it is skipped too.
+  - remote branch: deleted only if `git ls-remote` still finds exactly
+    refs/heads/<head> (the repo may delete merged branches itself), by
+    that full ref name so a same-named tag is never the target; a failed
+    delete that leaves it gone counts as done, and a failed ls-remote is
+    reported. Skipped, and said so, while an open PR has the head as its
+    base (skill ship, Stacked PRs): those are retargeted to main first;
+    when gh can't say, it is skipped too.
 
 Adapted from nixos-configs' .agents/scripts/ship.py. Stdlib only;
 tested by tests/test_ship.py against a fake gh.
@@ -173,6 +182,9 @@ def gate_problems(pr_data):
                      " the base; refusing to merge and delete it")
     if pr_data.get("baseRefName") != BASE:
         probs.append(f"base is {pr_data.get('baseRefName')}, not {BASE}")
+    # The merge is pinned to this oid; without one it would be unpinned.
+    if not pr_data.get("headRefOid"):
+        probs.append("no headRefOid to pin the merge to")
     return probs
 
 
@@ -199,6 +211,7 @@ def summary(pr_data):
     for commit in pr_data["commits"]:
         say(f"  {commit['oid'][:8]} {commit['messageHeadline']}")
     say(f"merge method: {METHOD} (every PR lands as a merge commit)")
+    say(f"head: {pr_data.get('headRefOid') or '(none)'}")
 
 
 def cmd_ready(args):
@@ -213,13 +226,18 @@ def cmd_ready(args):
         for problem in probs:
             say(f"  - {problem}")
         return 1
-    children = stacked_on(pr_data["headRefName"])
-    if children:
+    head = pr_data["headRefName"]
+    children = stacked_on(head)
+    if children is None:
+        say(f"note: gh could not list the PRs based on {head}; check for"
+            f" stacked PRs yourself (gh pr list --base {head})")
+    elif children:
         say(f"note: open PR(s) {', '.join(f'#{n}' for n in children)} are"
-            f" based on {pr_data['headRefName']}; retarget them to {BASE}"
-            " before this merges (skill ship, Stacked PRs)")
+            f" based on {head}; retarget them to {BASE} before this merges"
+            " (skill ship, Stacked PRs)")
     say("\nREADY: ask the one combined question (merge, and delete the"
-        " branch afterward?)")
+        " branch afterward?). After a yes, land exactly this head:\n"
+        f"  scripts/ship.py land {args.pr} --head {pr_data['headRefOid']}")
     return 0
 
 
@@ -269,15 +287,40 @@ class Steps:
         return True
 
 
+def main_checkout():
+    """The main checkout's path (realpath), from the common git dir."""
+    common = out(["git", "rev-parse", "--path-format=absolute",
+                  "--git-common-dir"])
+    return os.path.realpath(os.path.dirname(common)) if common else None
+
+
+def remote_branch(head):
+    """True/False: origin has exactly refs/heads/<head>; None when
+    ls-remote failed. Compared by full ref name, because ls-remote's
+    pattern matches any ref ending in /<head> (feat/x for x)."""
+    ref = f"refs/heads/{head}"
+    listed = run(["git", "ls-remote", "origin", ref], capture_output=True)
+    if listed.returncode != 0:
+        say(f"note: git ls-remote origin {ref} failed:"
+            f" {listed.stderr.strip()}")
+        return None
+    return any(line.split("\t")[-1] == ref
+               for line in listed.stdout.splitlines())
+
+
 def cmd_land(args):
     pr_data = view(args.pr)
     probs = gate_problems(pr_data)
+    head, oid = pr_data.get("headRefName"), pr_data.get("headRefOid")
+    if not probs and oid != args.head:
+        probs.append(f"the PR head is now {oid}, not {args.head}, the head"
+                     " that was gated and shown; run ready again and ask"
+                     " again")
     if probs:
         say(f"refusing to merge #{args.pr}:")
         for problem in probs:
             say(f"  - {problem}")
         return 1
-    head, oid = pr_data["headRefName"], pr_data["headRefOid"]
     local_tip = out(["git", "rev-parse", "--verify", "-q", f"refs/heads/{head}"])
     if local_tip and local_tip != oid:
         say(f"note: local {head} is at {local_tip[:8]}, the PR head is"
@@ -296,52 +339,63 @@ def cmd_land(args):
     say(f"merged #{args.pr} ({METHOD})")
 
     here = os.path.realpath(out(["git", "rev-parse", "--show-toplevel"]))
+    main_path = main_checkout()
     # The main checkout is shared by other sessions and can't be removed
     # like a linked worktree, so it is never detached.
-    is_main = (out(["git", "rev-parse", "--path-format=absolute", "--git-dir"])
-               == out(["git", "rev-parse", "--path-format=absolute",
-                       "--git-common-dir"]))
+    is_main = here == main_path
+    current = out(["git", "branch", "--show-current"])
     held_by = worktrees()
     base_at = held_by.get(BASE)
+    delete_remote = f"git push origin --delete refs/heads/{head}"
     steps = Steps()
     steps.add(["git", "fetch", "origin"])
-    if base_at in (None, here):
-        if base_at is None:
-            steps.add(["git", "checkout", BASE])
+    if base_at == here:
         steps.add(["git", "pull", "--ff-only"])
+    elif base_at is None and current == head:
+        steps.add(["git", "checkout", BASE])
+        steps.add(["git", "pull", "--ff-only"])
+    elif base_at is None:
+        # Switching a checkout that holds some other branch (or the shared
+        # main checkout) would take it away from whatever it is for.
+        say(f"note: {BASE} is checked out nowhere, and this checkout holds"
+            f" {current or 'a detached HEAD'}; not switched. To update {BASE}:"
+            f" git fetch origin && git branch -f {BASE} origin/{BASE}")
     else:
         say(f"note: {BASE} is checked out at {base_at}, another checkout;"
             " not pulled there.")
-        if held_by.get(head) == here and is_main:
-            say(f"note: {head} is checked out here, in the main checkout;"
-                " left as is rather than detaching a shared checkout.")
-        elif held_by.get(head) == here:
-            steps.add(["git", "checkout", "--detach", f"origin/{BASE}"],
-                      note=f"note: this worktree is now detached at"
-                           f" origin/{BASE}; remove it when done:"
-                           f" git worktree remove {here}")
+    if (base_at not in (None, here) and held_by.get(head) == here
+            and not is_main):
+        steps.add(["git", "checkout", "--detach", f"origin/{BASE}"],
+                  note=f"note: this worktree is now detached at"
+                       f" origin/{BASE}; remove it when done:"
+                       f" git worktree remove {here}")
     if not steps.run():
+        say(f"  then: git branch -d {head}   (-D if it is at {oid[:12]})")
+        say(f"  then, unless a PR is based on {head}: {delete_remote}")
         return 1
 
     # Re-read: the checkout/detach above may have freed the branch.
     held = worktrees().get(head)
     tip = out(["git", "rev-parse", "--verify", "-q", f"refs/heads/{head}"])
-    if held and is_main and held == here:
-        say(f"note: {head} is checked out here, in the main checkout; left."
-            f" To finish: move this checkout off {head} ({BASE} is checked"
-            f" out at {base_at}), then git branch -D {head}")
+    if held and held == main_path:
+        say(f"note: {head} is checked out in the main checkout ({held});"
+            f" left. To finish: switch that checkout off {head}, then"
+            f" git branch -D {head}")
     elif held:
         say(f"note: {head} is checked out at {held}; left. To finish:"
             f" git worktree remove {held} && git branch -D {head}")
     elif tip:
         steps.add(["git", "branch", "-D" if tip == oid else "-d", head])
     if not steps.run():
+        say(f"  then, unless a PR is based on {head}: {delete_remote}")
         return 1
 
-    def on_remote():
-        return run(["git", "ls-remote", "--exit-code", "--heads", "origin",
-                    head], capture_output=True).returncode == 0
-    if not on_remote():
+    present = remote_branch(head)
+    if present is None:
+        say(f"origin/{head} not checked; if it is still there and no PR is"
+            f" based on it: {delete_remote}")
+        return 1
+    if not present:
         return 0
     children = stacked_on(head)
     if children is None or children:
@@ -350,12 +404,13 @@ def cmd_land(args):
                  + " are based on it")
         say(f"note: origin/{head} left: {which}. Deleting it would close"
             f" them. Retarget them (gh pr edit <n> --base {BASE}), then:"
-            f" git push origin --delete {head}")
+            f" {delete_remote}")
         return 0
     # settled: the repo's delete-on-merge can land between the ls-remote
     # and the delete; the branch being gone is the step's goal either way.
-    steps.add(["git", "push", "origin", "--delete", head],
-              settled=lambda: not on_remote())
+    # The full ref name, so a tag of the same name is never the target.
+    steps.add(["git", "push", "origin", "--delete", f"refs/heads/{head}"],
+              settled=lambda: remote_branch(head) is False)
     return 0 if steps.run() else 1
 
 
@@ -426,21 +481,34 @@ def check_one(sha, cmd, tail_lines=20):
 
 # ---- commit ----------------------------------------------------------------
 
-TRAILER = re.compile(r"(?im)^co-authored-by:(.*)$")
+TRAILER = re.compile(r"(?i)^co-authored-by:(.*)$")
+TRAILER_LINE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*: ")
+
+
+def split_trailers(msg):
+    """(everything before the trailer paragraph, its lines). The trailer
+    paragraph is the last paragraph, not the subject, when every line in
+    it is `Key: value`; otherwise there is none and the lines are []. A
+    body line that merely starts with `Co-authored-by:` is not a trailer."""
+    paragraphs = msg.strip("\n").split("\n\n")
+    last = paragraphs[-1].splitlines()
+    if len(paragraphs) > 1 and last and all(TRAILER_LINE.match(line)
+                                            for line in last):
+        return "\n\n".join(paragraphs[:-1]), last
+    return "\n\n".join(paragraphs), []
 
 
 def with_trailer(msg, agent):
-    """msg plus `Co-Authored-By: agent`, unless it already has one, with
-    any non-canonical Claude trailer rewritten to the canonical form."""
-    msg = "\n".join(check_trailers.CANONICAL
-                    if check_trailers.PATTERN.match(line) else line
-                    for line in msg.rstrip().splitlines()) + "\n"
-    if TRAILER.search(msg):
-        return msg
-    last = msg.rstrip("\n").split("\n\n")[-1].splitlines()
-    in_block = len(msg.split("\n\n")) > 1 and all(
-        re.match(r"^[A-Za-z][A-Za-z0-9-]*: ", line) for line in last)
-    return msg + ("" if in_block else "\n") + f"Co-Authored-By: {agent}\n"
+    """msg plus `Co-Authored-By: agent`, unless its trailer paragraph
+    already has one, with a non-canonical Claude trailer there rewritten
+    to the canonical form."""
+    body, trailers = split_trailers(msg.rstrip())
+    trailers = [check_trailers.CANONICAL
+                if check_trailers.PATTERN.match(line) else line
+                for line in trailers]
+    if not any(TRAILER.match(line) for line in trailers):
+        trailers.append(f"Co-Authored-By: {agent}")
+    return body + "\n\n" + "\n".join(trailers) + "\n"
 
 
 def cmd_commit(args):
@@ -465,12 +533,15 @@ def cmd_commit(args):
     raw = sys.stdin.read()
     if not raw.strip():
         sys.exit("empty commit message on stdin")
-    if check_trailers.bad_trailers(raw):
+    if check_trailers.bad_trailers("\n".join(split_trailers(raw)[1])):
         print(f"note: rewrote the Claude trailer to"
               f" `{check_trailers.CANONICAL}` (agent name only)",
               file=sys.stderr)
     msg = with_trailer(raw, args.agent)
-    for match in TRAILER.finditer(msg):
+    for line in split_trailers(msg)[1]:
+        match = TRAILER.match(line)
+        if not match:
+            continue
         value = match.group(1)
         if "<" in value or "@" in value or len(value.split()) > 1:
             print(f"warning: trailer `{match.group(0).strip()}` -- AGENTS.md"
@@ -584,10 +655,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="ship.py",
                                  description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("ready", cmd_ready), ("land", cmd_land)):
-        subparser = sub.add_parser(name)
-        subparser.add_argument("pr")
-        subparser.set_defaults(fn=fn)
+    subparser = sub.add_parser("ready")
+    subparser.add_argument("pr")
+    subparser.set_defaults(fn=cmd_ready)
+    subparser = sub.add_parser("land")
+    subparser.add_argument("pr")
+    subparser.add_argument("--head", required=True, metavar="OID",
+                           help="the head oid `ready` printed; land refuses"
+                                " if the PR head has moved")
+    subparser.set_defaults(fn=cmd_land)
     subparser = sub.add_parser("each")
     subparser.add_argument("range", nargs="?", default=f"origin/{BASE}..HEAD")
     subparser.add_argument("--cmd", default="scripts/check",

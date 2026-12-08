@@ -118,7 +118,9 @@ the summary to ask with. READY means:
 - `mergeStateStatus` is `CLEAN`. `mergeable` alone only means "no
   conflicts", so don't gate on it;
 - the head is in this repo and is neither a protected branch nor the
-  base (land deletes the head by name; nixos-configs §52).
+  base (land deletes the head by name; nixos-configs §52);
+- there is a head commit to pin the merge to. `ready` prints it, and
+  the exact `land` command to run with it.
 
 Not ready: fix what's red (`gh run view <run> --log-failed`), push, and
 gate again. Don't ask. Manual fallback: `gh pr checks <n> --watch`, then
@@ -126,7 +128,8 @@ gate again. Don't ask. Manual fallback: `gh pr checks <n> --watch`, then
 state,isDraft,mergeStateStatus,baseRefName,headRefName,headRefOid,isCrossRepository,commits`
 and check each point above yourself.
 
-Ready: show the title, URL, commit list and the merge method, then ask
+Ready: show the title, URL, commit list, head commit and the merge
+method, then ask
 **one** question that covers both merging and deleting the branch. Use a
 merge commit, whatever the commit count: every PR in this repo's history
 landed as `Merge pull request #N`, and the commit messages carry reasoning
@@ -138,20 +141,24 @@ stacked PR; see below.)
 ## 4. Merge, then delete, on yes only
 
 ```sh
-scripts/ship.py land <n>
+scripts/ship.py land <n> --head <oid>    # the oid `ready` printed
 ```
 
-It gates again, merges with `--merge --match-head-commit <headRefOid>`
-(never `--delete-branch`), and deletes nothing until the PR reads
-`MERGED`. Then it updates `main` where no other checkout holds it (from
-a linked worktree it detaches that worktree at `origin/main` instead,
-and never touches the shared checkout), deletes the local branch (`-D`
-only when its tip is the merged head, else `-d`), and deletes the remote
-branch if GitHub hasn't, unless an open PR is still based on it.
-Any failure stops it and prints what is left to do.
+It gates again, refuses if the PR head is no longer `<oid>`, merges with
+`--merge --match-head-commit <oid>` (never `--delete-branch`), and
+deletes nothing until the PR reads `MERGED`. Then it updates `main`
+where this checkout has it, or switches to it from the head branch when
+no checkout has it; a checkout on any other branch is not switched away
+from its task. From a linked worktree whose shared checkout holds
+`main`, it detaches the worktree at `origin/main` instead and never
+touches the shared checkout. It deletes the local branch (`-D` only
+when its tip is the merged head, else `-d`), and deletes
+`refs/heads/<branch>` on origin if GitHub hasn't, unless an open PR is
+still based on it. Any failure stops it and prints what is left to do.
 
-`--match-head-commit` pins the merge to the commit you gated and showed
-the user, so a push in between can't slip in. A failed merge deletes
+`--head` pins the merge to the commit you gated and showed the user, so
+a push in between can't slip in: land refuses, and you gate and ask
+again. A failed merge deletes
 nothing; report it and don't retry silently. Report the merge commit and
 what happened to the branch, including anything `land` left for you.
 
@@ -160,7 +167,7 @@ Manual fallback:
 ```sh
 gh pr merge <n> --merge --match-head-commit <headRefOid>
 gh pr view <n> --json state          # must read MERGED
-git push origin --delete <branch>    # if GitHub didn't already
+git push origin --delete refs/heads/<branch>   # if GitHub didn't already
 git branch -D <branch>
 ```
 
