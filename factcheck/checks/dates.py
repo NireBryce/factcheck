@@ -1,6 +1,8 @@
 """dates: every page in the pages scope carries its `_Last modified:` line
 right after the title, in exactly the configured format, and the date isn't
-in the future.
+in the future. `[dates] exempt` takes path regexes for pages in that scope
+that carry no date line (a README or agent instructions sharing the scope
+with a wiki), as `[contents] exempt` does for Contents blocks.
 
 This is the presence-and-shape half of the convention -- extractable and
 mechanical. It is NOT a claim that the date is still accurate: telling
@@ -52,9 +54,14 @@ def check_dates(root, cfg):
     there's no exemption for a short page. A file with no title line is
     skipped: there's nothing to anchor the position against."""
     rx = line_regex(cfg)
+    exempt = [re.compile(pattern)
+              for pattern in cfg.section('dates').get('exempt', [])]
     findings = []
     today = datetime.date.today()
     for path in cfg.scope('pages'):
+        rel = path.relative_to(root).as_posix()
+        if any(pattern.search(rel) for pattern in exempt):
+            continue
         lines = path.read_text().splitlines()
         if not lines or not lines[0].startswith('# '):
             continue

@@ -10,7 +10,12 @@ jobs:
         python: ['3.11', '3.13', '3.14']
     runs-on: ubuntu-latest
     steps:
+      # Full history: the wiki's recently-created table reads when each
+      # page was added (wiki/meta/scripts/recent_pages.py), which a
+      # shallow clone can't answer.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
