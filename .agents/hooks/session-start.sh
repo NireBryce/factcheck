@@ -1,34 +1,51 @@
 #!/usr/bin/env bash
 # SessionStart hook (Claude Code). Puts the repo state AGENTS.md asks an
 # agent to check -- branch, whether this is a linked worktree, dirty-path
-# count, `git worktree list` -- into context before the first tool call,
-# and wires .githooks/ when core.hooksPath is unset (same command as in
-# AGENTS.md "Commands"; repo-local, idempotent). A different existing
-# value is reported and left alone.
+# count, how far a local main is behind the last-fetched origin/main,
+# `git worktree list` -- into context before the first tool call, and wires
+# .githooks/ when core.hooksPath is unset (same command as in AGENTS.md
+# "Commands"; repo-local, idempotent). A different existing value is
+# reported and left alone. Says so when jq is missing: the guard hooks in
+# this directory can't read their input without it.
 #
-# Never fails: no `set -e`, every git call guarded, exit 0 always. Plain
+# Never fails: no `set -e`, every git call guarded, exit 0 always. No
+# network: the behind count is against whatever was last fetched. Plain
 # stdout, which SessionStart adds to the agent's context.
 #
 # Adapted from nixos-configs' .agents/hooks/session-start.sh.
 set -uo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 
+command -v jq >/dev/null 2>&1 \
+    || echo "jq not on PATH: guard hooks unarmed (git-guard and untrusted-output can't read their input)"
+
 root="${CLAUDE_PROJECT_DIR:-$PWD}"
 root=$(git -C "$root" rev-parse --show-toplevel 2>/dev/null) || exit 0
 
 branch=$(git -C "$root" branch --show-current 2>/dev/null)
-echo "branch: ${branch:-(detached)}"
+echo "branch: ${branch:-(detached at $(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo '?'))}"
 
-gitdir=$(git -C "$root" rev-parse --git-dir 2>/dev/null)
-common=$(git -C "$root" rev-parse --git-common-dir 2>/dev/null)
-if [ -n "$gitdir" ] && [ "$gitdir" != "$common" ]; then
+# Compared as physical absolute paths, so the verdict doesn't depend on
+# git printing both dirs in the same spelling (relative or absolute,
+# through a symlink or not).
+gitdir=$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)
+gitdir=$( [ -n "$gitdir" ] && cd "$gitdir" 2>/dev/null && pwd -P)
+common=$(cd "$root" 2>/dev/null && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)
+if [ -n "$gitdir" ] && [ -n "$common" ] && [ "$gitdir" != "$common" ]; then
     echo "checkout: linked worktree ($root)"
 else
     echo "checkout: shared checkout ($root) -- work that branches or commits goes in a worktree (skill use-a-worktree)"
 fi
 
-dirty=$(git -C "$root" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+dirty=$(git -C "$root" --no-optional-locks status --porcelain 2>/dev/null | wc -l | tr -d ' ')
 echo "dirty paths: $dirty"
+
+# Only on main itself: a feature branch is behind main by design.
+if [ "$branch" = main ] \
+    && behind=$(git -C "$root" --no-optional-locks rev-list --count HEAD..origin/main 2>/dev/null) \
+    && [ "${behind:-0}" -gt 0 ] 2>/dev/null; then
+    echo "behind origin/main: $behind commit(s) as of the last fetch -- fetch before trusting this checkout"
+fi
 
 hooks=$(git -C "$root" config --get core.hooksPath 2>/dev/null)
 if [ -z "$hooks" ]; then

@@ -18,8 +18,9 @@ disabled = ["contents", "dates", "siblings"]
 [skills]
 dirs = [".agents/skills"]
 
-# No guard hooks here, so no **Needs:** vocabulary and no guarded-command
-# cue (the defaults are the vocabulary of the repo factcheck came from).
+# No skill here depends on a guard hook, so no **Needs:** vocabulary and
+# no guarded-command cue (the defaults are the vocabulary of the repo
+# factcheck came from).
 [skill-files]
 needs-tags = []
 needs-cue = ""

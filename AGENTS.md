@@ -104,7 +104,8 @@ or a hook, do that instead of adding a sentence here.
 **"push" means skill `ship`**: branch, PR to `main`, CI green, then one
 combined ask covering both the merge and the branch deletion. Merge only
 on a yes. Naming another branch outright means push there; `main` itself
-moves only by PR. Check the branch with `git branch --show-current`;
+moves only by PR, and `.agents/hooks/git-guard-pretooluse.sh` denies a
+`git commit` on it. Check the branch with `git branch --show-current`;
 don't assume it.
 
 **Do work that will branch, commit or check out in a dedicated `git
