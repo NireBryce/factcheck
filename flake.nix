@@ -35,8 +35,9 @@
       # `nix develop`: what scripts/check and the agent hooks need.
       # python3 is 3.11, the supported floor (AGENTS.md, Conventions), so
       # a stdlib API newer than 3.11 fails here and not only in CI's 3.11
-      # job. jq is needed by the .agents/hooks guards and their tests; gh
-      # by scripts/ship.py and the issue-refs check.
+      # job. gh is what the issue-refs check and skill ship call; jq is
+      # the usual parser for the JSON payload Claude Code hands an
+      # .agents/hooks script on stdin.
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {
           packages = [
