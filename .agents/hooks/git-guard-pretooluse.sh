@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook (Bash matcher). Deterministic guard against destructive git
 # actions -- ones that discard commits, working-tree changes, stashes, or
-# branches with no straightforward undo -- and against committing onto
+# branches with no straightforward undo -- and against making commits on
 # this repo's `main`. A mechanical backstop for AGENTS.md's "confirm first"
 # stance on anything hard to reverse, not a replacement for judgment.
 #
@@ -41,15 +41,26 @@
 #    inherits them, so when any is set in the hook's environment a clean
 #    verdict is unverified -> ask.
 #
-# 2. COMMIT ON MAIN -- `git commit` in a repo whose current branch is
-#    `main` and which is this repo (the same git common dir as
-#    $CLAUDE_PROJECT_DIR, or the checkout this script lives in) -> DENY.
-#    AGENTS.md: `main` moves only by PR. Other repos are left alone: their
-#    branch policy is theirs. The repo is resolved the way tier 1 resolves
-#    it; one that can't be resolved is not gated (a commit is undoable, so
-#    this is a policy backstop, not a data-loss check). Not gated: a commit
-#    on another branch in the shared checkout, which AGENTS.md allows when
-#    the user says so and which a hook can't tell apart.
+# 2. MOVING MAIN -- `commit`, `merge` (not --ff-only, --squash or
+#    --no-commit), `cherry-pick`, `revert` and `am` (not -n/--no-commit, and
+#    not --abort/--quit/--skip) in a repo whose branch is `main` and which is
+#    this repo (the same git common dir as $CLAUDE_PROJECT_DIR, or the
+#    checkout this script lives in) -> DENY. AGENTS.md: `main` moves only by
+#    PR. `pull` and `merge --ff-only` are left alone: fast-forwarding local
+#    main to origin/main is routine. Other repos are left alone too.
+#    The command line is tokenized with quotes respected, so only a git at
+#    command position counts (after assignments, `command`, `env`, `sudo`
+#    and git's global options), never "git commit" inside quoted text. The
+#    segments are walked in order: `cd`, `git -C` and subshells move the
+#    directory, and `switch [-c|-C] X` / `checkout [-b|-B] X` set the branch
+#    the later segments see, so `git switch -c feat/x && git commit` passes
+#    and `git switch main && git commit` denies. A branch change the guard
+#    can't follow (`switch -`, `switch "$B"`, `gh pr checkout`), or a repo
+#    named by --git-dir/--work-tree or a GIT_* variable -> ask. A directory
+#    that can't be resolved statically (`cd "$W"`) is not gated: the guard
+#    can't tell whether it is this repo. Not gated either: commits in the
+#    shared checkout on another branch, which AGENTS.md allows when the
+#    user says so and which a hook can't tell apart.
 #
 # 3. ASK + systemMessage -- force push, push --delete/:ref, push --mirror,
 #    branch -D (or -d with -f), filter-branch/filter-repo, stash drop/clear,
@@ -372,10 +383,12 @@ gitq=(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -c core.fsmonitor=fa
 branch_why=""     # ask reason for checkout -B / switch -C / branch -f
 plain_word_re="^${plain_word}\$"
 
-# Commit on main: which repo is "this repo". $CLAUDE_PROJECT_DIR when the
-# harness sets it, else the checkout this script lives in; compared by git
-# common dir, physical path, so every worktree of it counts and a symlinked
-# or relative spelling doesn't hide one.
+# --- Moving main: commit, merge, cherry-pick, revert, am --------------------
+#
+# Which repo is "this repo": $CLAUDE_PROJECT_DIR when the harness sets it,
+# else the checkout this script lives in; compared by git common dir,
+# physical path, so every worktree of it counts and a symlinked or relative
+# spelling doesn't hide one.
 common_dir() {
     local d
     d=$("${gitq[@]}" -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 0
@@ -383,9 +396,320 @@ common_dir() {
 }
 project=${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
 project_common=$(common_dir "$project")
-# `git [global opts] commit`, the subcommand as a whole word (not commit-tree).
-commit_re="(^|[^[:alnum:]_-])git(([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+)|([[:space:]]+-[^[:space:]]+))*[[:space:]]+commit([[:space:]]|\$)"
-main_commit=""    # the repo a commit onto main would land in
+
+# tokenize <text>: split a command line the way the shell would, enough to
+# find the words at command position. Fills TOK with words, quotes removed;
+# segments (split on && || ; | & newline) are separated by a $SEP
+# element, and a parenthesis by "$SEP(" or "$SEP)" (a subshell: a cd inside
+# it doesn't outlast it). A word that held $, a backtick or an unquoted glob is
+# prefixed with $DYN: its value isn't known until the shell runs. Quoted
+# text is never split, so `grep "git commit"` is one word, not a command.
+# Here-document bodies are skipped. Not a shell parser: what it misses is
+# covered by the asks, not by a silent allow of a known-dirty case.
+SEP=$'\x01'
+DYN=$'\x02'
+t_w=""; t_in=0; t_dyn=0
+tok_flush() {
+    if [ "$t_in" = 1 ]; then
+        if [ "$t_dyn" = 1 ]; then TOK+=("$DYN$t_w"); else TOK+=("$t_w"); fi
+    fi
+    t_w=""; t_in=0; t_dyn=0
+}
+tok_sep() { tok_flush; TOK+=("$SEP"); }
+tokenize() {
+    local LC_ALL=C
+    local s=$1 i=0 n=${#1} c d rest part line delim strip
+    local -a docs=()
+    TOK=(); t_w=""; t_in=0; t_dyn=0
+    while [ "$i" -lt "$n" ]; do
+        c=${s:i:1}
+        case "$c" in
+            "'")
+                t_in=1; rest=${s:i+1}; part=${rest%%"'"*}
+                t_w+=$part; i=$((i + 2 + ${#part})); continue ;;
+            '"')
+                t_in=1; i=$((i + 1))
+                while [ "$i" -lt "$n" ]; do
+                    d=${s:i:1}
+                    [ "$d" = '"' ] && break
+                    if [ "$d" = '\' ]; then i=$((i + 1)); d=${s:i:1}; fi
+                    case "$d" in '$'|'`') t_dyn=1 ;; esac
+                    t_w+=$d; i=$((i + 1))
+                done
+                i=$((i + 1)); continue ;;
+            '\')
+                d=${s:i+1:1}
+                if [ "$d" != $'\n' ]; then t_in=1; t_w+=$d; fi
+                i=$((i + 2)); continue ;;
+            ' '|$'\t') tok_flush ;;
+            '#')
+                if [ "$t_in" = 0 ]; then
+                    rest=${s:i}; part=${rest%%$'\n'*}; i=$((i + ${#part})); continue
+                fi
+                t_w+=$c ;;
+            $'\n')
+                tok_sep
+                # Skip the bodies of here-documents opened on this line.
+                for delim in "${docs[@]}"; do
+                    strip=${delim%%:*}; delim=${delim#*:}
+                    while [ "$i" -lt "$n" ]; do
+                        rest=${s:i+1}; line=${rest%%$'\n'*}
+                        i=$((i + 1 + ${#line}))
+                        [ "$strip" = 1 ] && line=${line#"${line%%[!$'\t']*}"}
+                        [ "$line" = "$delim" ] && break
+                    done
+                done
+                docs=() ;;
+            ';') tok_sep ;;
+            '('|')') tok_flush; TOK+=("$SEP$c") ;;
+            '|')
+                if [ "${t_w: -1}" = '>' ]; then t_in=1; t_w+=$c
+                else
+                    case "${s:i+1:1}" in '|'|'&') i=$((i + 1)) ;; esac
+                    tok_sep
+                fi ;;
+            '&')
+                if [ "${t_w: -1}" = '>' ] || [ "${t_w: -1}" = '<' ] || [ "${s:i+1:1}" = '>' ]; then
+                    t_in=1; t_w+=$c
+                else
+                    [ "${s:i+1:1}" = '&' ] && i=$((i + 1))
+                    tok_sep
+                fi ;;
+            '<')
+                if [ "${s:i+1:1}" = '<' ] && [ "${s:i+2:1}" != '<' ]; then
+                    # Here-document: note its delimiter, quotes removed.
+                    tok_flush; i=$((i + 2)); strip=0
+                    [ "${s:i:1}" = '-' ] && { strip=1; i=$((i + 1)); }
+                    while [ "${s:i:1}" = ' ' ]; do i=$((i + 1)); done
+                    rest=${s:i}; part=${rest%%[[:space:];|&<>()]*}
+                    i=$((i + ${#part}))
+                    part=${part//\'/}; part=${part//\"/}; part=${part//\\/}
+                    docs+=("$strip:$part")
+                    continue
+                fi
+                t_in=1; t_w+=$c ;;
+            '$'|'`'|'*'|'?'|'[') t_in=1; t_dyn=1; t_w+=$c ;;
+            *) t_in=1; t_w+=$c ;;
+        esac
+        i=$((i + 1))
+    done
+    tok_flush
+}
+
+# main_walk: walk the segments in order, tracking the directory (cd,
+# git -C) and, per worktree, the branch each git switch/checkout leaves
+# checked out. A commit-making op in this repo sets main_deny when its
+# branch is main, main_ask when the branch or repo can't be told.
+main_deny=""; main_ask=""
+declare -A BR=()      # absolute git dir -> branch, "?" (unknown), or "" (detached)
+declare -A GDIR=()    # directory -> absolute git dir ("" when not a repo)
+
+git_dir_of() {
+    if [ -z "${GDIR[$1]+x}" ]; then
+        GDIR[$1]=$("${gitq[@]}" -C "$1" rev-parse --absolute-git-dir 2>/dev/null || true)
+    fi
+    printf '%s' "${GDIR[$1]}"
+}
+
+# is_dyn <word>: the word's value isn't known statically.
+is_dyn() { [ "${1:0:1}" = "$DYN" ]; }
+
+# branch_after <repo dir> <subcommand> <args...>: print the branch a
+# switch/checkout leaves checked out -- a name, "" for detached, "?" when
+# it can't be told -- or nothing (exit 1) when it doesn't change branch.
+branch_after() {
+    local dir=$1 sub=$2 a create="" detach=0 dd=0 skip=0
+    local -a pos=()
+    shift 2
+    for a in "$@"; do
+        if [ "$skip" = 1 ]; then skip=0; continue; fi
+        if [ "$create" = want ]; then create=$a; continue; fi
+        if [ "$dd" = 1 ]; then pos+=("--" "$a"); continue; fi
+        case "$sub:$a" in
+            *:--) dd=1 ;;
+            switch:-c|switch:-C|switch:--create|switch:--force-create|checkout:-b|checkout:-B|checkout:--orphan|switch:--orphan)
+                create=want ;;
+            switch:--create=*|switch:--force-create=*|checkout:--orphan=*|switch:--orphan=*)
+                create=${a#*=} ;;
+            *:--detach|*:-d) detach=1 ;;
+            *:--pathspec-from-file) skip=1 ;;
+            *:-) pos+=("$a") ;;
+            *:-*) ;;
+            *) pos+=("$a") ;;
+        esac
+    done
+    if [ -n "$create" ] && [ "$create" != want ]; then
+        is_dyn "$create" && { echo '?'; return 0; }
+        printf '%s\n' "$create"; return 0
+    fi
+    [ "$create" = want ] && { echo '?'; return 0; }
+    if [ "$sub" = checkout ] && { [ "$dd" = 1 ] || [ "${#pos[@]}" -ne 1 ]; }; then
+        [ "${#pos[@]}" -eq 0 ] && [ "$detach" = 1 ] && { echo ''; return 0; }
+        return 1    # paths, not a branch switch
+    fi
+    [ "${#pos[@]}" -eq 0 ] && { [ "$detach" = 1 ] && { echo ''; return 0; }; return 1; }
+    a=${pos[0]}
+    if is_dyn "$a" || [ "$a" = - ]; then echo '?'; return 0; fi
+    [ "$detach" = 1 ] && { echo ''; return 0; }
+    if [ -z "$dir" ]; then echo '?'; return 0; fi
+    if "${gitq[@]}" -C "$dir" show-ref --verify -q "refs/heads/$a" 2>/dev/null; then
+        printf '%s\n' "$a"; return 0
+    fi
+    if [ "$sub" = switch ]; then
+        # switch <name> with no such branch: --guess makes it from origin/<name>.
+        printf '%s\n' "$a"; return 0
+    fi
+    if "${gitq[@]}" -C "$dir" rev-parse -q --verify "$a^{commit}" >/dev/null 2>&1; then
+        echo ''; return 0     # detached at a commit
+    fi
+    if "${gitq[@]}" -C "$dir" show-ref --verify -q "refs/remotes/origin/$a" 2>/dev/null; then
+        printf '%s\n' "$a"; return 0   # --guess
+    fi
+    return 1    # a path
+}
+
+# moves_branch <subcommand> <args...>: the op makes a commit on the
+# current branch (commit, merge other than --ff-only, cherry-pick, revert,
+# am), not counting the forms that only stop, preview or stage.
+moves_branch() {
+    local sub=$1 a
+    shift
+    case "$sub" in commit|merge|cherry-pick|revert|am) ;; *) return 1 ;; esac
+    for a in "$@"; do
+        case "$sub:$a" in
+            *:-h|*:--help|*:--abort|*:--quit) return 1 ;;
+            commit:--dry-run) return 1 ;;
+            merge:--ff-only|merge:--squash|merge:--no-commit) return 1 ;;
+            cherry-pick:-n|cherry-pick:--no-commit|revert:-n|revert:--no-commit) return 1 ;;
+            cherry-pick:--skip|revert:--skip|am:--skip|am:--show-current-patch*) return 1 ;;
+        esac
+    done
+    return 0
+}
+
+main_walk() {
+    local -a words=() rest_args=() dirs=()
+    local t dir=$cwd
+    tokenize "$command"
+    TOK+=("$SEP")
+    for t in "${TOK[@]}"; do
+        if [ "${t:0:1}" != "$SEP" ]; then words+=("$t"); continue; fi
+        [ "${#words[@]}" -gt 0 ] && main_segment "${words[@]}"
+        words=()
+        [ -z "$main_deny" ] || return 0
+        case "$t" in
+            "$SEP(") dirs+=("$dir") ;;
+            "$SEP)") if [ "${#dirs[@]}" -gt 0 ]; then dir=${dirs[-1]}; unset 'dirs[-1]'; fi ;;
+        esac
+    done
+}
+
+# main_segment <word>...: one simple command. Updates dir and BR; sets
+# main_deny / main_ask.
+main_segment() {
+    local -a w=("$@")
+    local k=0 n=$# t gdir alt=0 envgit=0 sub gd br top why
+    # Shell keywords and grouping in front of the command.
+    while [ "$k" -lt "$n" ]; do
+        case "${w[k]}" in
+            '{'|'}'|'!'|if|then|else|elif|do|while|until|time) k=$((k + 1)) ;;
+            *) break ;;
+        esac
+    done
+    # Assignments, `command`, `env`, `sudo` before the command word.
+    while [ "$k" -lt "$n" ]; do
+        t=${w[k]}
+        if [[ $t =~ ^$DYN?[A-Za-z_][A-Za-z0-9_]*= ]]; then
+            [[ $t =~ ^$DYN?GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR)= ]] && envgit=1
+            k=$((k + 1)); continue
+        fi
+        case "$t" in
+            command|env) k=$((k + 1))
+                while [ "$k" -lt "$n" ] && [ "${w[k]:0:1}" = - ]; do
+                    case "${w[k]}" in -u|-C|-S) k=$((k + 1)) ;; esac
+                    k=$((k + 1))
+                done ;;
+            sudo) k=$((k + 1))
+                while [ "$k" -lt "$n" ] && [ "${w[k]:0:1}" = - ]; do
+                    case "${w[k]}" in -u|-g|-h|-p|-C|-D|-r|-t|-U) k=$((k + 1)) ;; esac
+                    k=$((k + 1))
+                done ;;
+            *) break ;;
+        esac
+    done
+    [ "$k" -lt "$n" ] || return 0
+    t=${w[k]}
+    case "$t" in
+        cd|pushd)
+            t=${w[k+1]:-}
+            if [ -z "$t" ]; then dir=$HOME
+            elif is_dyn "$t"; then dir=""
+            else dir=$(resolve_dir "$t" "$dir")
+            fi
+            return 0 ;;
+        gh)
+            # gh pr checkout switches the branch to one only GitHub knows.
+            if [ "${w[k+1]:-}" = pr ] && [ "${w[k+2]:-}" = checkout ] && [ -n "$dir" ]; then
+                gd=$(git_dir_of "$dir"); [ -n "$gd" ] && BR[$gd]='?'
+            fi
+            return 0 ;;
+        git|*/git) ;;
+        *) return 0 ;;
+    esac
+    k=$((k + 1)); gdir=$dir
+    # git's global options, up to the subcommand.
+    while [ "$k" -lt "$n" ]; do
+        t=${w[k]}
+        case "$t" in
+            -C) t=${w[k+1]:-}; k=$((k + 2))
+                if is_dyn "$t" || [ -z "$gdir" ]; then gdir=""; else gdir=$(resolve_dir "$t" "$gdir"); fi ;;
+            -c|--namespace|--config-env|--super-prefix) k=$((k + 2)) ;;
+            --git-dir|--work-tree) alt=1; k=$((k + 2)) ;;
+            --git-dir=*|--work-tree=*|--bare) alt=1; k=$((k + 1)) ;;
+            -*) k=$((k + 1)) ;;
+            *) break ;;
+        esac
+    done
+    [ "$k" -lt "$n" ] || return 0
+    sub=${w[k]}
+    rest_args=("${w[@]:k+1}")
+    gd=""
+    [ -n "$gdir" ] && [ "$alt" = 0 ] && [ "$envgit" = 0 ] && gd=$(git_dir_of "$gdir")
+
+    if [ "$sub" = switch ] || [ "$sub" = checkout ]; then
+        if br=$(branch_after "$gdir" "$sub" "${rest_args[@]}"); then
+            [ -n "$gd" ] && BR[$gd]=$br
+        fi
+        return 0
+    fi
+    moves_branch "$sub" "${rest_args[@]}" || return 0
+
+    why=""
+    if [ "$alt" = 1 ] || [ "$envgit" = 1 ]; then
+        why="it names its repo with --git-dir/--work-tree or a GIT_* variable"
+    elif [ -n "$inherited" ]; then
+        why="the hook's environment has $inherited set, which the command inherits"
+    fi
+    if [ -n "$why" ]; then
+        [ -n "$main_ask" ] || main_ask="'git $sub' may move this repo's main: the guard can't tell which repo it acts on, because $why."
+        return 0
+    fi
+    # A repo that can't be resolved statically (cd "$W") is not gated: the
+    # guard can't tell whether it is this repo.
+    [ -n "$gd" ] || return 0
+    [ -n "$project_common" ] && [ "$(common_dir "$gdir")" = "$project_common" ] || return 0
+    if [ -n "${BR[$gd]+x}" ]; then
+        br=${BR[$gd]}
+    else
+        br=$("${gitq[@]}" -C "$gdir" symbolic-ref -q --short HEAD 2>/dev/null || true)
+    fi
+    top=$("${gitq[@]}" -C "$gdir" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$gdir")
+    if [ "$br" = main ]; then
+        main_deny="'git $sub' here would move 'main' in $top"
+    elif [ "$br" = '?' ] && [ -z "$main_ask" ]; then
+        main_ask="'git $sub' in $top may land on 'main': an earlier part of the line changes branch in a way the guard can't follow. In this repo main moves only by PR. Run 'git branch --show-current' first, or split the line."
+    fi
+}
 
 # all_plain <word>...: every word is a plain literal, usable as a pathspec.
 all_plain() {
@@ -432,13 +756,6 @@ while IFS= read -r seg; do
                 branch_why="the guard couldn't look up branch '$b' in $gdir"
             fi
         fi
-    fi
-
-    if [ -z "$main_commit" ] && [ -n "$project_common" ] && [ -n "$gdir" ] \
-        && [[ $seg =~ $commit_re ]] \
-        && [ "$("${gitq[@]}" -C "$gdir" symbolic-ref -q --short HEAD 2>/dev/null)" = main ] \
-        && [ "$(common_dir "$gdir")" = "$project_common" ]; then
-        main_commit=$("${gitq[@]}" -C "$gdir" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$gdir")
     fi
 
     op=$(classify "$seg")
@@ -522,6 +839,10 @@ while IFS= read -r seg; do
     fi
 done < <(awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }' <<<"$command")
 
+if [[ $command =~ (commit|merge|cherry-pick|revert|am) ]]; then
+    main_walk
+fi
+
 if [ "$count" -gt 0 ]; then
     # awk, not `grep . | head -n 21`: head exits after 21 lines, grep is still
     # writing, takes SIGPIPE, and under pipefail the assignment's status (141)
@@ -543,10 +864,10 @@ Denied rather than asked: an ask is a silent no-op under auto permission mode. D
     exit 0
 fi
 
-if [ -n "$main_commit" ]; then
-    reason="This commits onto 'main' in $main_commit. In this repo main moves only by PR (AGENTS.md; skill ship). Do not retry around this. Create a branch first (git switch -c <type>/<name>), or do the work in a worktree (skill use-a-worktree). A commit already made on main moves the way skill ship's step 2 describes."
+if [ -n "$main_deny" ]; then
+    reason="Denied: $main_deny. In this repo main moves only by PR (AGENTS.md; skill ship), so commit, merge (other than --ff-only), cherry-pick, revert and am are denied on it. Do not retry around this. Create a branch first, in the same command line if you like (git switch -c <type>/<name> && git commit ...), or do the work in a worktree (skill use-a-worktree). A commit already made on main moves the way skill ship's step 2 describes."
     jq -n --arg reason "$reason" '{
-        systemMessage: "⛔ GIT COMMIT ON MAIN DENIED: main moves only by PR; the agent was told to branch first.",
+        systemMessage: "⛔ GIT COMMAND ON MAIN DENIED: main moves only by PR; the agent was told to branch first.",
         hookSpecificOutput: {
             hookEventName: "PreToolUse",
             permissionDecision: "deny",
@@ -560,7 +881,10 @@ fi
 # --- Tier 3: ask ----------------------------------------------------------
 
 reason=""
-if [ -n "$unverified" ]; then
+if [ -n "$main_ask" ]; then
+    reason=$main_ask
+fi
+if [ -z "$reason" ] && [ -n "$unverified" ]; then
     reason="This git command discards uncommitted work if the tree is dirty, and the guard $unverified. Run 'git status --short' in that repo first; if anything is listed that isn't yours to drop, stop and ask the user."
 fi
 

@@ -18,7 +18,7 @@
 # Bash words matched anywhere in the command, bounded so `x.curl` and
 # `my-curl` do not match but `/usr/bin/curl`, `env curl`, `sudo -u x curl`
 # and `bash -c "curl x"` do: curl, wget, xh. And gh
-# issue|pr|run|repo|release|gist view|list|diff|checks (with gh's own
+# issue|pr|run|repo|release|gist view|list|diff|checks|status (with gh's own
 # leading options such as `-R owner/repo`), gh api, gh search. A word in a
 # `grep` pattern or a commit message matches too: a spurious one-line
 # reminder is the price of not parsing the shell.
@@ -47,7 +47,7 @@ if [ "$tool_name" = "Bash" ]; then
     after='([^[:alnum:]_.-]|$)'
     words='curl|wget|xh'
     gh_options='([[:space:]]+-[^[:space:]]+([[:space:]]+[^[:space:]-][^[:space:]]*)?)*'
-    gh_read="gh${gh_options}[[:space:]]+(issue|pr|run|repo|release|gist)[[:space:]]+(view|list|diff|checks)"
+    gh_read="gh${gh_options}[[:space:]]+(issue|pr|run|repo|release|gist)[[:space:]]+(view|list|diff|checks|status)"
     gh_other="gh${gh_options}[[:space:]]+(api|search)"
     pattern="${before}(${words}|${gh_read}|${gh_other})${after}"
     grep -qE "$pattern" <<< "$command_text" || exit 0

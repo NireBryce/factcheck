@@ -541,43 +541,118 @@ class GitGuardStateChecked(GuardCase):
 
 
 @needs_jq
-class GitGuardCommitOnMain(GuardCase):
-    """`git commit` in this repo while on `main` is denied: main moves only
-    by PR. "This repo" is $CLAUDE_PROJECT_DIR (or the hook's own checkout),
-    compared by git common dir; other repos are not gated."""
+class GitGuardMovingMain(GuardCase):
+    """commit, merge (not --ff-only), cherry-pick, revert and am in this
+    repo while on `main` are denied: main moves only by PR. "This repo" is
+    $CLAUDE_PROJECT_DIR (or the hook's own checkout), compared by git
+    common dir; other repos are not gated. The branch is tracked through
+    the command line, and only git at command position counts."""
     script = GIT_GUARD
 
     def setUp(self):
         self.project = self.repo()
+        git(self.project, 'branch', 'feat')
         self.env = hook_env(CLAUDE_PROJECT_DIR=self.project)
 
-    def test_commit_on_main_denies(self):
+    def on(self, branch):
+        git(self.project, 'switch', '-q', branch)
+
+    def deny(self, commands, cwd=None):
+        self.assertAllDeny(self.script, commands, 'main moves only by PR',
+                           cwd=cwd or self.project, env=self.env)
+
+    def ask(self, commands, cwd=None):
+        self.assertAllAsk(self.script, commands, cwd=cwd or self.project,
+                          env=self.env)
+
+    def silent(self, commands, cwd=None):
+        self.assertAllPass(self.script, commands, cwd=cwd or self.project,
+                           env=self.env)
+
+    def test_ops_that_move_main_deny(self):
         p = self.project
-        self.assertAllDeny(self.script, (
-            'git commit -am x', 'git commit --amend --no-edit',
-            'git add . && git commit -m x', 'git -c user.name=x commit -m x'),
-            'main moves only by PR', cwd=p, env=self.env)
+        self.deny(('git commit -am x', 'git commit --amend --no-edit',
+                   'git add . && git commit -m x',
+                   'git -c user.name=x commit -m x',
+                   'git merge --no-ff feat', 'git merge feat',
+                   'git cherry-pick abc123', 'git revert HEAD --no-edit',
+                   'git am x.patch', 'git merge --continue',
+                   'command git commit -m x', 'env A=b git commit -m x',
+                   'sudo -u x git commit -m x', 'A=b /usr/bin/git commit -m x',
+                   'echo "a; b" && git commit -m x'))
         out = self.assertDeny(self.script, 'git commit -m x', cwd=p,
                               env=self.env)
-        self.assertIn('COMMIT ON MAIN', out['systemMessage'])
-        # The repo is found the way tier 1 finds it.
-        self.assertDeny(self.script, f'git -C {p} commit -m x',
-                        cwd=neutral_dir(), env=self.env)
-        self.assertDeny(self.script, f'cd {p} && git commit -m x',
-                        cwd=neutral_dir(), env=self.env)
+        self.assertIn('ON MAIN', out['systemMessage'])
+        # The repo is found from the cwd, cd, git -C and subshells.
+        self.deny((f'git -C {p} commit -m x', f'cd {p} && git commit -m x',
+                   f'(cd {p} && git commit -m x)',
+                   f'(cd {p} && git status) && git -C {p} commit -m x'),
+                  cwd=neutral_dir())
         (p / 'sub').mkdir()
-        self.assertDeny(self.script, 'git commit -m x', cwd=p / 'sub',
-                        env=self.env)
+        self.deny(('git commit -m x',), cwd=p / 'sub')
+
+    def test_routine_and_non_committing_forms_pass(self):
+        self.silent(('git pull', 'git pull --ff-only',
+                     'git merge --ff-only origin/main', 'git merge --abort',
+                     'git merge --squash feat', 'git cherry-pick --abort',
+                     'git cherry-pick -n abc', 'git revert --no-commit HEAD',
+                     'git am --abort', 'git commit --dry-run',
+                     'git commit-tree HEAD^{tree}', 'git status',
+                     'git commit -h'))
+
+    def test_quoted_text_is_not_a_command(self):
+        self.silent(('grep -rn "git commit --amend" .agents/',
+                     'git log --grep "git commit -m"',
+                     'gh pr create --title t --body "Run git commit -m before pushing"',
+                     "echo 'git merge feat; git commit -m x'",
+                     'echo git commit',
+                     'echo ok # git commit -m x',
+                     'cat <<EOF\ngit commit -m x\nEOF'))
+        # A quote inside a here-document doesn't swallow what follows it.
+        self.deny(("cat <<'EOF'\ndon't\nEOF\ngit commit -m x",))
+
+    def test_branching_first_on_the_same_line_passes(self):
+        self.silent(('git switch -c feat/x && git commit -m x',
+                     'git switch --create feat/x && git commit -m x',
+                     'git checkout -b feat/x && git add -A && git commit -m x',
+                     'git checkout -B feat2 && git commit -m x',
+                     'git switch feat && git commit -m x',
+                     'git checkout feat && git merge --no-ff main',
+                     'git switch --detach && git commit -m x',
+                     'git switch -c feat/x; git commit -m x'))
+
+    def test_switching_to_main_on_the_same_line_denies(self):
+        self.on('feat')
+        self.silent(('git commit -m x', 'git checkout main -- tracked.txt && git commit -m x',
+                     'git checkout main tracked.txt && git commit -m x'))
+        self.deny(('git switch main && git commit -m x',
+                   'git checkout main && git commit -m x',
+                   'git checkout -f main && git cherry-pick abc',
+                   'git switch -c main2 && git switch main && git commit -m x',
+                   'git switch -C main && git commit -m x'))
+
+    def test_unfollowable_branch_change_asks(self):
+        self.on('feat')
+        self.ask(('git switch - && git commit -m x',
+                  'git checkout - && git commit -m x',
+                  'git switch "$B" && git commit -m x',
+                  'gh pr checkout 3 && git commit -m x'))
+        # Followed again once a later switch names the branch.
+        self.silent(('git switch - && git switch feat && git commit -m x',))
+
+    def test_repo_named_by_git_dir_or_env_asks(self):
+        self.ask(('git --git-dir=.git commit -m x',
+                  'git --work-tree=. commit -m x',
+                  'GIT_DIR=.git git commit -m x'))
 
     def test_linked_worktree_on_main_denies(self):
         # Another worktree of the same repo counts as this repo.
-        git(self.project, 'switch', '-q', '-c', 'side')
+        self.on('feat')
         wt = pathlib.Path(tempfile.mkdtemp(prefix='git-guard-wt-')) / 'wt'
         self.addCleanup(shutil.rmtree, wt.parent, ignore_errors=True)
         git(self.project, 'worktree', 'add', '-q', str(wt), 'main')
-        self.assertDeny(self.script, 'git commit -m x', cwd=wt, env=self.env)
-        self.assertPass(self.script, 'git commit -m x', cwd=self.project,
-                        env=self.env)
+        self.deny(('git commit -m x',), cwd=wt)
+        self.silent(('git commit -m x',))
 
     def test_project_dir_spelled_through_a_symlink_or_subdir(self):
         link = self.project.parent / f'{self.project.name}-link'
@@ -596,20 +671,16 @@ class GitGuardCommitOnMain(GuardCase):
         self.assertDeny(copy, 'git commit -m x', cwd=self.project)
         self.assertPass(copy, 'git commit -m x', cwd=self.repo())
 
-    def test_not_gated(self):
+    def test_other_repos_and_unresolvable_dirs_not_gated(self):
         p = self.project
         other = self.repo()   # on main, but not this repo
-        self.assertPass(self.script, 'git commit -m x', cwd=other,
-                        env=self.env)
-        self.assertAllPass(self.script, (
-            'git commit-tree HEAD^{tree}', 'git log --grep commit',
-            'git status', 'git switch -c feat/x',
-            # Unresolvable repo: not gated (a commit is undoable).
-            'cd "$W" && git commit -m x'), cwd=p, env=self.env)
-        git(p, 'switch', '-q', '-c', 'feat/x')
-        self.assertPass(self.script, 'git commit -m x', cwd=p, env=self.env)
+        self.silent(('git commit -m x', f'cd {other} && git merge feat'),
+                    cwd=other)
+        self.silent((f'cd {other} && git commit -m x',
+                     f'git -C {other} commit -m x',
+                     '(cd /tmp) && cd "$W" && git commit -m x'))
         git(p, 'switch', '-q', '--detach', 'main')
-        self.assertPass(self.script, 'git commit -m x', cwd=p, env=self.env)
+        self.silent(('git commit -m x',))
 
 
 @needs_jq
@@ -641,7 +712,9 @@ class UntrustedOutputPostToolUse(unittest.TestCase):
                         'GH_PAGER= gh pr view 1', 'gh -R o/r issue view 1',
                         'bash -c "curl x"', "bash -c 'curl x'",
                         'gh repo view o/r', 'gh release view v1',
-                        'gh gist view abc'):
+                        'gh gist view abc', 'gh pr status',
+                        'gh issue status', 'gh pr view --comments 3',
+                        'gh issue view --json body 4', 'gh pr view 3 --web'):
             out = self.run_tool(command)
             self.assertIn('third-party text', self.reminder(out),
                           f'no reminder for {command!r}')
