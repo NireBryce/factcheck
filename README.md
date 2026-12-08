@@ -230,7 +230,17 @@ List it in the config by its path relative to the repository root:
 ```toml
 [plugins]
 load = ["plugins/my-checks.py"]
+paths = ["scripts/lib"]   # optional: directories plugins import from
 ```
+
+A plugin's own directory is importable, for a plugin split across
+files. `paths` adds other repo directories, once each and before any
+plugin loads, for code a plugin shares with the rest of the repo (one
+parser used by both a check and a script). Entries resolve against the
+root; an absolute one is used as given. A plugin's own directory comes
+first on `sys.path`, so a module beside the plugin shadows a same-named
+one in `paths`. A value that isn't a list of strings, or an entry that
+isn't a directory, stops the run with exit 2 and names it.
 
 ```python
 # plugins/my-checks.py -- a complete minimal plugin
