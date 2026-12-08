@@ -50,6 +50,8 @@ as its first section after Contents (for a compact or procedural page).
 Merge a pair into one page when the sibling grows past about 45% of the
 source, or when the two usually change together.
 
+- Fragments are fine here: `-for-agents` pages are exempt from the
+  complete-sentence rule in `AGENTS.md`.
 - **Include** paths, config keys, commands, check names, each pitfall as
   one line, and tables.
 - **Leave out** history, what was tried, who confirmed what, reasoning,

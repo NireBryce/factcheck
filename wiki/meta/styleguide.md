@@ -137,7 +137,8 @@ commits.
 
 **A sibling contains** paths, config keys, exact commands, check
 names, and each pitfall as a single statement. Use tables where they
-fit. **A sibling leaves out** how something came about, what was tried first,
+fit. A sibling may use short fragments: the complete-sentence rule in
+`AGENTS.md` ("Write plainly") does not apply to it. **A sibling leaves out** how something came about, what was tried first,
 who confirmed it, the reasoning behind a choice, and long see-also
 lists. Include one see-also line pointing back to the main page.
 

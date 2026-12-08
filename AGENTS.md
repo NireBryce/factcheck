@@ -282,8 +282,10 @@ A sentence usually fails the test in one of these ways:
   previous sentence implies it. Write "This page lists the wiki pages
   added most recently", not "The wiki pages added most recently"; write
   "Use this skill when creating a page", not "Creating a page."
-  Repeating words from the heading is fine. Tables, commands and file
-  paths in a list are exempt, as is the `description` field in a skill's frontmatter, which skill
+  Repeating words from the heading is fine. Condensed
+  `<page>-for-agents.md` wiki pages are exempt, because they are written
+  for density. So are tables, commands and file paths in a list, and
+  the `description` field in a skill's frontmatter, which skill
   `new-skill` requires to start with a verb.
 - **It describes instead of showing.** Show a command together with its
   expected output, rather than describing it with adjectives.
