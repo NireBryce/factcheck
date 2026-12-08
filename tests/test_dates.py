@@ -1,5 +1,6 @@
 """dates: line shape and position, and the future-date guard."""
 import datetime
+import pathlib
 from .helpers import Tree
 
 from factcheck.checks import dates
@@ -54,6 +55,15 @@ class Dates(Tree):
     def test_no_title_line_is_skipped(self):
         self.write('notes.md', 'plain text, no markdown title\n')
         self.assertEqual(self.findings(), [])
+
+    def test_exempt_pages_are_skipped(self):
+        cfg = {'dates': {'exempt': ['^README\\.md$']}}
+        self.write('README.md', '# Readme\n\nNo date line here.\n')
+        self.write('wiki/p.md', '# P\n\n## A\n')
+        found = dates.check_dates(self.root, self.cfg(cfg))
+        self.assertEqual([(finding.tag, pathlib.Path(finding.path).name)
+                          for finding in found],
+                         [('MISSING LAST-MODIFIED', 'p.md')])
 
     def test_line_format_is_configurable(self):
         cfg = {'dates': {'line': 'Modified: {date}'}}

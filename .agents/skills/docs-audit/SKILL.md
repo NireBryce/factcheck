@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: Checks the claims in the README, AGENTS.md and skills against the code with read-only subagents, then verifies and applies the corrections.
+description: Checks the claims in the README, AGENTS.md, skills and wiki against the code with read-only subagents, then verifies and applies the corrections.
 when_to_use: Asked to audit, fact-check or verify the docs, a section of them, or find stale or wrong docs.
 ---
 
@@ -10,9 +10,9 @@ when_to_use: Asked to audit, fact-check or verify the docs, a section of them, o
 
 Asked to check that some or all of the docs say what the code does:
 `README.md` (the checks table's hand cells, config keys, examples, design
-notes), `AGENTS.md`, `.agents/skills/*/SKILL.md`,
-`.github/pull_request_template.md`, and the docstrings those docs lean
-on. Not for:
+notes), `AGENTS.md`, `.agents/skills/*/SKILL.md`, `.agents/rules/*.md`,
+`wiki/**/*.md`, `.github/pull_request_template.md`, and the docstrings
+those docs lean on. Not for:
 
 | ask | what to do |
 |---|---|
@@ -48,7 +48,9 @@ the line it cites (nixos-configs §51).
 3. **Scope and partition.** List the docs and give each exactly one
    owner, aiming for two to three thousand words per agent (`wc -w`); an
    agent that reads more checks the prose instead of the code. The
-   README is one owner's whole share.
+   README is one owner's whole share. Give a wiki page and its
+   `-for-agents` sibling to the same owner, and leave the generated
+   regions out: they are checked by `generated`, not by reading.
 4. **Start one agent per group**, in the background, read-only, with a
    capable model (a weak one confirms claims by reading other prose).
    Prompt template:
@@ -89,7 +91,9 @@ the line it cites (nixos-configs §51).
 7. **Apply the corrections together**, each traceable to a source line.
    A hand cell of the README checks table is edited in place; a
    generated cell is fixed in the registry or not at all (`python3 -m
-   factcheck fix-generated README.md`). Run `scripts/check`, commit with
+   factcheck fix-generated README.md`). A corrected wiki page gets its
+   date bumped and its sibling followed (skill `wiki-sync`). Run
+   `scripts/check`, commit with
    a `docs:` prefix, and land it with skill `ship` if asked to.
 8. **Report** claims checked per agent, corrections made, issues
    proposed, what stays unverified, and the rung: sources read, commands
