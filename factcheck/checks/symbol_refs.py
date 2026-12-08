@@ -27,6 +27,19 @@ steady noise:
 
 A line carrying `<!-- symbol-ok: reason -->` is skipped, for a name kept
 on purpose. Fenced code is skipped. Needs git: only tracked files count.
+
+Quoted text, opt-in on top of `enable`: with `quoted = true`, an item
+written in double quotes is literal text the file must contain,
+
+    `AGENTS.md` ("Say which rung you reached")
+    `factcheck.toml` (`required-words`, "[siblings]")
+
+for a claim that rests on a phrase, a marker line or a key with
+punctuation, which no identifier can name. Runs of whitespace count as
+one space on both sides, so a phrase wrapped across lines in the file
+still matches. A quoted item can't contain `"`, `(` or `)`. Without
+`quoted`, a parenthesis holding one is prose, as before, so turning
+`enable` on in a repo with such lines didn't start failing it.
 """
 import re
 
@@ -40,6 +53,7 @@ SYMBOL_OK = re.compile(r'<!--\s*symbol-ok:[^>]*-->')
 MENTION = re.compile(
     r'`([\w./-]+\.\w+)(?::\d+(?:-\d+)?)?`\s*\(([^()]*)\)')
 NAME = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\(\))?')
+QUOTED = re.compile(r'"([^"]*)"')
 SEE = ("a name beside a path that the file does not contain: a rename or "
        "removal the doc missed, or a deliberate historical name (mark it "
        "<!-- symbol-ok: reason -->)")
@@ -49,22 +63,70 @@ def names_in(parenthesised, exts=DEFAULT_EXTS):
     """The identifiers in `a, `b`, C.d()`, or None when any item is not
     one (the parenthesis is prose, not a name list) or is a file name
     (it ends in one of `exts`)."""
+    items = items_in(parenthesised, exts, quoted=False)
+    return None if items is None else [value for _, value in items]
+
+
+def split_items(parenthesised):
+    """The comma-separated items, not splitting inside double quotes, or
+    None when a quote is left open."""
+    items, current, inside = [], [], False
+    for char in parenthesised:
+        if char == '"':
+            inside = not inside
+        if char == ',' and not inside:
+            items.append(''.join(current))
+            current = []
+        else:
+            current.append(char)
+    if inside:
+        return None
+    items.append(''.join(current))
+    return items
+
+
+def items_in(parenthesised, exts=DEFAULT_EXTS, quoted=False):
+    """[('name', part) | ('text', literal)] for a parenthesis, in the
+    order written, or None (the parenthesis is prose) when any
+    comma-separated item is neither an identifier nor, with `quoted`, a
+    single double-quoted literal, or is a file name. A comma inside quotes
+    doesn't split an item. The file-name rule applies to names only: a
+    quoted literal is text to find, whatever it ends in."""
+    items = split_items(parenthesised) if quoted else parenthesised.split(',')
+    if items is None:
+        return None
     out = []
-    for item in parenthesised.split(','):
-        item = item.strip().strip('`').strip()
+    for item in items:
+        item = item.strip()
+        if quoted and '"' in item:
+            match = QUOTED.fullmatch(item)
+            literal = ' '.join(match.group(1).split()) if match else ''
+            if not literal:
+                return None
+            out.append(('text', literal))
+            continue
+        item = item.strip('`').strip()
         if not NAME.fullmatch(item) or item.endswith(tuple(exts)):
             return None
-        out.extend(p for p in item.removesuffix('()').split('.'))
+        out.extend(('name', part)
+                   for part in item.removesuffix('()').split('.'))
     return out or None
 
 
 def candidates(token, tracked):
     name = normalize(token)
-    return [t for t in tracked if t == name or t.endswith('/' + name)]
+    return [rel for rel in tracked
+            if rel == name or rel.endswith('/' + name)]
 
 
 def occurs(name, text):
     return re.search(r'(?<!\w)' + re.escape(name) + r'(?!\w)', text)
+
+
+def contains(literal, text):
+    """`literal` in `text` with whitespace runs folded on both sides
+    (`literal` arrives folded)."""
+    return literal in ' '.join(text.split())
 
 
 @check('symbol-refs', order=96)
@@ -88,25 +150,33 @@ def check_symbol_refs(root, cfg):
         return texts[rel]
 
     exts = cfg.section('paths').get('exts', DEFAULT_EXTS)
+    quoted = bool(cfg.section('symbol-refs').get('quoted'))
     findings = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
-        for n, line, kind in fences.scan_lines(path.read_text()):
-            if kind != fences.TEXT or SYMBOL_OK.search(line):
+        for lineno, line, line_kind in fences.scan_lines(path.read_text()):
+            if line_kind != fences.TEXT or SYMBOL_OK.search(line):
                 continue
-            for m in MENTION.finditer(line):
-                names = names_in(m.group(2), exts)
-                if names is None:
+            for mention in MENTION.finditer(line):
+                target = mention.group(1)
+                items = items_in(mention.group(2), exts, quoted)
+                if items is None:
                     continue
-                bodies = [t for t in (read(c) for c in
-                                      candidates(m.group(1), tracked))
-                          if t is not None]
+                bodies = [body for body in (read(cand) for cand in
+                                            candidates(target, tracked))
+                          if body is not None]
                 if not bodies:
                     continue
-                for name in names:
-                    if not any(occurs(name, b) for b in bodies):
+                for item_kind, value in items:
+                    if item_kind == 'text':
+                        if not any(contains(value, body) for body in bodies):
+                            findings.append(Finding(
+                                'MISSING TEXT', f'{rel}:{lineno}',
+                                f'"{value}" does not occur in `{target}`',
+                                see=SEE))
+                    elif not any(occurs(value, body) for body in bodies):
                         findings.append(Finding(
-                            'MISSING SYMBOL', f'{rel}:{n}',
-                            f"`{name}` does not occur in `{m.group(1)}`",
+                            'MISSING SYMBOL', f'{rel}:{lineno}',
+                            f"`{value}` does not occur in `{target}`",
                             see=SEE))
     return findings

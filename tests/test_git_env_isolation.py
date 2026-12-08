@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from .helpers import strip_inherited_git_env
+from .helpers import isolate_git_config, strip_inherited_git_env
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,6 +29,31 @@ class Strip(unittest.TestCase):
     def test_this_process_has_none_left(self):
         self.assertNotIn('GIT_DIR', os.environ)
         self.assertNotIn('GIT_INDEX_FILE', os.environ)
+
+
+class UserConfig(unittest.TestCase):
+    def test_isolate_sets_both_and_reports_what_it_replaced(self):
+        env = {'GIT_CONFIG_GLOBAL': '/home/u/.gitconfig', 'PATH': '/bin'}
+        replaced = isolate_git_config(env)
+        self.assertEqual(env, {'GIT_CONFIG_GLOBAL': os.devnull,
+                               'GIT_CONFIG_NOSYSTEM': '1', 'PATH': '/bin'})
+        self.assertEqual(replaced, {'GIT_CONFIG_GLOBAL': '/home/u/.gitconfig',
+                                    'GIT_CONFIG_NOSYSTEM': None})
+
+    def test_committing_suites_ignore_a_signing_global_config(self):
+        # A global config that signs every commit with a program that
+        # always fails: any fixture commit that read it would fail.
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / 'gitconfig'
+            config.write_text('[commit]\n\tgpgsign = true\n'
+                              '[gpg]\n\tprogram = false\n')
+            env = dict(os.environ, GIT_CONFIG_GLOBAL=str(config))
+            env.pop('GIT_CONFIG_NOSYSTEM', None)
+            result = subprocess.run(
+                [sys.executable, '-m', 'unittest', 'tests.test_history',
+                 'tests.test_stress', 'tests.test_drift'],
+                cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
 
 
 class HookShapedRun(unittest.TestCase):

@@ -4,3 +4,5 @@ result
 result-*
 build/
 *.egg-info/
+# agent worktrees (scripts/worktree.py new; skill use-a-worktree)
+.claude/worktrees/
