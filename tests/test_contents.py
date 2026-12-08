@@ -41,15 +41,15 @@ class Contents(Tree):
 
     def test_stale_contents(self):
         self.write_page(PAGE.replace('- [Beta](#beta)\n', ''))
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'STALE CONTENTS')
+        found = self.findings()
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].tag, 'STALE CONTENTS')
 
     def test_missing_contents(self):
         self.write_page(PAGE.split('## Contents')[0] + '## Alpha\n\ntext\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'MISSING CONTENTS')
+        found = self.findings()
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].tag, 'MISSING CONTENTS')
 
     def test_exempt_page_needs_no_block(self):
         self.write('wiki/other-for-agents.md', '# T\n\n## A\n\n## B\n')
@@ -62,19 +62,19 @@ class Contents(Tree):
 
     def test_min_headings_still_requires_a_block_at_the_floor(self):
         self.write_page('# T\n\n## A\n\n## B\n\n## C\n')
-        f = self.findings({'contents': {'min-headings': 3}})
-        self.assertEqual([finding.tag for finding in f], ['MISSING CONTENTS'])
+        found = self.findings({'contents': {'min-headings': 3}})
+        self.assertEqual([finding.tag for finding in found], ['MISSING CONTENTS'])
 
     def test_min_headings_default_keeps_one_heading_pages_checked(self):
         self.write_page('# T\n\n## Only\n\ntext\n')
-        f = self.findings()
-        self.assertEqual([finding.tag for finding in f], ['MISSING CONTENTS'])
+        found = self.findings()
+        self.assertEqual([finding.tag for finding in found], ['MISSING CONTENTS'])
 
     def test_min_headings_below_one_is_treated_as_one(self):
         self.write_page('# T\n\n## Only\n\ntext\n')
         for value in (0, -1):
-            f = self.findings({'contents': {'min-headings': value}})
-            self.assertEqual([finding.tag for finding in f],
+            found = self.findings({'contents': {'min-headings': value}})
+            self.assertEqual([finding.tag for finding in found],
                              ['MISSING CONTENTS'], value)
         self.write_page('# T\n\ntext\n')
         self.assertEqual(self.findings({'contents': {'min-headings': 0}}),
@@ -88,13 +88,13 @@ class Contents(Tree):
     def test_short_page_block_is_still_checked_for_staleness(self):
         self.write_page('# T\n\n## Contents\n\n- [Gone](#gone)\n\n'
                         '## Only\n\ntext\n')
-        f = self.findings({'contents': {'min-headings': 3}})
-        self.assertEqual([finding.tag for finding in f], ['STALE CONTENTS'])
+        found = self.findings({'contents': {'min-headings': 3}})
+        self.assertEqual([finding.tag for finding in found], ['STALE CONTENTS'])
 
     def test_exempt_list_is_configurable(self):
         self.write_page(PAGE.split('## Contents')[0] + '## Alpha\n')
-        f = self.findings({'contents': {'exempt': [r'wiki/page\.md']}})
-        self.assertEqual(f, [])
+        found = self.findings({'contents': {'exempt': [r'wiki/page\.md']}})
+        self.assertEqual(found, [])
 
     def test_page_without_h2_is_skipped(self):
         self.write_page('# Title\n\njust prose\n')
@@ -102,7 +102,7 @@ class Contents(Tree):
 
     def test_expected_items_are_h2_only_and_skip_contents_itself(self):
         text = '# T\n\n## Contents\n\n## One\n\n### Sub\n\n## Two\n'
-        self.assertEqual([t for t, _ in expected_contents_items(text)],
+        self.assertEqual([title for title, _ in expected_contents_items(text)],
                          ['One', 'Two'])
 
 
