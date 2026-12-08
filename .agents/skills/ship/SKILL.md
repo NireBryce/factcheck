@@ -97,7 +97,7 @@ scripts/ship.py pr <body-file> --edit <n>    # replace an open PR's body
 
 It pushes the branch when needed and opens the PR against `main`,
 refusing a body without the disclosure line before the first `## `
-heading. `--title` is needed when the branch has several commits.
+heading, or with a kaomoji or text face (`scripts/no_faces.py`). `--title` is needed when the branch has several commits.
 Manual fallback: `git push -u origin <branch>`, then `gh pr create
 --base main --body-file <body-file> --title "<type>: <summary>"`.
 

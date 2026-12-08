@@ -617,6 +617,16 @@ class PrTest(Base):
         self.assertEqual(self.creates(), [])
         self.assertFalse(self.remote_has('feat/p'))  # nothing pushed either
 
+    def test_face_in_body_refused(self):
+        self.set_state({})
+        self.local_feature()
+        result = self.ship('pr', self.body(self.GOOD + '\nall done ^_^\n'))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('kaomoji or text faces', result.stdout)
+        self.assertIn('^_^', result.stdout)
+        self.assertEqual(self.creates(), [])
+        self.assertFalse(self.remote_has('feat/p'))  # nothing pushed either
+
     def test_template_disclosure_line_is_the_one_checked(self):
         template = (ROOT / '.github' / 'pull_request_template.md').read_text()
         self.assertIn(ship.DISCLOSURE_TEXT, template)

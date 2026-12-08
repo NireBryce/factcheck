@@ -13,6 +13,19 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
+### Text face
+_Introduced: 2026-12-08 · Checked: 2026-12-08_
+
+A face drawn from several characters: a kaomoji built from kana, box
+drawing and full-width glyphs, or an ASCII face such as a colon and a
+parenthesis. Agents use them in chat to show how they feel and to make
+tone clear, and keep them out of everything that leaves the transcript.
+`scripts/check`, `.githooks/commit-msg` and `ship.py pr` refuse them.
+Single emoji are not text faces and are not checked.
+
+Where: `scripts/no_faces.py`, `AGENTS.md`
+Anchor: `FACE_GLYPHS`
+
 ### Short-names baseline
 _Introduced: 2026-12-08 · Checked: 2026-12-08_
 

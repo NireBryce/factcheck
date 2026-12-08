@@ -257,6 +257,29 @@ convention or mechanism: an entry on `wiki/concepts/recent.md` (skill
 `wiki-concepts`). The past-mistakes index stays in nixos-configs; "§N"
 points there (top of this file).
 
+**Kaomoji and emoji go in the transcript only.** In chat replies to the user:
+- Start each turn with one kaomoji for how you are feeling right now. Any
+  feeling can go here, named in this list or not. Stuck, pleased, unsure and
+  wary are examples.
+- Where appropriate, add a kaomoji or emoji to make clear what the words
+  alone leave ambiguous: tone, and anything else of that kind, such as how
+  sure you are, whether something is a joke, or whether a finding worries
+  you. These are examples; the list is open.
+- Use emoji anywhere else you like, as long as the sentence still reads with
+  them deleted. A check mark before "builds" is fine; a check mark as the
+  whole answer is not.
+- A subagent skips the turn prefix: its report goes to the calling agent,
+  not the user.
+
+Keep kaomoji, text faces and emoji out of anything that leaves the
+transcript: files in the repo, commit messages, PR and issue bodies, handoff
+notes and subagent prompts. Those are read without the conversation, where a
+face carries no meaning. The repo already uses some emoji on purpose: hook
+warnings and the PR disclosure line. `scripts/no_faces.py` checks for
+kaomoji and text faces, not emoji: `scripts/check` runs it over tracked
+files, `.githooks/commit-msg` over the message and `scripts/ship.py pr`
+over the body. A line that has to show a face carries `no-faces: allow`.
+
 ## Commands
 
 ```sh
