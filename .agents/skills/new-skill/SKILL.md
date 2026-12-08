@@ -8,53 +8,61 @@ when_to_use: Creating a SKILL.md, or editing any skill's description or when_to_
 
 ## Applies to
 
-Creating `.agents/skills/<name>/SKILL.md`, or editing an existing
-skill's `description` or `when_to_use`. Not for editing a skill's body
-alone.
+Use this skill when creating `.agents/skills/<name>/SKILL.md`, or when
+editing the `description` or `when_to_use` of an existing skill. Editing only the body of a skill
+does not need this skill.
 
 ## The rule
 
-| Where | Holds | Who sees it |
+A skill's text is split across three places, each seen by different
+readers:
+
+| Where | What it holds | Who sees it |
 |---|---|---|
-| `description` | One sentence saying what the skill does, starting with a verb. No file paths, no parenthetical scope lists, no trigger conditions. | Every harness's skill listing |
-| `when_to_use` (optional) | Short trigger phrases, one line. | Claude Code only, appended to the description |
-| `## Applies to` (first section) | The full trigger list: triggers, non-triggers, exceptions. | Anyone who loaded the skill |
+| `description` | One sentence saying what the skill does, starting with a verb. No file paths, no parenthetical lists of scope, no trigger conditions. | The skill listing in every harness |
+| `when_to_use` (optional) | Short trigger phrases, on one line. | Claude Code only, which appends it to the description |
+| `## Applies to` (the first section) | The full list of when to use it, when not to, and exceptions. | Anyone who has loaded the skill |
 
-The listing shows only frontmatter, and that is all a session has when
-it decides whether to load a skill. Other harnesses ignore `when_to_use`,
-so nothing may live only there. Both values must be plain YAML scalars:
-never open with a quote, and no `: ` or ` #` inside.
+The listing shows only the frontmatter, and the listing is all a session
+sees when it decides whether to load a skill. Other harnesses ignore
+`when_to_use`, so nothing important may appear only there. Both values
+must be plain YAML scalars: they must not start with a quote, and must
+not contain `: ` or ` #`.
 
-Only `name`, `description` and `when_to_use` are allowed. No
-`allowed-tools`, and no syntax that runs a command when the skill loads
-(an exclamation mark directly before a backtick, or a fence opened with
-three backticks and an exclamation mark). In prose, never put an
-exclamation mark directly before a backtick.
+Only the keys `name`, `description` and `when_to_use` are allowed. Don't
+add `allowed-tools`, and don't use any syntax that runs a command when
+the skill loads: an exclamation mark immediately before a backtick, or a
+code fence opened with three backticks followed by an exclamation mark.
+In prose, never put an exclamation mark immediately before a backtick.
 
-`factcheck skill-files`, part of the self-check in `scripts/check`,
-enforces the mechanical half: description shape, `when_to_use` on one
-line, the key list, injection syntax, links and mentions inside the
-skill. This repo runs factcheck on its own skills, so a skill that breaks
-the rule fails CI.
+`factcheck skill-files`, which runs as part of the self-check in
+`scripts/check`, enforces the mechanical parts of this: the shape of the
+description, `when_to_use` on one line, the allowed keys, the
+command-injection syntax, and the links and mentions inside the skill.
+This repository runs factcheck over its own skills, so a skill that
+breaks these rules fails CI.
 
 ## Steps
 
-1. Pick a kebab-case name matching the directory. Discovery is
-   automatic; there is no registry to update.
-2. Draft the description first, alone. If it needs a second clause, that
-   clause belongs in `## Applies to`.
-3. Write `## Applies to` right after the title: triggers, explicit
-   non-triggers, exceptions. Lift any short trigger phrases the
-   description doesn't carry into `when_to_use`.
-4. Write the body in whatever shape the task needs: why, steps, gotchas,
-   see also. Cite real files and commands.
-5. Re-read the description against the finished body and fix it if the
-   body grew.
+1. Choose a kebab-case name, and use the same name for the directory.
+   Skills are discovered automatically; there is no list to update.
+2. Write the description first, on its own. If it needs a second
+   clause, that clause belongs in `## Applies to` instead.
+3. Write `## Applies to` directly after the title: when to use the
+   skill, when explicitly not to, and any exceptions. Copy any short
+   trigger phrases that the description doesn't include into
+   `when_to_use`.
+4. Write the body in whatever form the task needs, for example the
+   reason for the skill, the steps, common mistakes, and related skills.
+   Refer to real files and commands.
+5. Reread the description against the finished body, and update it if
+   the body now covers more.
 6. Run `scripts/check`.
 
 ## See also
 
-- The other skills in `.agents/skills/` are the worked examples.
-- Adapted from nixos-configs' `new-skill` skill. That repo's `**Needs:**`
-  tag for hook-dependent skills isn't used here, because factcheck has no
-  guard hooks.
+- The other skills in `.agents/skills/` serve as worked examples.
+- Adapted from nixos-configs' `new-skill` skill. That repository marks
+  skills that depend on a guard hook with a `**Needs:**` tag. This
+  repository doesn't use the tag, because none of its skills relies on a
+  hook in `.agents/hooks/` to be safe to follow.

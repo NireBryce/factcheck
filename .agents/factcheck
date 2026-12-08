@@ -1,25 +1,41 @@
 # factcheck's own configuration: this repo's docs are its own dogfood
-# surface for the general checks, but they deliberately don't follow the
-# wiki page conventions (Contents blocks, last-modified lines, sibling
-# pairs) that some checks enforce -- those defaults exist for the repos
-# that DO follow those conventions.
+# surface for the general checks. The wiki (wiki/) follows the page
+# conventions (Contents blocks, last-modified lines, sibling pairs); the
+# README, AGENTS.md and the skills share the pages scope for their
+# generated regions and docrefs, and are exempt from those conventions.
 
 [scopes]
 docs = ["README.md", "AGENTS.md", "plugins/example/*.py",
-        ".agents/skills/*/SKILL.md", ".github/pull_request_template.md"]
-# The pages that carry page conventions or generated regions: the
-# README (its checks table is generated) and the agent docs, so docrefs'
-# page-section references resolve against them too.
-pages = ["README.md", "AGENTS.md", ".agents/skills/*/SKILL.md"]
+        ".agents/skills/*/SKILL.md", ".agents/rules/**/*.md",
+        ".github/pull_request_template.md", "wiki/**/*.md"]
+# The pages that carry page conventions or generated regions: the wiki,
+# the README (its checks table is generated) and the agent docs, so
+# docrefs' page-section references resolve against them too.
+pages = ["README.md", "AGENTS.md", ".agents/skills/*/SKILL.md",
+         "wiki/**/*.md"]
 
-[checks]
-disabled = ["contents", "dates", "siblings"]
+# Only wiki pages carry the date line and the Contents block.
+[dates]
+exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/']
+
+# -for-agents siblings and the concept pages (one `## Entries` section)
+# carry no Contents block.
+[contents]
+exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/',
+          '-for-agents\.md$', '^wiki/concepts/']
+
+# The glossary is a lookup list that grows without bound (recent.md, its
+# feeder, is capped instead by the concepts check).
+[siblings]
+exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/',
+          '-history\.md$', '^wiki/concepts/glossary\.md$']
 
 [skills]
 dirs = [".agents/skills"]
 
-# No guard hooks here, so no **Needs:** vocabulary and no guarded-command
-# cue (the defaults are the vocabulary of the repo factcheck came from).
+# No skill here depends on a guard hook, so no **Needs:** vocabulary and
+# no guarded-command cue (the defaults are the vocabulary of the repo
+# factcheck came from).
 [skill-files]
 needs-tags = []
 needs-cue = ""
@@ -27,7 +43,11 @@ needs-cue = ""
 [paths]
 enable = true
 
-# This repo's own region: the README checks table, rendered from the
-# registry (plugins/readme_checks_table.py).
+# This repo's own regions and checks: the README checks table, rendered
+# from the registry; the wiki's skills index and recent-pages tables; and
+# the concept pages' check (wiki/meta/styleguide.md).
 [plugins]
-load = ["plugins/readme_checks_table.py"]
+load = ["plugins/readme_checks_table.py",
+        "plugins/wiki_skills_index.py",
+        "plugins/wiki_recent_regions.py",
+        "plugins/wiki_concepts.py"]

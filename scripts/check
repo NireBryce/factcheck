@@ -11,5 +11,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR \
     GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 cd "$(dirname "$0")/.."
 python3 -m unittest discover -s tests -t .
+python3 scripts/short_names.py check   # AGENTS.md, "Name variables for what they hold"
+python3 scripts/no_faces.py      # kaomoji stay in chat (AGENTS.md, Conventions)
 python3 -m factcheck checks
 python3 -m factcheck check

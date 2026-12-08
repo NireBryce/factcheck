@@ -46,6 +46,15 @@ class ReadmeRegion(unittest.TestCase):
             rc = generated.fix_generated(self.root, self.cfg, [str(self.readme)])
         return rc, out.getvalue()
 
+    def test_plugin_registered_check_gets_no_row(self):
+        def plugin_check(root, cfg):
+            return []
+        plugin_check.__module__ = 'factcheck_plugin_local'
+        registry.check('local')(plugin_check)
+        self.fix()
+        self.assertNotIn('`local`', self.readme.read_text())
+        self.assertIn('`beta`', self.readme.read_text())
+
     def test_stale_until_regenerated(self):
         tags = [f.tag for f in generated.check_generated(self.root, self.cfg)]
         self.assertIn('STALE GENERATED', tags)
