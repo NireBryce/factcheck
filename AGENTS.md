@@ -195,5 +195,7 @@ the session-start hook sets it when it is unset.
 The skills under `.agents/skills/` are listed by any harness that reads
 that directory. Every one is plain markdown; read the file when its task
 comes up. `ship`, `use-a-worktree`, `review`, `fact-hygiene`, `new-skill`,
-`boyscouting`, `git-archaeology`, `propose-issue` and `investigate-bug`
-are adapted from nixos-configs' skills of the same names.
+`boyscouting`, `git-archaeology`, `propose-issue`, `investigate-bug`,
+`handoff`, `trim-docs` and `explain-tricky-code` are adapted from
+nixos-configs' skills of the same names; `docs-audit` merges that repo's
+`docs-audit-all` and `wiki-fact-check`.
