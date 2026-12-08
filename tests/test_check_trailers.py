@@ -119,6 +119,21 @@ class CommitMsgHookTest(unittest.TestCase):
         self.assertEqual(self.rewrite(body), body)
 
 
+    def test_refuses_a_face_and_leaves_the_message(self):
+        body = f'feat: x ^_^\n\n{GOOD}\n'
+        with tempfile.NamedTemporaryFile('w', suffix='.txt',
+                                         delete=False) as f:
+            f.write(body)
+        try:
+            result = subprocess.run(
+                [str(ROOT / '.githooks' / 'commit-msg'), f.name],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('^_^', result.stderr)
+            self.assertEqual(Path(f.name).read_text(), body)
+        finally:
+            os.unlink(f.name)
+
 class WiringTest(unittest.TestCase):
     """Every hook the settings name exists and is executable, and every
     hook script on disk is named in the settings."""

@@ -227,7 +227,10 @@ Keep kaomoji, text faces and emoji out of anything that leaves the
 transcript: files in the repo, commit messages, PR and issue bodies, handoff
 notes and subagent prompts. Those are read without the conversation, where a
 face carries no meaning. The repo already uses some emoji on purpose: hook
-warnings and the PR disclosure line. Nothing here checks for faces yet.
+warnings and the PR disclosure line. `scripts/no_faces.py` checks for
+kaomoji and text faces, not emoji: `scripts/check` runs it over tracked
+files, `.githooks/commit-msg` over the message and `scripts/ship.py pr`
+over the body. A line that has to show a face carries `no-faces: allow`.
 
 ## Commands
 
