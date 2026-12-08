@@ -121,7 +121,8 @@ a hypothesis until someone has read the line it cites (nixos-configs
 
 ## What the repository cannot answer
 
-The layout or pinned revision of a consuming repository, GitHub-side
+The repository cannot tell you the layout or pinned revision of a
+consuming repository, GitHub-side
 settings (branch protection, automatic deletion of merged branches),
 GitHub's rendering beyond what `mdcore` encodes, what a harness does at
 run time, and the output of any command nobody ran. Mark these as

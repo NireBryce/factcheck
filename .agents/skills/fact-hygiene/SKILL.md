@@ -8,8 +8,8 @@ when_to_use: Writing a claim about a consumer repo or an external system, a stat
 
 ## Applies to
 
-Four kinds of claim, wherever you write them: the README, a docstring,
-a comment, a commit message or a PR body.
+This skill covers four kinds of claim, wherever you write them: in the
+README, a docstring, a comment, a commit message or a PR body.
 
 1. **A specific fact about something you can't see from here**, such as
    the layout of a consuming repository or how GitHub renders markdown,

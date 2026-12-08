@@ -13,8 +13,8 @@ the code alone cannot show.
 
 ## Applies to
 
-A module or function under `factcheck/` whose mechanism is the hard
-part: a capable reader cannot follow it from the code alone, and the
+Use this skill for a module or function under `factcheck/` whose
+mechanism is the hard part: a capable reader cannot follow it from the code alone, and the
 open questions are why it is built this way and what breaks if it
 changes. Use it when asked directly ("explain this like a talk", "make
 these comments clearer for someone new"), or offer it when rewritten

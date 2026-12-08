@@ -32,37 +32,37 @@ says which ones run here and over which files (`contents`, `dates` and
 `siblings` are turned off for the README, AGENTS.md and skills). These
 are the ones a trim can break:
 
-- **`generated`: the README checks table.** The rows between
+- **`generated` checks the README checks table.** The rows between
   `<!-- generated:checks-table ... -->` and `<!-- /generated -->` are
   produced from the registry. Never trim a generated cell. The two
   hand-written columns can be tightened; write a literal `|` in them as
   `\|`, and run `python3 -m factcheck fix-generated README.md` after any
   edit inside the region.
-- **`anchors`: headings are link targets.** A link's `#fragment`
+- **`anchors` treats headings as link targets.** A link's `#fragment`
   resolves to a heading, using GitHub's slug rules, so renaming a
   heading breaks every link to it. Before renaming one, search the
   repository for `#<slug>`, or don't rename it.
-- **Section names quoted in prose.** Skills refer to AGENTS.md sections
+- **Prose quotes section names.** Skills refer to AGENTS.md sections
   by their heading or bold opening words ("AGENTS.md, "Public text"").
   `docrefs` checks such a quote only when the word "section" or
   "heading" is next to it and the sentence names exactly one `.md` page,
   in backticks or as a link. A plain AGENTS.md without backticks doesn't
   count, so in practice these references are not checked. Search for the
   old wording before changing a bold opening or a heading.
-- **`skills` and `skill-files`.** A backticked name next to the word
+- **`skills` and `skill-files` check skill names and files.** A backticked name next to the word
   "skill" must name a real directory under `.agents/skills/`, and a
   skill's frontmatter must keep the shape described in skill
   `new-skill`.
-- **`links` and `paths`.** Relative links must resolve, and a
+- **`links` and `paths` check file references.** Relative links must resolve, and a
   backticked filename that names no tracked file produces a REVIEW
   finding.
-- **`docrefs` bare counts.** A number of three or more directly before
+- **`docrefs` reports bare counts.** A number of three or more directly before
   "files", "modules", "subdirectories", "hosts", "recipes" or "skills"
   (as in "five skills") is a finding. Numbers before other nouns are not
   checked but go out of date just the same. Don't add one while
   rewording; name the items or point at the command that counts them
   (skill `fact-hygiene`, kind 4).
-- **§ numbers.** A "§N" here refers to nixos-configs' lessons index (see
+- **Leave § numbers unchanged.** A "§N" here refers to nixos-configs' lessons index (see
   the top of AGENTS.md). Never change a number while trimming the
   sentence around it.
 
@@ -92,6 +92,9 @@ need to act on the text. In the passages you edit:
   and no "not X, but Y" constructions where a direct statement works.
 - Define a term the first time you use it, and use one name for each
   thing.
+- Write complete sentences. Don't rely on a heading, a bold label or
+  the previous sentence to supply a missing subject or verb (AGENTS.md,
+  "Write plainly").
 - Don't narrate the author's process ("I found"). State the result.
 - Show a command with its expected output rather than describing it.
 

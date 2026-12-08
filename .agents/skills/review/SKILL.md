@@ -39,36 +39,38 @@ Reading the diff alone is not enough.
 
 ## Then read for problems the diff doesn't show
 
-- **A new check without a failing fixture.** Its test must fail when the
+- **Check that a new check has a fixture that fails without it.** Its test must fail when the
   check is removed or broken. Try it: comment out the core of the check
   and run the test.
-- **A test whose input reflects only the author's idea of what docs look
-  like** (nixos-configs §50). A fixture copied from a real consumer's
+- **Check whether a test's input reflects only the author's idea of
+  what docs look like** (nixos-configs §50). A fixture copied from a real consumer's
   docs is better.
-- **A pattern that never occurs** (nixos-configs §28). Does what the
-  check looks for appear in any real input? A check that has never
+- **Check that the pattern a check looks for occurs in real input**
+  (nixos-configs §28). A check that has never
   reported anything outside its own test is unproven.
-- **A regular expression over prose that misses without error**
+- **Look for a regular expression over prose that can miss without error**
   (nixos-configs §22): `\w` does not match `-`, a backtick or line break
   can split the text being matched, or the case differs. Is there a
   fixture for each spelling the docs actually use?
-- **Hard findings and REVIEW findings.** A heuristic that can be wrong
+- **Check that uncertain heuristics report REVIEW findings.** A heuristic that can be wrong
   about a correct document must report `REVIEW`, never a hard finding
   that would fail someone's CI.
-- **A new default that reflects one repository's conventions.** It must
-  be overridable in config, and the README's checks table must name the
-  config key.
-- **Standard library only, Python 3.11 syntax.** No new import from
-  outside the standard library, and no syntax or standard-library API
+- **Check that a new default can be overridden in config.** A default
+  often reflects one repository's conventions, so it must be
+  configurable, and the README's checks table must name the config
+  key.
+- **Check that the change uses only the standard library and Python
+  3.11 syntax.** It must add no import from outside the standard
+  library, and no syntax or standard-library API
   newer than 3.11. CI's 3.11 job catches what review misses.
-- **The plugin API.** A changed signature in `factcheck.findings`,
+- **Check for changes to the plugin API.** A changed signature in `factcheck.findings`,
   `factcheck.registry`, `factcheck.fixers` or `factcheck.mdcore` breaks
   consumers' plugins. Does the change say so?
-- **Symlinks and code fences.** Documents are found by one shared
+- **Check that symlinks and code fences are handled centrally.** Documents are found by one shared
   function, which skips symlinks, and there is one definition of a code
   fence (`mdcore.fences`). A check that globs files or detects fences on
   its own brings back the bugs those shared pieces exist to prevent.
-- **The README.** Did the change make its checks table, config keys or
+- **Check the README.** Did the change make its checks table, config keys or
   examples out of date (AGENTS.md, "A change that makes the README
   stale")?
 

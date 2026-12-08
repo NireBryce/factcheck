@@ -67,9 +67,9 @@ read the current code.
 
 ## Common mistakes
 
-- Running `fix-contents` on pages you did not change: it adds Contents
+- Don't run `fix-contents` on pages you did not change: it adds Contents
   blocks to pages that are exempt from having one.
-- Assuming the two exemption lists match. A `<page>-history.md` needs no
+- Don't assume the two exemption lists match. A `<page>-history.md` needs no
   sibling but does keep `## Contents`, so `[siblings] exempt` and
   `[contents] exempt` in `.agents/factcheck` differ on purpose.
 

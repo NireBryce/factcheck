@@ -275,8 +275,8 @@ assigned a new home, so that none would be lost:
 | imports/table (and its static tree reading), secrets, routes, the instances of generated regions | **plugins in that repository** since the switch (its `tools/docchecks/`, loaded by its own `factcheck.toml`). <!-- path-ok: that repo's own file, not ours --> `examples/nixos-plugins/` keeps the versions they started from, as worked examples, and may be behind the live ones |
 | lessons (the lessons-map half) | **kept in that repository on purpose**: three tools there import a single shared module for the map's glob rules, so that they cannot disagree. A copy here would be the kind of duplicate that arrangement exists to prevent |
 
-Verification: on a copy of that repository, factcheck and check_docs.py
-produced identical findings for every check compared, which is all
+To verify the switch, factcheck and check_docs.py were run on a copy
+of that repository, and they produced identical findings for every check compared, which is all
 fifteen except the lessons-map half. This held both on the unmodified
 tree and with defects deliberately added, and the generated regions
 rendered byte-for-byte the same (same marker lines, same tables). The

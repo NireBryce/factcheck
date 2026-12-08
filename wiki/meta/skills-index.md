@@ -2,7 +2,8 @@
 
 _Last modified: 2026-12-08_
 
-Every skill in `.agents/skills/`, with what it does and when to use it.
+This page lists every skill in `.agents/skills/`, with what it does
+and when to use it.
 A skill is a written procedure for a recurring task, which an agent
 loads when the task comes up. The table is generated from each skill's
 frontmatter, so it always matches the skills themselves. `AGENTS.md`

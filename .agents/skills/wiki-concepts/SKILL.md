@@ -27,11 +27,11 @@ definition.
 
 ## The pages
 
-- `wiki/concepts/recent.md`: newest entries first, limited to the wiki's
+- `wiki/concepts/recent.md` lists the newest entries first and is limited to the wiki's
   long-page word count (`.agents/factcheck` `[siblings] required-words`,
   1,000 by default, counted over the whole file the way `wc -w` counts).
-- `wiki/concepts/glossary.md`: entries that have moved off `recent.md`,
-  in alphabetical order, with no length limit.
+- `wiki/concepts/glossary.md` holds entries that have moved off
+  `recent.md`, in alphabetical order, with no length limit.
 
 The docstring of `wiki/meta/scripts/concepts.py` gives the entry format
 and every rule. In short:

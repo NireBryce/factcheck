@@ -29,18 +29,20 @@ the detail both of them point to.
 ## Pages
 
 - [meta/styleguide.md](meta/styleguide.md) and its condensed sibling
-  [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md): where a
-  page goes, what every page carries, the two-audiences rule, linking and
-  generated regions.
-- [meta/skills-index.md](meta/skills-index.md): every skill with what it
-  does and when to use it, generated from the skills' frontmatter.
+  [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md) explain
+  where a page goes, what every page must contain, the two-audiences
+  rule, linking, and generated regions.
+- [meta/skills-index.md](meta/skills-index.md) lists every skill with
+  what it does and when to use it. It is generated from the skills'
+  frontmatter.
 - [meta/recently-changed.md](meta/recently-changed.md) and
-  [meta/recently-created.md](meta/recently-created.md): generated tables
-  of the newest pages.
+    [meta/recently-created.md](meta/recently-created.md) are generated
+  tables of the most recently changed and created pages.
 - [concepts/recent.md](concepts/recent.md) and
-  [concepts/glossary.md](concepts/glossary.md): the repo's terms,
-  conventions and mechanisms, each with the file that carries it.
-- `wiki/meta/scripts/`: the wiki's scripts. `recent_pages.py` and
+    [concepts/glossary.md](concepts/glossary.md) define the repository's
+  terms, conventions and mechanisms, each with the files that contain
+  it.
+- `wiki/meta/scripts/` holds the wiki's scripts. `recent_pages.py` and
   `concepts.py` produce the generated tables and support the concept
   checks; `history_candidates.py` and `wiki_churn.py` only print
   reports.

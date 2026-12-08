@@ -2,9 +2,10 @@
 
 _Last modified: 2026-12-08_
 
-The wiki pages added most recently, newest first, taken from git history. Renames are
-followed, so a moved page keeps the date it was first added. A page
-that has not been committed yet counts as created today. A `-for-agents` sibling isn't
+This page lists the wiki pages that were added most recently, newest
+first, using dates taken from git history. Renames are followed, so a
+moved page keeps the date it was first added. A page that has not been
+committed yet counts as created today. A `-for-agents` sibling isn't
 listed separately. Pages edited recently:
 [recently-changed.md](recently-changed.md).
 
@@ -29,7 +30,8 @@ listed separately. Pages edited recently:
 
 ## How it stays current
 
-Same as [recently-changed.md](recently-changed.md#how-it-stays-current):
+This table is kept current the same way as the one in
+[recently-changed.md](recently-changed.md#how-it-stays-current):
 `wiki/meta/scripts/recent_pages.py` computes the rows, `.githooks/pre-commit`
 regenerates the table, and the `generated` check fails while it is out
 of date. A shallow clone has no history to read, and the check reports

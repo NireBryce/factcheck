@@ -8,7 +8,7 @@ when_to_use: Creating any new page under wiki, such as a topic page, a how-to or
 
 ## Applies to
 
-Creating any page under `wiki/`. For other wiki tasks use a different
+Use this skill when creating any page under `wiki/`. For other wiki tasks use a different
 skill: `wiki-sync` to correct facts on an existing page, `trim-docs` to
 tighten prose, `wiki-history-sweep` to move resolved history off a
 page, and `new-skill` to write a skill.
@@ -21,9 +21,9 @@ page, and `new-skill` to write a skill.
    index. A new folder needs its own `00-INDEX.md`, a `README.md`
    symlink to it (`ln -s 00-INDEX.md README.md`), and a link from
    `wiki/00-INDEX.md`.
-2. **Write the skeleton**: `# Title`, then `_Last modified: YYYY-MM-DD_`
-   with today's date written out in full, a short introduction, then
-   `## Contents`. Generate the Contents block with
+2. **Write the skeleton.** Start with `# Title`, then
+   `_Last modified: YYYY-MM-DD_` with today's date written out in full,
+   then a short introduction, then `## Contents`. Generate the Contents block with
    `python3 -m factcheck fix-contents <page>` rather than writing it by
    hand, and pass only the page you created.
 3. **Decide whether the page needs a condensed version.** A page under
@@ -50,10 +50,10 @@ page, and `new-skill` to write a skill.
 
 ## Common mistakes
 
-- Running `fix-contents` on every page. It adds Contents blocks to
+- Don't run `fix-contents` on every page. It adds Contents blocks to
   `<page>-for-agents.md` siblings and concept pages, which are supposed
   to have none.
-- Creating an empty sibling to fill in later. The `siblings` check then
+- Don't create an empty sibling to fill in later. The `siblings` check then
   tracks a page with nothing in it. Add the sibling once the page is
   long enough to need it.
 

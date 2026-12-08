@@ -2,8 +2,9 @@
 
 _Last modified: 2026-12-08_
 
-Concepts that have moved off [recently introduced concepts](recent.md)
-because they are older, in alphabetical order. Entries are moved here
+This page holds concepts that have moved off
+[recently introduced concepts](recent.md) because they are older, in
+alphabetical order. Entries are moved here
 by `wiki/meta/scripts/concepts.py rotate`. They keep the same format and
 the same checks: the `concepts` check fails an entry whose anchor text
 is gone, and the Haiku pass in skill `wiki-concepts` reviews the meaning

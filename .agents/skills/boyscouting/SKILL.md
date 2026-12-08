@@ -13,8 +13,7 @@ fixing small problems in the files you are already working on.
 
 You are editing a file as part of a real task and notice something
 small and local: an out-of-date comment, an unused import, a badly
-named variable, or a short block of code that is duplicated. It does
-not apply to:
+named variable, or a short block of code that is duplicated. It does not apply to the following cases:
 
 - a defect worth tracking: use `propose-issue`;
 - a README claim that your own change made out of date: fix it as part
@@ -41,12 +40,12 @@ commit body that it is incidental.
 
 ## What doesn't
 
-- **A real bug**, however small, once you can describe how it fails:
-  use `propose-issue`, unless the user is present and tells you to fix
+- **A real bug does not qualify**, however small, once you can
+  describe how it fails. Use `propose-issue` instead, unless the user is present and tells you to fix
   it now.
-- **A rename or restructuring** just because you would have written it
-  differently.
-- **A file you were not going to touch.**
+- **Don't rename or restructure code** just because you would have
+  written it differently.
+- **Don't change a file you were not going to touch.**
 
 ## Steps
 

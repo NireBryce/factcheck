@@ -217,15 +217,15 @@ incident-report framing is not.
 
 ## Conventions
 
-- **Standard library only, Python 3.11+.** factcheck runs in pre-commit
+- **Use only the standard library and Python 3.11+.** factcheck runs in pre-commit
   hooks and in minimal environments that have no package manager. Add
   no dependencies, including development-only ones, and use no syntax
   newer than 3.11. CI runs on 3.11, 3.13 and 3.14.
 - **Defaults reflect one repository's conventions.** Any new default
   must be overridable in config. A default that only makes sense for
   nixos-configs belongs in that repo's config or plugins.
-- **REVIEW findings and hard findings.** A heuristic that can't be sure
-  of its result reports a `REVIEW` finding, which never fails a run. A
+- **A heuristic that can't be sure reports a REVIEW finding.** When a
+  check can't be sure of its result, it reports a `REVIEW` finding, which never fails a run. A
   hard finding claims to be correct and fails the run.
 - **The plugin API is public.** Consumers' plugins import from
   `factcheck.findings`, `factcheck.registry`, `factcheck.fixers` and
@@ -272,6 +272,15 @@ and need to act on what they read.
   importantly, notably, actually, genuinely, simply*, "it's worth
   noting", "the key insight", "turns out". If a point matters, say what
   goes wrong when it is ignored.
+- Write every sentence so it is complete on its own. Don't leave out
+  the subject or verb because a heading, a bold label, a table column,
+  a list's lead-in or the previous sentence implies it. Write "This page
+  lists the wiki pages added most recently", not "The wiki pages added
+  most recently"; write "Use this skill when creating a page", not
+  "Creating a page." Repeating words from the heading is fine. Tables,
+  commands and file paths in a list are exempt, as are skill
+  `description` fields, which skill `new-skill` requires to start with a
+  verb.
 - Say literally what you mean. Avoid metaphors ("bitten", "footgun",
   "paper over"), rhetorical questions, "not X, but Y" constructions
   where a direct statement works, and lists of three chosen for rhythm.

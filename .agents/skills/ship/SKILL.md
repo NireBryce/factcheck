@@ -47,7 +47,7 @@ detached worktree (skill `use-a-worktree`), prints `ok` or `FAIL` per
 commit with the end of the output for a failure, and removes the
 worktree however it exits.
 
-Manual equivalent:
+To do the same without the script, run:
 
 ```sh
 for c in $(git rev-list --reverse origin/main..HEAD); do
@@ -81,7 +81,7 @@ then reset `main` to `origin/main` and check out `<branch>`.
 
   The script refuses to commit on `main`, `master` or a detached HEAD,
   and it appends the trailer. The message body describes only what this
-  commit contains. Manual equivalent: `git commit -F <msgfile> --
+  commit contains. Without the script, run `git commit -F <msgfile> --
   <paths>`.
 - The trailer is `Co-Authored-By: <agent>`, with the name only (AGENTS.md,
   Conventions). `ship.py commit` adds `Co-Authored-By: Claude` by
@@ -105,7 +105,7 @@ The script pushes the branch if needed and opens the PR against `main`.
 It refuses a body that lacks the disclosure line before the first `## `
 heading, or that contains a kaomoji or text face (checked by
 `scripts/no_faces.py`). `--title` is required when the branch has more
-than one commit. Manual equivalent: `git push -u origin <branch>`, then
+than one commit. Without the script, run `git push -u origin <branch>`, then
 `gh pr create --base main --body-file <body-file> --title "<type>:
 <summary>"`.
 
@@ -133,8 +133,8 @@ a summary to use when asking the user. READY means all of these hold:
 
 If the PR is not ready, fix whatever is failing (`gh run view <run>
 --log-failed` shows the failing CI output), push, and check again.
-Don't ask the user yet. Manual equivalent: `gh pr checks <n> --watch`,
-then `gh pr view <n> --json
+Don't ask the user yet. Without the script, run
+`gh pr checks <n> --watch`, then `gh pr view <n> --json
 state,isDraft,mergeStateStatus,baseRefName,headRefName,headRefOid,isCrossRepository,commits`,
 and check each point above yourself.
 
@@ -180,7 +180,7 @@ report the failure and don't retry without saying so. Report the merge
 commit and what happened to the branch, including anything `land` left
 for you to do.
 
-Manual equivalent:
+To do the same without the script, run:
 
 ```sh
 gh pr merge <n> --merge --match-head-commit <headRefOid>

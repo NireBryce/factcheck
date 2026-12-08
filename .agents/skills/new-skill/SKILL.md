@@ -8,8 +8,8 @@ when_to_use: Creating a SKILL.md, or editing any skill's description or when_to_
 
 ## Applies to
 
-Creating `.agents/skills/<name>/SKILL.md`, or editing the `description`
-or `when_to_use` of an existing skill. Editing only the body of a skill
+Use this skill when creating `.agents/skills/<name>/SKILL.md`, or when
+editing the `description` or `when_to_use` of an existing skill. Editing only the body of a skill
 does not need this skill.
 
 ## The rule

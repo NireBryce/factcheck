@@ -8,8 +8,8 @@ when_to_use: At the end of any change that could make something the wiki states 
 
 ## Applies to
 
-The end of any change that could make something stated in `wiki/` no
-longer true. The rule (`wiki/meta/styleguide.md`, "Keeping this from
+Use this skill at the end of any change that could make something
+stated in `wiki/` no longer true. The rule (`wiki/meta/styleguide.md`, "Keeping this from
 rotting") is that the change which makes a page out of date also
 corrects it; it is not left for a follow-up. Skip this when the change
 touches nothing the wiki describes. Search first rather than opening

@@ -2,8 +2,8 @@
 
 _Last modified: 2026-12-08_
 
-A condensed version of [styleguide.md](styleguide.md): the rules
-without the explanations. For prose style, see the "Write plainly" rule
+This page is a condensed version of [styleguide.md](styleguide.md):
+it gives the rules without the explanations. For prose style, see the "Write plainly" rule
 in `AGENTS.md`.
 
 ## Where a page goes
@@ -17,7 +17,7 @@ in `AGENTS.md`.
 | `<page>-for-agents.md` | the condensed sibling of a long page |
 | `<page>-history.md` | accounts of resolved problems whose outcome still matters; not created by default; see skill `wiki-history-sweep` |
 
-The history test: does understanding *current* behaviour need the
+To decide whether a paragraph is history, ask: does understanding *current* behaviour need the
 paragraph? If yes, it stays. If it only explains how things came to be,
 it moves, and the page keeps a one- or two-sentence summary and a link.
 

@@ -135,13 +135,13 @@ existing pair into this form when the sibling grows past about 45% of
 its source's length, or when the two halves usually change in the same
 commits.
 
-**What goes in a sibling**: paths, config keys, exact commands, check
+**A sibling contains** paths, config keys, exact commands, check
 names, and each pitfall as a single statement. Use tables where they
-fit. **What doesn't**: how something came about, what was tried first,
+fit. **A sibling leaves out** how something came about, what was tried first,
 who confirmed it, the reasoning behind a choice, and long see-also
 lists. Include one see-also line pointing back to the main page.
 
-**One thing that looks like narrative but isn't**: a qualifier on a
+**One thing that looks like narrative is not:** a qualifier on a
 claim, such as `unverified` or `last checked <date>`. Who verified
 something is narrative, but whether it was verified is part of the
 fact. A sibling that drops the qualifier presents a guess as settled.
