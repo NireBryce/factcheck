@@ -170,6 +170,11 @@ class PruneTest(Base):
         self.detached = self.root / 'wt-detached'
         git(self.repo, 'worktree', 'add', '-q', '--detach',
             str(self.detached), 'origin/main')
+        # under the root but not made by `new` (a harness's own worktree):
+        # never touched, even though it's fresh
+        self.foreign = self.root / 'agent-1234'
+        git(self.repo, 'worktree', 'add', '-q', str(self.foreign), '-b',
+            'worktree-agent-1234', 'origin/main')
         # outside the root: never touched, even though it's fresh
         self.outside = self.t / 'elsewhere'
         git(self.repo, 'worktree', 'add', '-q', str(self.outside), '-b',
@@ -199,6 +204,7 @@ class PruneTest(Base):
         self.assertIn('pushed, nothing ahead', self.line(out, self.pushed))
         self.assertTrue(self.line(out, self.detached).startswith('remove'))
         self.assertNotIn(str(self.outside), out)
+        self.assertNotIn(str(self.foreign), out)
         self.assertNotIn(f'  {self.repo}  ', out)
         self.assertIn('3 removable; nothing done', out)
 
@@ -210,7 +216,7 @@ class PruneTest(Base):
             self.assertNotIn(str(path), left)
             self.assertFalse(path.exists())
         for path in (self.open_, self.dirty, self.pushed, self.outside,
-                     self.repo):
+                     self.foreign, self.repo):
             self.assertIn(str(path), left)
         names = self.branches()
         self.assertNotIn('feat/landed', names)

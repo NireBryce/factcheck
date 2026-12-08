@@ -105,8 +105,8 @@ scripts/worktree.py prune            # what it would remove; removes nothing
 scripts/worktree.py prune --yes
 ```
 
-It looks only at linked worktrees under the same root as `new`, and
-removes one only when it is clean and either landed on `origin/main`
+It looks only at the `wt-*` worktrees `new` makes under its root, so a
+subagent worktree the harness put there is left alone, and it removes one only when it is clean and either landed on `origin/main`
 (by patch-id, or by a PR gh records as merged, or detached with nothing
 ahead) or fresh (nothing ahead, never pushed, untouched for `--min-age`
 minutes, default 60). It never touches the shared checkout, the

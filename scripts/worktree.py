@@ -18,8 +18,10 @@ only the absolute path, so `cd "$(scripts/worktree.py new feat/x)"`
 works. Refuses when the branch exists (locally or on origin) or the path
 does.
 
-`prune`: every linked worktree of this repo whose path is under ROOT --
-never the main checkout, never anything outside ROOT, never the worktree
+`prune`: every linked worktree of this repo named ROOT/wt-* (what `new`
+makes) -- never the main checkout, never anything outside ROOT, never
+another tool's worktree under ROOT (Claude Code's subagent worktrees can
+live there, and one may belong to a running session), never the worktree
 it runs in, never a locked one, never one on main or master. One line
 each: clean/dirty, branch (or detached), how far ahead of origin/main it
 is and whether those commits landed there, and whether origin still has
@@ -237,7 +239,8 @@ def cmd_prune(args):
     todo, candidates = [], 0
     for worktree in linked_worktrees():
         real = os.path.realpath(worktree["path"])
-        if not real.startswith(str(root) + os.sep):
+        if (os.path.dirname(real) != str(root)
+                or not os.path.basename(real).startswith("wt-")):
             continue
         candidates += 1
         if worktree["prunable"]:
