@@ -28,13 +28,17 @@ is and whether those commits landed there, and whether origin still has
 the branch. Removable when clean AND one of:
   - landed: >= 1 commit ahead and every non-merge one's patch-id is in
     origin/main's last --depth commits (so a rebased or cherry-picked
-    landing counts); or 0 ahead and gh records the branch's latest PR
-    MERGED (a merge-commit landing leaves the branch an ancestor of
-    main, with nothing for patch-id to match); or detached and 0 ahead
-    (what `ship.py land` leaves behind);
-  - fresh: 0 ahead, never pushed, and untouched for --min-age minutes
-    (default 60). Another session's brand-new worktree looks exactly
-    like an abandoned one until its first commit; the age is the guard.
+    landing counts); or 0 ahead and gh records a MERGED PR from the
+    branch whose head commit is exactly the branch's tip (a
+    merge-commit landing leaves the branch an ancestor of main, with
+    nothing for patch-id to match; the name alone is not enough, since
+    a new branch can reuse a merged one's name); or detached and 0
+    ahead (what `ship.py land` leaves behind);
+  - fresh: 0 ahead, never pushed.
+  A worktree on a branch with 0 ahead is removed only when also
+  untouched for --min-age minutes (default 60), whichever of the above
+  it meets: another session's brand-new worktree looks exactly like an
+  abandoned or landed one until its first commit; the age is the guard.
 Without --yes it prints what it would do and deletes nothing. With
 --yes: `git worktree remove` (no --force: git's own dirty check backs up
 this one), then `git branch -D` on its branch. -D, not -d: -d judges
@@ -136,19 +140,21 @@ def trunk_patch_ids(depth):
     return ids
 
 
-def pr_merged(branch):
-    """True when the branch's most recent PR is recorded MERGED. No PR, a
-    gh failure or unreadable output reads False: the worktree is kept,
-    the safe direction."""
+def pr_merged(branch, tip):
+    """True when gh records a MERGED PR from `branch` whose head commit is
+    exactly `tip`. A name alone proves nothing: a new branch can reuse the
+    name of one merged long ago, and its tip, cut from main, then has
+    that old head as an ancestor. No PR, a gh failure or unreadable
+    output reads False: the worktree is kept, the safe direction."""
     result = subprocess.run(["gh", "pr", "list", "--head", branch, "--state",
-                             "all", "--json", "number,state"],
+                             "all", "--json", "number,state,headRefOid"],
                             capture_output=True, text=True)
     if result.returncode != 0:
         return False
     try:
-        prs = json.loads(result.stdout or "[]")
-        return bool(prs) and prs[0].get("state") == "MERGED"
-    except (ValueError, AttributeError, IndexError, TypeError):
+        return any(pr.get("state") == "MERGED" and pr.get("headRefOid") == tip
+                   for pr in json.loads(result.stdout or "[]"))
+    except (ValueError, AttributeError, TypeError):
         return False
 
 
@@ -215,15 +221,19 @@ def verdict(worktree, landed, min_age):
         why = "landed" if landed.check(ahead) else "NOT landed"
     elif branch is None:
         why = "landed"  # detached at or behind main: nothing to lose
-    elif pr_merged(branch):
-        why = "landed (PR merged)"
-    elif not pushed:
-        age = age_minutes(path)
-        why = ("fresh" if age >= min_age
-               else f"fresh, but touched {age:.0f}m ago"
-                    f" (< --min-age {min_age:g})")
     else:
-        why = "pushed, nothing ahead"
+        # Nothing ahead: the age guard applies to every verdict that could
+        # remove it, the PR record included.
+        age = age_minutes(path)
+        young = (f", but touched {age:.0f}m ago (< --min-age {min_age:g})"
+                 if age < min_age else "")
+        tip = git("rev-parse", "HEAD", cwd=path)
+        if pr_merged(branch, tip):
+            why = "landed (PR merged)" + young
+        elif not pushed:
+            why = "fresh" + young
+        else:
+            why = "pushed, nothing ahead"
     desc = (f"{'dirty' if dirty else 'clean'}  {branch or '(detached)'}  "
             f"{len(ahead)} ahead, {why}; "
             + ("on origin" if pushed else "not on origin"))

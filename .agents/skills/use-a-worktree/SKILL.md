@@ -44,7 +44,9 @@ It fetches, refuses a branch that exists locally or on `origin` or a
 path that exists, runs `git worktree add <root>/wt-<name> -b <branch>
 origin/main` (`<name>` is the branch minus its `feat/`-style prefix),
 and prints only the path. `<root>` defaults to `$AGENT_SCRATCH`, else
-the shared checkout's `.claude/worktrees/` (gitignored). Manual fallback:
+the shared checkout's `.claude/worktrees/` (gitignored); with
+`$AGENT_SCRATCH` set, the worktree lands there instead, and
+`EnterWorktree` below needs that path. Manual fallback:
 
 ```sh
 git -C <repo> fetch origin
@@ -106,15 +108,17 @@ scripts/worktree.py prune --yes
 ```
 
 It looks only at the `wt-*` worktrees `new` makes under its root, so a
-subagent worktree the harness put there is left alone, and it removes one only when it is clean and either landed on `origin/main`
-(by patch-id, or by a PR gh records as merged, or detached with nothing
-ahead) or fresh (nothing ahead, never pushed, untouched for `--min-age`
-minutes, default 60). It never touches the shared checkout, the
+subagent worktree the harness put there is left alone, and it removes
+one only when it is clean and either landed on `origin/main` (by
+patch-id, by a merged PR whose head commit is the branch's tip, or
+detached with nothing ahead) or fresh (nothing ahead, never pushed). A
+branch with nothing ahead is also kept until untouched for `--min-age`
+minutes (default 60). It never touches the shared checkout, the
 worktree it runs in, a locked one, or one on `main` or `master`.
 Manual fallback:
 
 ```sh
-git -C <repo> worktree remove --force <path>
+git -C <repo> worktree remove <path>   # refuses a dirty one; check what's in it
 git -C <repo> branch -d <branch>     # fails while a worktree holds it
 ```
 

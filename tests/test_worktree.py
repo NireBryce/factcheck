@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -225,16 +226,50 @@ class PruneTest(Base):
             self.assertIn(kept, names)
         self.assertEqual((self.dirty / 'base').read_text(), 'changed\n')
 
+    def age(self, path, minutes):
+        """Backdates the worktree's HEAD and index, which prune ages by."""
+        gitdir = Path(git(path, 'rev-parse', '--absolute-git-dir'))
+        when = time.time() - minutes * 60
+        for name in ('HEAD', 'index'):
+            if (gitdir / name).exists():
+                os.utime(gitdir / name, (when, when))
+
+    def merged(self, branch, oid):
+        return dict(self.env, FAKE_PRS=json.dumps(
+            {branch: [{'number': 3, 'state': 'MERGED', 'headRefOid': oid}]}))
+
     def test_merged_pr_counts_as_landed(self):
-        # pushed, nothing ahead, but gh records its PR merged: a merge-commit
-        # landing, which patch-id can't see
-        env = dict(self.env, FAKE_PRS=json.dumps(
-            {'feat/pushed': [{'number': 3, 'state': 'MERGED'}]}))
+        # pushed, nothing ahead, and gh records a merged PR whose head is
+        # this tip: a merge-commit landing, which patch-id can't see
+        self.age(self.pushed, 120)
+        env = self.merged('feat/pushed', git(self.pushed, 'rev-parse', 'HEAD'))
         result = self.prune(env=env)
-        self.assertIn('landed (PR merged)', self.line(result.stdout,
-                                                     self.pushed))
-        self.assertTrue(self.line(result.stdout,
-                                  self.pushed).startswith('remove'))
+        line = self.line(result.stdout, self.pushed)
+        self.assertIn('landed (PR merged)', line)
+        self.assertTrue(line.startswith('remove'), line)
+
+    def test_merged_pr_of_an_old_same_named_branch_is_not_landed(self):
+        # pushed, nothing ahead; the only merged PR from that name had
+        # another head (an ancestor of this tip, as main's history is)
+        self.age(self.pushed, 120)
+        env = self.merged('feat/pushed', git(self.repo, 'rev-parse',
+                                             'origin/main~1'))
+        line = self.line(self.prune(env=env).stdout, self.pushed)
+        self.assertTrue(line.startswith('keep'), line)
+        self.assertIn('pushed, nothing ahead', line)
+
+    def test_merged_pr_does_not_bypass_min_age(self):
+        # a brand-new branch reusing a merged PR's name, even one whose head
+        # is this very tip, is kept until it is --min-age old
+        tip = git(self.fresh, 'rev-parse', 'HEAD')
+        env = self.merged('feat/fresh', tip)
+        result = self.run_('prune', '--root', str(self.root), '--yes',
+                           env=env)
+        line = self.line(result.stdout, self.fresh)
+        self.assertTrue(line.startswith('keep'), line)
+        self.assertIn('touched 0m ago', line)
+        self.assertTrue(self.fresh.exists())
+        self.assertIn('feat/fresh', self.branches())
 
     def test_never_removes_a_protected_branch(self):
         # a clean worktree on main/master that otherwise reads as fresh or
@@ -247,8 +282,8 @@ class PruneTest(Base):
             else:
                 git(self.repo, 'worktree', 'add', '-q', str(path), '-b', name,
                     'origin/main')
-            env = dict(self.env, FAKE_PRS=json.dumps(
-                {name: [{'number': 1, 'state': 'MERGED'}]}))
+            env = self.merged(name, git(path, 'rev-parse', 'HEAD'))
+            self.age(path, 120)
             result = self.prune('--yes', env=env)
             line = self.line(result.stdout, path)
             self.assertTrue(line.startswith('keep'), result.stdout)
