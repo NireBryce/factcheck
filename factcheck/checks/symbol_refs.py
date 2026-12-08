@@ -115,7 +115,8 @@ def items_in(parenthesised, exts=DEFAULT_EXTS, quoted=False):
 
 def candidates(token, tracked):
     name = normalize(token)
-    return [t for t in tracked if t == name or t.endswith('/' + name)]
+    return [rel for rel in tracked
+            if rel == name or rel.endswith('/' + name)]
 
 
 def occurs(name, text):
@@ -153,28 +154,29 @@ def check_symbol_refs(root, cfg):
     findings = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
-        for n, line, kind in fences.scan_lines(path.read_text()):
-            if kind != fences.TEXT or SYMBOL_OK.search(line):
+        for lineno, line, line_kind in fences.scan_lines(path.read_text()):
+            if line_kind != fences.TEXT or SYMBOL_OK.search(line):
                 continue
-            for m in MENTION.finditer(line):
-                items = items_in(m.group(2), exts, quoted)
+            for mention in MENTION.finditer(line):
+                target = mention.group(1)
+                items = items_in(mention.group(2), exts, quoted)
                 if items is None:
                     continue
-                bodies = [t for t in (read(c) for c in
-                                      candidates(m.group(1), tracked))
-                          if t is not None]
+                bodies = [body for body in (read(cand) for cand in
+                                            candidates(target, tracked))
+                          if body is not None]
                 if not bodies:
                     continue
-                for kind, value in items:
-                    if kind == 'text':
-                        if not any(contains(value, b) for b in bodies):
+                for item_kind, value in items:
+                    if item_kind == 'text':
+                        if not any(contains(value, body) for body in bodies):
                             findings.append(Finding(
-                                'MISSING TEXT', f'{rel}:{n}',
-                                f'"{value}" does not occur in '
-                                f'`{m.group(1)}`', see=SEE))
-                    elif not any(occurs(value, b) for b in bodies):
+                                'MISSING TEXT', f'{rel}:{lineno}',
+                                f'"{value}" does not occur in `{target}`',
+                                see=SEE))
+                    elif not any(occurs(value, body) for body in bodies):
                         findings.append(Finding(
-                            'MISSING SYMBOL', f'{rel}:{n}',
-                            f"`{value}` does not occur in `{m.group(1)}`",
+                            'MISSING SYMBOL', f'{rel}:{lineno}',
+                            f"`{value}` does not occur in `{target}`",
                             see=SEE))
     return findings
