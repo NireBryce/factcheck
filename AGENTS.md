@@ -216,6 +216,8 @@ scripts/check                        # tests + registry listing + self-check; wh
 python3 -m unittest tests.test_links # one test module
 python3 -m factcheck <check> --root <repo>   # one check against another repo
 python3 -m factcheck <check> --root <repo> --config <file>   # config kept outside that repo
+scripts/worktree.py new <branch>     # worktree off origin/main (skill use-a-worktree); prune cleans up
+scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the header says what each checks
 ```
 
 `git config core.hooksPath .githooks` wires the git hooks: `commit-msg`
