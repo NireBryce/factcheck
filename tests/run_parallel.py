@@ -1,24 +1,23 @@
-"""Run every tests/test_*.py file in its own process, several at a time.
+"""Run the test suite with one process per test file.
 
-    python3 tests/run_parallel.py            # the whole suite
+    python3 tests/run_parallel.py
     TEST_JOBS=4 python3 tests/run_parallel.py
 
-Why: `unittest discover` runs the files one after another. Four of them
-(test_hooks, test_ship, test_worktree, test_git_env_isolation) spend their
-time starting bash, git and jq in throwaway repos, and together took about
-36 of the suite's ~43 seconds on a 16-core host. The files share no state
-(each builds its own temp repos), so running them side by side makes wall
-time the slowest file instead of the sum. Every test still runs once.
+`unittest discover` runs test files one after another. This runner starts
+one `python3 -m unittest discover -s tests -t . -p <file>` process for each
+file matching `tests/test*.py`, at most TEST_JOBS at a time (default: the
+number of CPUs available to the process), so a run takes as long as its
+slowest file. The files share no state: each builds its own temporary
+repositories. Every test runs once.
 
-Each file runs as `python3 -m unittest discover -s tests -t . -p <file>`
-from the repo root, the same invocation `scripts/check` used for the whole
-directory. A passing file prints nothing. A failing file's output is
-printed after the run, in file-name order, under a `FAILED:` header.
-Exit status is 0 when every file passed and 1 otherwise. TEST_JOBS caps the
-process count (default: CPU count).
+A passing file prints nothing. After all files finish, each failing file's
+output is printed in file-name order under a `=== FAILED: <file> (exit
+<status>) ===` header, followed by a one-line summary. The exit status is 0
+if every file passed and 1 otherwise. On Python 3.12 and later a file in
+which discovery finds no tests exits non-zero, so it counts as failing.
 
-To run one module or one test, use `python3 -m unittest tests.test_links`;
-this runner always runs the whole suite.
+To run a single module or test, use `python3 -m unittest tests.test_links`.
+This runner always runs the whole suite.
 """
 import concurrent.futures
 import os
@@ -41,8 +40,8 @@ def run_file(test_file):
 
 
 def main():
-    # `test*.py` is unittest discover's default pattern, so no file the
-    # serial run would have found is skipped here.
+    # unittest discover's default pattern, so this finds the same files
+    # a serial `discover` run would.
     test_files = sorted(TESTS.glob('test*.py'))
     available = (len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity')
                  else os.cpu_count())
