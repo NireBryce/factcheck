@@ -22,9 +22,9 @@
         dontBuild = true;
         installPhase = ''
           mkdir -p $out/share/factcheck
-          # The whole tree, not a list: the suite exercises the repo's own
-          # agent hooks, scripts, plugins and wiki, so a trimmed copy cannot
-          # run bin/factcheck-test (11 of 48 test files failed on one).
+          # Install the whole tree. The tests read this repository's own
+          # .agents/, scripts/, plugins/ and .githooks/, so bin/factcheck-test
+          # fails when any of them is missing.
           cp -r . $out/share/factcheck/
           makeWrapper $out/share/factcheck/bin/factcheck $out/bin/factcheck \
             --prefix PATH : ${pkgs.python3}/bin

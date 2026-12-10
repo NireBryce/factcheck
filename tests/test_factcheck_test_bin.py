@@ -1,7 +1,7 @@
-"""bin/factcheck-test: the executable that runs the suite from outside.
+"""Tests for bin/factcheck-test.
 
-Only the argument path is run here: with no arguments it runs this whole
-suite, this file included.
+These cover only the invocation with arguments. Without arguments the
+command runs the whole suite, which includes this file.
 """
 import os
 import pathlib

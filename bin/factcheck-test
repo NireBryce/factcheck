@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""factcheck-test: run factcheck's own test suite.
+"""Run factcheck's test suite.
 
-    factcheck-test                  # the whole suite, one process per file
-    factcheck-test -p test_dates.py # arguments go to `unittest discover`
-    factcheck-test -k name -v
+    factcheck-test                    run every test file, in parallel
+    factcheck-test -p test_dates.py   pass arguments to `unittest discover`
 
-With no arguments it runs tests/run_parallel.py (TEST_JOBS caps the process
-count). With arguments it runs one serial `unittest discover` over the same
-tests, since the parallel runner has no way to select tests.
+Without arguments this runs tests/run_parallel.py; TEST_JOBS sets the
+number of processes. With arguments it runs one serial `unittest discover`
+over tests/, because the parallel runner cannot select tests.
 
-This is the entry point for anything that runs the suite from outside this
-repo (a project that pins factcheck as a flake input): it finds the tests
-beside itself, so a caller needs no path to them and survives a reshuffle
-of this repo's layout. Like bin/factcheck it needs no install step.
+The command finds tests/ relative to its own path, so it works from any
+directory and from the installed package. A project that pins factcheck as
+a flake input can run it without knowing the package layout.
 """
 import os
 import pathlib
