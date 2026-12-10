@@ -355,6 +355,7 @@ that has to contain a face is marked with `no-faces: allow`.
 ```sh
 scripts/check                        # tests, short-names, registry listing and self-check; what CI runs
 python3 -m unittest tests.test_links # one test module
+python3 tests/run_parallel.py        # the whole suite, one process per test file (TEST_JOBS caps them)
 python3 -m factcheck <check> --root <repo>   # one check against another repo
 python3 -m factcheck <check> --root <repo> --config <file>   # with a config kept outside that repo
 scripts/worktree.py new <branch>     # worktree based on origin/main (skill use-a-worktree); prune cleans up
