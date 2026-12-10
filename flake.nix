@@ -26,6 +26,8 @@
             $out/share/factcheck/
           makeWrapper $out/share/factcheck/bin/factcheck $out/bin/factcheck \
             --prefix PATH : ${pkgs.python3}/bin
+          makeWrapper $out/share/factcheck/bin/factcheck-test $out/bin/factcheck-test \
+            --prefix PATH : ${pkgs.python3}/bin
         '';
       };
     in
