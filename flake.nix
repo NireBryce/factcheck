@@ -22,8 +22,10 @@
         dontBuild = true;
         installPhase = ''
           mkdir -p $out/share/factcheck
-          cp -r bin factcheck tests examples README.md LICENSE flake.nix \
-            $out/share/factcheck/
+          # The whole tree, not a list: the suite exercises the repo's own
+          # agent hooks, scripts, plugins and wiki, so a trimmed copy cannot
+          # run bin/factcheck-test (11 of 48 test files failed on one).
+          cp -r . $out/share/factcheck/
           makeWrapper $out/share/factcheck/bin/factcheck $out/bin/factcheck \
             --prefix PATH : ${pkgs.python3}/bin
           makeWrapper $out/share/factcheck/bin/factcheck-test $out/bin/factcheck-test \
