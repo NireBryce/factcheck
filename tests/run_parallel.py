@@ -41,8 +41,12 @@ def run_file(test_file):
 
 
 def main():
-    test_files = sorted(TESTS.glob('test_*.py'))
-    jobs = int(os.environ.get('TEST_JOBS') or os.cpu_count() or 1)
+    # `test*.py` is unittest discover's default pattern, so no file the
+    # serial run would have found is skipped here.
+    test_files = sorted(TESTS.glob('test*.py'))
+    available = (len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity')
+                 else os.cpu_count())
+    jobs = int(os.environ.get('TEST_JOBS') or available or 1)
     started = time.monotonic()
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         results = list(pool.map(run_file, test_files))
