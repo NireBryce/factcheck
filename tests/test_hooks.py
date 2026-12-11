@@ -138,7 +138,7 @@ class Wiring(unittest.TestCase):
     def test_every_hook_script_is_wired(self):
         referenced = {ref for _, _, cmd in self.hook_commands()
                       for ref in re.findall(HOOK_REF, cmd)}
-        on_disk = {f'.agents/hooks/{p.name}' for p in HOOKS.glob('*.sh')}
+        on_disk = {f'.agents/hooks/{hook_path.name}' for hook_path in HOOKS.glob('*.sh')}
         self.assertEqual(on_disk, referenced)
 
     def test_no_fail_open_wrappers(self):

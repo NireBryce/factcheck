@@ -58,7 +58,7 @@ class GitGuardStateChecked(GuardCase):
         # The listing is cut to 21 lines; a `head` there once killed the
         # hook with SIGPIPE under pipefail once the output was large.
         repo = self.repo()
-        names = [f'dirty-{i:03d}-' + 'x' * 90 + '.txt' for i in range(120)]
+        names = [f'dirty-{index:03d}-' + 'x' * 90 + '.txt' for index in range(120)]
         for name in names:
             (repo / name).write_text('a\n')
         git(repo, 'add', '.')
@@ -128,7 +128,7 @@ class GitGuardStateChecked(GuardCase):
         )
         with ThreadPoolExecutor(max_workers=8) as pool:
             outs = list(pool.map(
-                lambda c: run_guard(self.script, bash_payload(c, clean)),
+                lambda command: run_guard(self.script, bash_payload(command, clean)),
                 commands))
         for cmd, out in zip(commands, outs):
             self.assertIn(decision(out), ('ask', 'deny'),

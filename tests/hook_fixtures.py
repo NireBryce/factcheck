@@ -48,9 +48,9 @@ def hook_env(**extra):
     """The environment a hook runs in: no CLAUDE_PROJECT_DIR from whatever
     harness ran this suite (the commit-on-main rule keys on it), unless a
     test sets one."""
-    env = {k: v for k, v in os.environ.items() if k != 'CLAUDE_PROJECT_DIR'}
+    env = {key: value for key, value in os.environ.items() if key != 'CLAUDE_PROJECT_DIR'}
     env.update(GIT_ENV)
-    env.update({k: str(v) for k, v in extra.items()})
+    env.update({key: str(value) for key, value in extra.items()})
     return env
 
 
@@ -154,7 +154,7 @@ class GuardCase(unittest.TestCase):
                   env=None):
         with ThreadPoolExecutor(max_workers=8) as pool:
             outs = list(pool.map(
-                lambda c: run_guard(script, bash_payload(c, cwd), env),
+                lambda command: run_guard(script, bash_payload(command, cwd), env),
                 commands))
         for command, out in zip(commands, outs):
             self.check(want, script, command, out, needle)

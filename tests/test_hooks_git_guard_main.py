@@ -48,7 +48,7 @@ class GitGuardMovingMain(GuardCase):
                            env=self.env)
 
     def test_ops_that_move_main_deny(self):
-        p = self.project
+        project = self.project
         self.deny(('git commit -am x', 'git commit --amend --no-edit',
                    'git add . && git commit -m x',
                    'git -c user.name=x commit -m x',
@@ -58,16 +58,16 @@ class GitGuardMovingMain(GuardCase):
                    'command git commit -m x', 'env A=b git commit -m x',
                    'sudo -u x git commit -m x', 'A=b /usr/bin/git commit -m x',
                    'echo "a; b" && git commit -m x'))
-        out = self.assertDeny(self.script, 'git commit -m x', cwd=p,
+        out = self.assertDeny(self.script, 'git commit -m x', cwd=project,
                               env=self.env)
         self.assertIn('ON MAIN', out['systemMessage'])
         # The repo is found from the cwd, cd, git -C and subshells.
-        self.deny((f'git -C {p} commit -m x', f'cd {p} && git commit -m x',
-                   f'(cd {p} && git commit -m x)',
-                   f'(cd {p} && git status) && git -C {p} commit -m x'),
+        self.deny((f'git -C {project} commit -m x', f'cd {project} && git commit -m x',
+                   f'(cd {project} && git commit -m x)',
+                   f'(cd {project} && git status) && git -C {project} commit -m x'),
                   cwd=neutral_dir())
-        (p / 'sub').mkdir()
-        self.deny(('git commit -m x',), cwd=p / 'sub')
+        (project / 'sub').mkdir()
+        self.deny(('git commit -m x',), cwd=project / 'sub')
 
     def test_routine_and_non_committing_forms_pass(self):
         self.silent(('git pull', 'git pull --ff-only',
@@ -150,12 +150,12 @@ class GitGuardMovingMain(GuardCase):
         self.assertPass(copy, 'git commit -m x', cwd=self.repo())
 
     def test_other_repos_and_unresolvable_dirs_not_gated(self):
-        p = self.project
+        project = self.project
         other = self.repo()   # on main, but not this repo
         self.silent(('git commit -m x', f'cd {other} && git merge feat'),
                     cwd=other)
         self.silent((f'cd {other} && git commit -m x',
                      f'git -C {other} commit -m x',
                      '(cd /tmp) && cd "$W" && git commit -m x'))
-        git(p, 'switch', '-q', '--detach', 'main')
+        git(project, 'switch', '-q', '--detach', 'main')
         self.silent(('git commit -m x',))
