@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Run factcheck's test suite.
+
+    factcheck-test                    run every test file, in parallel
+    factcheck-test -p test_dates.py   pass arguments to `unittest discover`
+
+Without arguments this runs tests/run_parallel.py; TEST_JOBS sets the
+number of processes. With arguments it runs one serial `unittest discover`
+over tests/, because the parallel runner cannot select tests.
+
+The command finds tests/ relative to its own path, so it works from any
+directory and from the installed package. A project that pins factcheck as
+a flake input can run it without knowing the package layout.
+"""
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def main(arguments):
+    if not arguments:
+        command = [sys.executable, str(ROOT / 'tests' / 'run_parallel.py')]
+    else:
+        command = [sys.executable, '-m', 'unittest', 'discover',
+                   '-s', str(ROOT / 'tests'), '-t', str(ROOT), *arguments]
+    os.execv(command[0], command)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
