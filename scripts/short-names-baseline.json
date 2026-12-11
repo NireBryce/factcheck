@@ -58,7 +58,7 @@
   "tests/test_genregions.py": 23,
   "tests/test_git_env_isolation.py": 9,
   "tests/test_history.py": 7,
-  "tests/test_hooks.py": 17,
+  "tests/test_hooks.py": 1,
   "tests/test_issue_refs.py": 24,
   "tests/test_lessons.py": 5,
   "tests/test_lessons_table.py": 11,
