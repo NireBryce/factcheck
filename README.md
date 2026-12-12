@@ -10,14 +10,19 @@ that it is factually correct and works to make it more readable than
 most LLM-written text, but mistakes still slip through, especially when
 the underlying model changes.
 
-Documentation goes out of date without any error: when a file is
-renamed, deleted, or a config value changes, nothing re-reads the prose
-that mentions it. factcheck pulls checkable facts out of markdown files
-and compares them with the repository. Examples of such facts are link
-targets, `just <recipe>` mentions, page layout conventions, and claims
-about a set of things such as "these hosts are enrolled". It compares
-them against the filesystem, a justfile, skill directories, or any other
-source a plugin knows how to read.
+## What factcheck does
+
+factcheck reads markdown files, extracts the claims in them that can be
+checked, and compares each claim with the repository. It reports the
+claims that no longer match. The claims it checks include link targets,
+`just <recipe>` mentions, page layout conventions, and claims about a
+set of things, such as "these hosts are enrolled". It compares them
+against the filesystem, a justfile, skill directories, or any other
+source a plugin can read.
+
+Renaming or deleting a file, or changing a config value, does not
+update the prose that mentions it, and nothing flags the stale text.
+factcheck finds those mentions.
 
 It uses only the Python standard library (3.11 or newer) and runs
 straight from a checkout with no install step. That lets it run in
