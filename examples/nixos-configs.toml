@@ -6,7 +6,8 @@
 # This file is the dogfood harness until that repo adopts factcheck (its
 # own copy of this config would then live at its root, with the plugin
 # paths in-repo). Sections left out fall back to the tool's defaults,
-# which are this repo's conventions.
+# which are this repo's conventions; the page-convention checks among
+# them run only because [plugins] bundled turns them on.
 #
 # Paths below follow nixos-configs@experimental as of 2026-11-05: the
 # wiki was restructured (config-structure/categories -> categories),
@@ -47,8 +48,10 @@ exempt = ['^wiki/lessons-learned', '-history\.md$']
 # generated regions. Absolute paths because these live in this repo
 # until the flip; they move into nixos-configs' own plugins/ then.
 # Everything fleet-specific in their OUTPUT (host names, routes) comes
-# from the configured sources at runtime.
+# from the configured sources at runtime. The wiki's page conventions
+# are bundled plugins, turned on by name.
 [plugins]
+bundled = ["contents", "dates", "siblings"]
 load = [
   "/home/elly/projects/agents/factcheck/examples/nixos-plugins/tree.py",
   "/home/elly/projects/agents/factcheck/examples/nixos-plugins/imports_table.py",

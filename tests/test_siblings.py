@@ -5,7 +5,7 @@ import unittest
 
 from .helpers import Tree
 
-from factcheck.checks import siblings
+from factcheck.bundled import siblings
 
 TODAY = datetime.date.today()
 OLD = TODAY - datetime.timedelta(days=7)
@@ -155,7 +155,7 @@ class Defaults(unittest.TestCase):
     as defaults (#20)."""
 
     def test_default_exempt_is_empty(self):
-        from factcheck.checks.siblings import DEFAULT_EXEMPT
+        from factcheck.bundled.siblings import DEFAULT_EXEMPT
         self.assertEqual(DEFAULT_EXEMPT, ())
 
 

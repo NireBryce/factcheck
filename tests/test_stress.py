@@ -94,6 +94,8 @@ CFG = {
                'pages': ['wiki/page.md', 'wiki/other.md']},
     'skills': {'dirs': ['.agents/skills']},
     'lessons': {'page': 'docs/lessons.md'},
+    'plugins': {'bundled': ['contents', 'dates', 'siblings',
+                            'lessons-index']},
     'counts': {'counters': {'total': 3, 'nixos': 2, 'darwin': 1}},
     'pins': [{'id': 'two-body', 'file': 'wiki/page.md', 'heading': 'Two',
               'contains': 'Impermanence for everyone.'}],

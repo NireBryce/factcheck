@@ -12,6 +12,13 @@ a check without one runs after all ordered checks, in registration order.
 see `capabilities`). A check whose capability is unavailable is skipped,
 with a line saying so; it is never silently absent.
 
+A check registered from a module under `factcheck.bundled` is a bundled
+plugin (`Check.bundled`): registered like any other, so its name is a
+valid `--skip` or `[checks] disabled` entry and it has `--help`, but run
+only where the config's `[plugins] bundled` lists it. Deciding this from
+the module rather than a decorator argument keeps the opt-in in one
+place: a module in that package cannot register an always-on check.
+
 Re-registration semantics, kept deliberately from this registry's ancestor:
 a plugin module may be exec'd afresh (a new function object each time), so
 the same module+qualname *replaces* its entry and keeps the original
@@ -20,11 +27,13 @@ and asserts.
 """
 CHECKS = {}
 _UNORDERED = 10_000
+BUNDLED_PACKAGE = 'factcheck.bundled'
 
 
 class Check:
     """A registered check: its name, print order, registration sequence,
-    function, and required capabilities."""
+    function, required capabilities, and whether it is a bundled plugin
+    (off unless `[plugins] bundled` lists it)."""
 
     def __init__(self, name, order, seq, fn, needs):
         self.name = name
@@ -32,6 +41,7 @@ class Check:
         self.seq = seq
         self.fn = fn
         self.needs = tuple(needs)
+        self.bundled = fn.__module__.startswith(BUNDLED_PACKAGE + '.')
 
 
 def check(name, order=None, needs=()):
@@ -61,3 +71,17 @@ def registered():
 def names():
     """Registered check names, in run order."""
     return [name for name, _ in registered()]
+
+
+def bundled_names():
+    """Names of the registered bundled-plugin checks, in run order."""
+    return [name for name, entry in registered() if entry.bundled]
+
+
+def active(cfg):
+    """[(name, Check)] in run order that a run with `cfg` executes before
+    `--skip` and `[checks] disabled` apply: every check except a bundled
+    one the config's `[plugins] bundled` doesn't list."""
+    turned_on = set(cfg.section('plugins').get('bundled', []))
+    return [(name, entry) for name, entry in registered()
+            if not entry.bundled or name in turned_on]

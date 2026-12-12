@@ -14,6 +14,7 @@ Layout:
 - `config`     the config file (.agents/factcheck): file scopes, per-check bindings, plugins
 - `mdcore`     markdown mechanics: fences, headings, GitHub slugs
 - `checks`     the built-in checks
+- `bundled`    bundled plugins: shipped checks a config turns on by name
 - `plugins`    loading out-of-tree check modules, which register via `@check`
 
 Runs on the standard library alone (3.11+), from a checkout, with no

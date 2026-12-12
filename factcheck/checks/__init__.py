@@ -1,7 +1,9 @@
 """The built-in checks. Each submodule registers itself on import via
-`@check`; importing this package registers all of them."""
+`@check`; importing this package registers all of them, and the bundled
+plugins (`factcheck.bundled`) with them. A bundled check is registered
+but runs only where `[plugins] bundled` turns it on."""
 from . import (  # noqa: F401
-    anchors, caps, commands, conflicts, contents, counts, dates, docrefs,
-    drift, fixrefs, generated, history, issue_refs, lessons, links, paths,
-    pins, recipes, restatement, review_age, rules, siblings, skillfiles,
-    skills, summaries, symbol_refs)
+    anchors, caps, commands, conflicts, counts, docrefs, drift, fixrefs,
+    generated, issue_refs, links, paths, pins, recipes, restatement,
+    review_age, rules, skillfiles, skills, summaries, symbol_refs)
+from .. import bundled  # noqa: F401

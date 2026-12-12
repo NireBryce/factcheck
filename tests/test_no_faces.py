@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Fixture test for no_faces.py: each kind of face it exists to catch, and
-the lookalikes in code and prose it must leave alone.
+"""Fixture test for the bundled `no-faces` check and scripts/no_faces.py:
+each kind of face they exist to catch, and the lookalikes in code and
+prose they must leave alone.
 
 Run: python3 -m unittest tests.test_no_faces
 """
@@ -10,9 +11,11 @@ import sys
 import tempfile
 import unittest
 
+from factcheck.bundled import no_faces
+from factcheck.testing import Tree, run_check
+
 SCRIPTS = pathlib.Path(__file__).resolve().parent.parent / "scripts"
-sys.path.insert(0, str(SCRIPTS))
-import no_faces  # noqa: E402
+ON = {"plugins": {"bundled": ["no-faces"]}}
 
 
 class FacesIn(unittest.TestCase):
@@ -83,19 +86,45 @@ class Message(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
 
-class Check(unittest.TestCase):
-    def test_reports_a_file_with_a_face(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = pathlib.Path(tmp) / "page.md"
-            path.write_text("fine\nnot fine ^_^\n", encoding="utf-8")
-            result = subprocess.run(
-                [sys.executable, str(SCRIPTS / "no_faces.py"), "check",
-                 str(path)], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn(":2: ^_^", result.stdout)
+class Check(Tree):
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
 
-    def test_skips_its_own_exempt_files(self):
-        self.assertEqual(no_faces.cmd_check(sorted(no_faces.EXEMPT)), 0)
+    def track(self, rel, text):
+        self.write(rel, text)
+        subprocess.run(["git", "-C", str(self.root), "add", rel], check=True)
+
+    def test_reports_a_tracked_file_with_a_face(self):
+        self.track("page.md", "fine\nnot fine ^_^\n")
+        found = run_check("no-faces", self.root, ON)
+        self.assertEqual([(item.tag, item.path, item.message)
+                          for item in found],
+                         [("FACE", "page.md:2", "^_^")])
+
+    def test_untracked_files_are_not_read(self):
+        self.track("page.md", "fine\n")
+        self.write("scratch.md", "(◕‿◕)\n")
+        self.assertEqual(run_check("no-faces", self.root, ON), [])
+
+    def test_exempt_globs_and_allow_marker(self):
+        self.track("faces/table.md", "┻━┻\n")
+        self.track("page.md", "shows :) on purpose no-faces: allow\n")
+        found = run_check("no-faces", self.root,
+                          {**ON, "no-faces": {"exempt": ["faces/**"]}})
+        self.assertEqual(found, [])
+
+    def test_config_replaces_the_definition_of_a_face(self):
+        self.track("page.md", "plain :) and zz\n")
+        found = run_check("no-faces", self.root, {**ON, "no-faces": {
+            "ascii-faces": r"(?:(?<=\s)|^)(zz)(?=$|\s)",
+            "allow-marker": ""}})
+        self.assertEqual([item.message for item in found], ["zz"])
+
+    def test_off_unless_the_config_turns_it_on(self):
+        self.track("page.md", "^_^\n")
+        with self.assertRaisesRegex(KeyError, "bundled"):
+            run_check("no-faces", self.root)
 
 
 if __name__ == "__main__":

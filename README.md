@@ -43,8 +43,11 @@ findings may all change. In practice this means:
   only points at something worth a look.
 - **Review what a check enforces before making anything depend on it.**
   The defaults follow the conventions of the repository factcheck came
-  from (page headers, paired pages, generated regions). If those are not
-  your conventions, a passing run tells you less than it appears to.
+  from. The checks for its page conventions (Contents blocks, date
+  lines, paired pages) are [bundled plugins](#bundled-plugins) and stay
+  off until a config turns them on; the defaults of the rest still come
+  from that repository. If those are not your conventions, a passing run
+  tells you less than it appears to.
   factcheck's first consumer keeps each repository-specific check as a
   plugin in its own repository, where it is reviewed. Doing the same is
   safer than relying on the defaults unexamined.
@@ -70,7 +73,7 @@ pipx install git+https://github.com/NireBryce/factcheck
 Common commands:
 
 ```sh
-./bin/factcheck check              # every registered check, against the current directory
+./bin/factcheck check              # every check the config turns on, against the current directory
 ./bin/factcheck links --root .    # one check
 ./bin/factcheck checks            # list what's registered
 ./bin/factcheck links --help          # one command's usage and what it does
@@ -101,6 +104,7 @@ justfile = "Justfile"
 disabled = []
 
 [plugins]
+bundled = ["contents", "dates"]   # bundled plugins to turn on
 load = ["plugins/my-checks.py"]
 ```
 
@@ -115,8 +119,9 @@ same glob syntax as rule files: `**/` matches any number of directories,
 alternative, and square brackets are matched literally.
 
 Plugins are turned on and off only in this file. A plugin module runs
-only when `[plugins] load` lists it, so removing it from the list turns
-it off; there is no separate flag.
+only when `[plugins] load` lists it, and a bundled plugin only when
+`[plugins] bundled` lists it, so removing it from the list turns it
+off; there is no separate flag.
 
 ## The checks
 
@@ -126,7 +131,9 @@ has one. The last two columns are written by hand.
 `factcheck fix-generated README.md` regenerates the table, using
 `plugins/readme_checks_table.py`. Checks that this repository adds
 through its own plugins, such as the wiki's `concepts` check, are not
-part of the tool and have no row.
+part of the tool and have no row. Bundled plugins, which are off until
+a config turns them on, have their own table under
+[Bundled plugins](#bundled-plugins).
 
 <!-- generated:checks-table -- from the check and fixer registries, by factcheck; change the source, not this table. Hand-written, kept per row: claims it checks, bindings (config) -->
 
@@ -141,14 +148,10 @@ part of the tool and have no row.
 | `anchors` | every `#fragment` resolves to a real heading, slugged the way GitHub renders it, including `-1` dedup counters | scope `docs` |
 | `paths` | backticked filenames in the docs that name no git-tracked file, matched by suffix (`checks/links.py` finds `factcheck/checks/links.py`) after dropping `./`/`../`. REVIEW only: historical names kept to explain a rename are a legitimate reason a mention won't resolve. Opt-in; a line with `<!-- path-ok: reason -->` is skipped | scope `docs`, `[paths] enable, exts, ignore` |
 | `symbol-refs` | a name given beside a backticked path, `` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in that file as a whole word (dotted names check each part). A hard finding when the file resolves and lacks the name; a missing or untracked file is left to `paths`; a parenthesis that is not a plain name list is prose and skipped. With `quoted = true`, a double-quoted item, `` `AGENTS.md` ("Say which rung you reached") ``, is literal text the file must contain, whitespace runs folded so a wrapped phrase matches (MISSING TEXT); each comma-separated item must be one quoted literal or one name, or the parenthesis is prose. Opt-in; a line with `<!-- symbol-ok: reason -->` is skipped | scope `docs`, `[symbol-refs] enable, quoted` |
-| `contents` | a page's `## Contents` list matches its own headings; a page that should have one has one (one with at least `min-headings` `##` headings, default 1, and not exempt) | scope `pages`, `[contents] exempt, min-headings` |
 | `pins` | every configured `[[pins]]` entry resolves to exactly one region of its file today — by 1-based `line`, by a `start`/`end` pair of literal per-line patterns, or by `heading` (+`level`) — and any `contains` text still sits inside the region; a selector matching more than one line resolves to nothing rather than to the first hit | config `[[pins]]` tables: `id`, `file`, one of `line` / `start`+`end` / `heading`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
-| `dates` | the `_Last modified: YYYY-MM-DD_` line exists right after the title, in exactly the configured shape, names a real date, and isn't in the future | scope `pages`, `[dates] line, exempt` |
 | `counts` | prose count claims — "all five hosts", "all three nixos hosts", "two of the three nixos hosts" — against actual counts | scope `docs`, `[counts] noun, classes, source, counters`, counters from plugins |
 | `generated` | every registered generated region exists on its home page and renders exactly what its source produces today; hand-written columns are carried per row, and a new row's empty hand cell is a finding until filled | regions registered by plugins |
-| `siblings` | the `<page>-for-agents.md` pairing: no orphans, long sources have a sibling (or a folded `## Quick facts` section), the sibling isn't older than its source unless a dated reviewed-line says why, word budget (REVIEW only), back-links both ways | scope `pages`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
 | `caps` | a page named by a glob stays at or under its word limit, counted as `wc -w` counts (the same count as `siblings`). A limit is a number or a `section.key` naming another setting, so the cap moves with it; the table form `{ words, fix }` names a command in the finding. A limit that resolves to no positive number, a non-string `fix`, or a glob that matches no page is a hard CAP CONFIG finding | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
-| `lessons-index` | a numbered lessons index stays whole: one `- **§N**` entry per lesson, linking its own `N-slug.md` article and stating the rule, each carrying the required fields (default `Home:` and `Enforced:`), an article for every number, no gaps from 1 to the top. Opt-in: off until `page` is set <!-- path-ok: example names -->. With `shape = "table"` the page is instead one table (default header Lesson, Rule, Home): every row has a Home, every skill and path the Home names resolves (hard), and a Home whose files share none of the rule's distinctive terms is a REVIEW | `[lessons] page, dir, exempt` (no default), `fields, marker`; table shape: `shape, columns, rule-column, home-column, min-overlap` |
 | `review-age` | dated review lines older than `days`: each line outside fenced code matching `pattern` (its named group `date`, YYYY-MM-DD) is aged, and a page's due entries are one REVIEW finding naming each by its nearest heading (or line) plus the configured `action`. A future, unreal or non-YYYY-MM-DD date, and a malformed watch (a pattern that isn't a regex string or has no `date` group, a watch with no pattern, a `days` that isn't a whole number 0 or more, `files` that isn't a list, an unknown `label`), are hard findings. Opt-in; several watches as `[[review-age]]` | scope `pages`, `[review-age] pattern, days, files, label, action` |
 | `drift` | where an accuracy pass should start: each doc's commits since its date (the `dates` line, else its last commit) under the files and directories it cites in backticks or links, markdown changes not counted. REVIEW only, top docs first; a commit under a cited path is a lead, not a claim the doc is wrong. Opt-in | scope `docs`, `[dates] line`, `[drift] enable, top, min-commits, min-dir-depth` |
 | `rules` | path-scoped rule files: frontmatter is exactly a non-empty `paths:` list of quoted globs, every glob matches a git-tracked file, and the pointer doc names each rule | `[rules] dir, pointer` |
@@ -156,7 +159,6 @@ part of the tool and have no row.
 | `docrefs` | cross-references the narrower checks miss: `just <module> <helper>` naming no recipe in that just module; a `<skills-dir>/<name>` path or an unquoted hyphenated skill mention naming no skill directory; backticked paths under directories that moved (a config data table); a sentence naming one markdown page plus a quoted "…section" the page doesn't have; and BARE COUNT — a number from three up directly before a countable noun, unless the sentence names that many items, ends in a colon, carries a date or "as of", or opts out with `<!-- count-ok: reason -->` | scope `docs` + skills, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
 | `issue-refs` | a closed issue cited in a sentence that still reads as pending (`tracked in`, `see issue`, `until`, `planned`, `TODO`, `the ... work`): `issue N`, `#N` and issue URLs into the same repo are looked up with `gh`, cached per run, and reported as REVIEW only; `all = true` reports every closed reference. A reference whose preceding word names another project (a hyphen, dot or slash in it, or listed in `foreign`) is skipped. Needs the `gh` capability, so it prints a skip line without it; a lookup `gh` fails is reported once. Opt-in; a line with `<!-- issue-ok: reason -->` is skipped | `[issue-refs] enable, repo, all, foreign` |
 | `restatement` | prose stated twice: word 8-grams shared between any two docs, merged into spans, a pair reported once they add up to `min-words`. Fences, H1 lines and Contents blocks don't count; `<page>` / `<page>-for-agents` sibling pairs are held back as by-design. REVIEW only, most-overlapping first. Opt-in | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs` |
-| `history` | lesson numbers that left the lessons index but are still cited elsewhere: git history shows the number leaving the `**§N**` / `## N.` shapes on the page, and today's docs still say §N. REVIEW only; a number re-added, or changed shape in one commit, never counts. Opt-in and vacuous without the lessons page <!-- path-ok: example shapes --> | `[history] enable`, `[lessons] page`, scope `docs` |
 | `fix-contents` | *fixer*: rewrites a Contents block in place; replaces only the bullet run, never the surrounding prose | — |
 | `fix-generated` | *fixer*: rewrites every registered region on the named pages from its source, keeping hand-written cells per row; prints any hand text a dropped row carried, and exits 1 while a hand cell is empty | regions registered by plugins |
 | `fix-refs` | *fixer*: after `git mv`, rewrites references to the moved paths in every tracked text file -- markdown links (re-relativised from the linking file's new location), reference definitions, and bare repo paths in prose, code and scripts; whole-directory moves are inferred. Paths a program builds from pieces, and depth-sensitive code in moved scripts, print as `REVIEW` lines instead. `factcheck fix-refs dry-run` lists what would change | `[fix-refs] exclude`; extra moves as `OLD=NEW` arguments |
@@ -174,7 +176,52 @@ finding, so a missing counter is not silently skipped.
 
 Every convention a check relies on is configurable. The defaults are the
 conventions of the repository factcheck was extracted from, and each one
-can be overridden.
+can be overridden. A check that enforces one way of keeping docs, rather
+than a fact every repository shares, is a bundled plugin instead, off
+until a config turns it on.
+
+## Bundled plugins
+
+A bundled plugin is a check that ships with factcheck but runs only in a
+repository whose config turns it on by name:
+
+```toml
+[plugins]
+bundled = ["contents", "dates", "siblings"]
+```
+
+Each one enforces a particular way of keeping docs rather than a fact
+every repository shares, such as a `## Contents` block on every page or
+a `_Last modified:` line under every title. Without a config they would
+report dozens of findings on a repository that keeps its docs another
+way. A bundled check that is off is still listed by `factcheck checks`
+(as `bundled, off`), has `--help`, and is a valid `--skip` or
+`[checks] disabled` name. Run by name while off, it exits 2 with the
+line that turns it on, rather than report a pass. A name in
+`[plugins] bundled` that is no bundled check stops the run with exit 2,
+and so does a setting only an off bundled plugin reads, such as
+`[contents] exempt` without `contents` in the list. The message names
+the `bundled` line to add, so a repository whose config was written
+before these checks became bundled plugins fails loudly instead of
+silently checking less. Listing a plugin in `[checks] disabled` keeps it
+off on purpose and allows its settings to stay.
+`fix-contents` stays available either way, because a fixer only rewrites
+the files it is given.
+
+`factcheck fix-generated README.md` regenerates this table too.
+
+<!-- generated:bundled-table -- from the check registry, by factcheck; change the source, not this table. Hand-written, kept per row: claims it checks, bindings (config) -->
+
+| check | claims it checks | bindings (config) |
+|---|---|---|
+| `contents` | a page's `## Contents` list matches its own headings; a page that should have one has one (one with at least `min-headings` `##` headings, default 1, and not exempt) | scope `pages`, `[contents] exempt, min-headings` |
+| `dates` | the `_Last modified: YYYY-MM-DD_` line exists right after the title, in exactly the configured shape, names a real date, and isn't in the future | scope `pages`, `[dates] line, exempt` |
+| `siblings` | the `<page>-for-agents.md` pairing: no orphans, long sources have a sibling (or a folded `## Quick facts` section), the sibling isn't older than its source unless a dated reviewed-line says why, word budget (REVIEW only), back-links both ways | scope `pages`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
+| `lessons-index` | a numbered lessons index stays whole: one `- **§N**` entry per lesson, linking its own `N-slug.md` article and stating the rule, each carrying the required fields (default `Home:` and `Enforced:`), an article for every number, no gaps from 1 to the top. Opt-in: off until `page` is set <!-- path-ok: example names -->. With `shape = "table"` the page is instead one table (default header Lesson, Rule, Home): every row has a Home, every skill and path the Home names resolves (hard), and a Home whose files share none of the rule's distinctive terms is a REVIEW | `[lessons] page, dir, exempt` (no default), `fields, marker`; table shape: `shape, columns, rule-column, home-column, min-overlap` |
+| `history` | lesson numbers that left the lessons index but are still cited elsewhere: git history shows the number leaving the `**§N**` / `## N.` shapes on the page, and today's docs still say §N. REVIEW only; a number re-added, or changed shape in one commit, never counts. Opt-in and vacuous without the lessons page <!-- path-ok: example shapes --> | `[history] enable`, `[lessons] page`, scope `docs` |
+| `no-faces` | no kaomoji or text face in any git-tracked file: a token of three or more characters with at least two kaomoji glyphs, a standalone ASCII face such as `:)` or `^_^`, or the shrug. A line with `no-faces: allow` is skipped; emoji are not checked. For repos whose agents use kaomoji in chat and must keep them out of committed text. `faces_in_text` in the same module checks one text, such as a commit message | `[no-faces] exempt, glyphs, ascii-faces, allow-marker` |
+
+<!-- /generated -->
 
 ## Findings
 
@@ -318,8 +365,9 @@ assigned a new home, so that none would be lost:
 
 | check_docs.py check | home |
 |---|---|
-| links, anchors, contents + gen-contents, dates, siblings, recipes, skills, docrefs, counts, skill-files, rules, summaries, generated | **in factcheck's core** |
-| lessons (the index half) | **in factcheck's core** as `lessons-index`, once it no longer depended on that repository (it was an example plugin before) |
+| links, anchors, recipes, skills, docrefs, counts, skill-files, rules, summaries, generated, and gen-contents as the fixer `fix-contents` | **in factcheck's core** |
+| contents, dates, siblings | **bundled plugins** in factcheck, which that repository turns on in its config (in the core until 2026-12-12) |
+| lessons (the index half) | **a bundled plugin** in factcheck as `lessons-index`, once it no longer depended on that repository (an example plugin at first, then in the core until 2026-12-12) |
 | imports/table (and its static tree reading), secrets, routes, the instances of generated regions | **plugins in that repository** since the switch (its `tools/docchecks/`, loaded by its own `factcheck.toml`). <!-- path-ok: that repo's own file, not ours --> `examples/nixos-plugins/` keeps the versions they started from, as worked examples, and may be behind the live ones |
 | lessons (the lessons-map half) | **kept in that repository on purpose**: three tools there import a single shared module for the map's glob rules, so that they cannot disagree. A copy here would be the kind of duplicate that arrangement exists to prevent |
 
