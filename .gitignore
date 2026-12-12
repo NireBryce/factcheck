@@ -6,3 +6,6 @@ build/
 *.egg-info/
 # agent worktrees (scripts/worktree.py new; skill use-a-worktree)
 .claude/worktrees/
+# editor and agent-session files that belong to one person
+.vscode/
+.zcode/
