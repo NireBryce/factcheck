@@ -3,7 +3,7 @@ import datetime
 import pathlib
 from .helpers import Tree
 
-from factcheck.checks import dates
+from factcheck.bundled import dates
 
 
 class Dates(Tree):

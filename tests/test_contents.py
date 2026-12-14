@@ -3,7 +3,7 @@
 entry-run replacement guarantee (entries at any indentation, prose kept)."""
 from .helpers import Tree
 
-from factcheck.checks.contents import (
+from factcheck.bundled.contents import (
     check_contents, expected_contents_items, fix_contents)
 
 PAGE = """# Page
@@ -108,7 +108,7 @@ class Contents(Tree):
 
 class FixContents(Tree):
     def fix(self, page):
-        from factcheck.checks.contents import fix_contents
+        from factcheck.bundled.contents import fix_contents
         fix_contents(self.root, self.cfg(), [str(self.root / page)])
 
     def test_inserts_block_after_title_and_date(self):

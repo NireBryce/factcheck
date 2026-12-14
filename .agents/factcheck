@@ -43,10 +43,20 @@ needs-cue = ""
 [paths]
 enable = true
 
+# Kaomoji stay in the chat transcript (AGENTS.md, "Kaomoji and emoji go
+# in the transcript only"). The files below are made of faces: the check
+# itself, its fixture test, and the commit-msg and PR-body script.
+[no-faces]
+exempt = ["factcheck/bundled/no_faces.py", "tests/test_no_faces.py",
+          "scripts/no_faces.py"]
+
+# The bundled plugins this repo follows: the wiki's page conventions
+# (Contents blocks, last-modified lines, sibling pairs) and no-faces.
 # This repo's own regions and checks: the README checks table, rendered
 # from the registry; the wiki's skills index and recent-pages tables; and
 # the concept pages' check (wiki/meta/styleguide.md).
 [plugins]
+bundled = ["contents", "dates", "siblings", "no-faces"]
 load = ["plugins/readme_checks_table.py",
         "plugins/wiki_skills_index.py",
         "plugins/wiki_recent_regions.py",

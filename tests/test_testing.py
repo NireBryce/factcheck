@@ -26,6 +26,9 @@ def check_none(root, cfg):
 '''
 
 
+BUNDLED = {'plugins': {'bundled': ['contents']}}
+
+
 class RunCheck(Tree):
     def tearDown(self):
         # Plugins loaded here register into the process-wide registry;
@@ -35,19 +38,27 @@ class RunCheck(Tree):
             registry.CHECKS.pop(name, None)
 
     def test_built_in_check(self):
+        self.write('docs/page.md', '# P\n\n[gone](missing.md)\n')
+        found = run_check('links', self.root)
+        self.assertEqual([item.tag for item in found], ['BROKEN LINK'])
+
+    def test_bundled_check_runs_only_when_the_config_turns_it_on(self):
         self.write('docs/page.md', '# P\n\n## A\n\n## B\n')
-        found = run_check('contents', self.root)
+        with self.assertRaisesRegex(KeyError, 'bundled'):
+            run_check('contents', self.root)
+        found = run_check('contents', self.root, BUNDLED)
         self.assertEqual([item.tag for item in found], ['MISSING CONTENTS'])
 
     def test_config_dict_is_used(self):
         self.write('docs/page.md', '# P\n\n## A\n\n## B\n')
         found = run_check('contents', self.root,
-                          {'contents': {'exempt': [r'docs/']}})
+                          {'contents': {'exempt': [r'docs/']}, **BUNDLED})
         self.assertEqual(found, [])
 
     def test_config_object_is_used_as_is(self):
         self.write('docs/page.md', '# P\n\n## A\n\n## B\n')
-        cfg = make_config(self.root, {'contents': {'exempt': [r'docs/']}})
+        cfg = make_config(self.root,
+                          {'contents': {'exempt': [r'docs/']}, **BUNDLED})
         self.assertEqual(run_check('contents', self.root, cfg), [])
 
     def test_plugin_listed_in_the_config_is_loaded_and_run(self):

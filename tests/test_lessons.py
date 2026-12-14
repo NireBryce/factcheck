@@ -12,7 +12,7 @@ import unittest
 
 from .helpers import Tree
 
-from factcheck.checks import lessons
+from factcheck.bundled import lessons
 
 CFG = {'lessons': {'page': 'docs/lessons.md'}}
 # Two entries verbatim from the source repo's index (its §1 and §2 shapes),

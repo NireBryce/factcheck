@@ -20,6 +20,10 @@ TABLE = ('<!-- generated:checks-table -->\n'
          '| `alpha` | alpha prose | `[alpha]` |\n'
          '| `gone` | gone prose | `[gone]` |\n'
          '<!-- /generated -->\n')
+BUNDLED_TABLE = ('<!-- generated:bundled-table -->\n'
+                 '| check | claims it checks | bindings (config) |\n'
+                 '|---|---|---|\n'
+                 '<!-- /generated -->\n')
 
 
 class ReadmeRegion(unittest.TestCase):
@@ -37,7 +41,7 @@ class ReadmeRegion(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('readme_plugin', PLUGIN)
         spec.loader.exec_module(importlib.util.module_from_spec(spec))
         self.readme = self.root / 'README.md'
-        self.readme.write_text('# R\n\n' + TABLE)
+        self.readme.write_text('# R\n\n' + TABLE + '\n' + BUNDLED_TABLE)
         self.cfg = Config(self.root, {'scopes': {'pages': ['README.md']}})
 
     def fix(self):
@@ -54,6 +58,16 @@ class ReadmeRegion(unittest.TestCase):
         self.fix()
         self.assertNotIn('`local`', self.readme.read_text())
         self.assertIn('`beta`', self.readme.read_text())
+
+    def test_bundled_check_gets_a_row_in_the_bundled_table_only(self):
+        def bundled_check(root, cfg):
+            return []
+        bundled_check.__module__ = 'factcheck.bundled.fixture'
+        registry.check('opt-in')(bundled_check)
+        self.fix()
+        core, bundled = self.readme.read_text().split('generated:bundled-table')
+        self.assertNotIn('`opt-in`', core)
+        self.assertIn('| `opt-in` |  |  |', bundled)
 
     def test_stale_until_regenerated(self):
         tags = [f.tag for f in generated.check_generated(self.root, self.cfg)]

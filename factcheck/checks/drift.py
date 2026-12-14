@@ -37,7 +37,7 @@ from collections import defaultdict
 
 from ..findings import Finding
 from ..registry import check
-from . import dates
+from ..bundled import dates
 
 BACKTICK = re.compile(r"`([^`\n]+)`")
 MDLINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")

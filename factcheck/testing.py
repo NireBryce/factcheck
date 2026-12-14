@@ -87,7 +87,8 @@ def run_check(name, root, config=None):
     findings as a list. `config` is a dict (as the config file parses to),
     a `Config`, or None for an empty one. Plugins the config lists under
     `[plugins] load` are loaded first, relative to `root`, as the CLI
-    loads them. A check's result is validated as the CLI validates it, so
+    loads them, and a bundled check runs only when `[plugins] bundled`
+    lists it, as in a real run. A check's result is validated as the CLI validates it, so
     a check that returns something other than Findings fails the test the
     same way it would fail a run. Capabilities (`needs`) are not checked:
     the test decides what its environment provides."""
@@ -98,6 +99,9 @@ def run_check(name, root, config=None):
     if name not in registry.CHECKS:
         raise KeyError(f'no check named {name!r}; registered: '
                        + ', '.join(registry.names()))
+    if name not in dict(registry.active(cfg)):
+        raise KeyError(f'{name!r} is a bundled plugin the config does not '
+                       f'turn on; add {{"plugins": {{"bundled": [{name!r}]}}}}')
     entry = registry.CHECKS[name]
     return _findings_of(name, entry, entry.fn(root, cfg))
 

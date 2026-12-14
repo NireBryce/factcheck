@@ -8,7 +8,7 @@ import unittest
 from .helpers import Tree
 
 from factcheck import gitfiles
-from factcheck.checks import history
+from factcheck.bundled import history
 
 PAGE_V1 = """# Lessons
 

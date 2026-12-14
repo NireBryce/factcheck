@@ -5,7 +5,7 @@ import subprocess
 
 from .helpers import Tree
 
-from factcheck.checks import lessons
+from factcheck.bundled import lessons
 
 CFG = {'lessons': {'page': 'docs/lessons.md', 'shape': 'table'}}
 HEAD = '| Lesson | Rule | Home |\n|---|---|---|\n'

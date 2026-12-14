@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-08_
+_Last modified: 2026-12-12_
 
 This page lists the terms, conventions and mechanisms this repository
 introduced, newest first, so a reader who meets one without a definition can look it up.
@@ -13,6 +13,19 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
+### Bundled plugin
+_Introduced: 2026-12-12 · Checked: 2026-12-12_
+
+A bundled plugin is a check that ships with factcheck but runs only in a
+repository whose config lists it under `[plugins] bundled`. Checks that
+enforce one way of keeping docs, such as Contents blocks, date lines or
+a lessons index, are bundled plugins, so a repository that keeps its
+docs another way gets no findings from them. Run by name while off, a
+bundled check exits 2 instead of reporting a pass.
+
+Where: `factcheck/bundled/__init__.py`, `factcheck/registry.py`
+Anchor: `BUNDLED_PACKAGE`
+
 ### Text face
 _Introduced: 2026-12-08 · Checked: 2026-12-08_
 
@@ -21,10 +34,10 @@ box-drawing and full-width characters, or an ASCII face such as a colon
 followed by a parenthesis. Agents use them in chat to show how they feel
 and to make their tone clear, and keep them out of everything that
 leaves the chat transcript.
-`scripts/check`, `.githooks/commit-msg` and `ship.py pr` refuse them.
-Single emoji are not text faces and are not checked.
+The bundled `no-faces` check, `.githooks/commit-msg` and `ship.py pr`
+refuse them. Single emoji are not text faces and are not checked.
 
-Where: `scripts/no_faces.py`, `AGENTS.md`
+Where: `factcheck/bundled/no_faces.py`, `AGENTS.md`
 Anchor: `FACE_GLYPHS`
 
 ### Short-names baseline
@@ -114,7 +127,7 @@ that its source page changed but the sibling needed no edit. It clears the stale
 finding that a newer source date would otherwise raise, without bumping
 the sibling's own date.
 
-Where: `factcheck/checks/siblings.py`
+Where: `factcheck/bundled/siblings.py`
 Anchor: `Sibling reviewed`
 
 ### Scope

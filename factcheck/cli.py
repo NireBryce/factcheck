@@ -4,7 +4,10 @@ The subcommand table IS the check registry: `factcheck <check-name>` runs
 one check, `factcheck check` runs them all in registered order, and
 `factcheck checks` lists what is registered (built-ins and plugins). A
 `--skip=name` that names no check is an error, not a no-op, and every
-skip -- explicit or capability-driven -- is printed, never silent.
+skip -- explicit or capability-driven -- is printed, never silent. A
+bundled plugin (`factcheck.bundled`) is registered but runs only where
+`[plugins] bundled` lists it; run by name while off, it refuses rather
+than report a findings-less pass.
 
 Exit codes: 0 = clean or only REVIEW findings (stated in the output), 1 =
 any hard finding, 2 = usage error.
@@ -28,7 +31,7 @@ USAGE = """\
 usage: factcheck [global options] [command]
 
 commands:
-  check                run every registered check (default)
+  check                run every check the config turns on (default)
   <check-name>         run one check (`factcheck checks` lists them)
   checks               list registered checks and fixers
   fix-contents <f...>  rewrite pages' Contents blocks (a fixer, not a check)
@@ -105,11 +108,22 @@ def _findings_of(name, c, result):
     return items
 
 
+def _bundled_hint(name):
+    return (f"`{name}` is a bundled plugin, off unless the config turns it "
+            f"on: [plugins] bundled = [\"{name}\"]")
+
+
 def _run_checks(cmd, root, cfg, skip, out):
+    active = dict(registry.active(cfg))
     if cmd == 'checks':
-        for name, c in registry.registered():
-            needs = f"  (needs {', '.join(c.needs)})" if c.needs else ''
-            out.write(f"{name}{needs}\n")
+        for name, entry in registry.registered():
+            notes = ([f"needs {', '.join(entry.needs)}"] if entry.needs
+                     else [])
+            if entry.bundled:
+                notes.append('bundled, ' + ('on' if name in active
+                                            else 'off'))
+            note = f"  ({'; '.join(notes)})" if notes else ''
+            out.write(f"{name}{note}\n")
         if fixers.FIXERS:
             out.write('fixers: ' + ', '.join(sorted(fixers.FIXERS)) + '\n')
         return 0
@@ -143,7 +157,11 @@ def _run_checks(cmd, root, cfg, skip, out):
         out.write(f"{cmd}: switched off by {how} -- refusing to report a "
                   f"findings-less pass; remove it there or run `check`\n")
         return 2
-    for name, c in registry.registered():
+    if cmd != 'check' and cmd not in active:
+        out.write(f"{cmd}: refusing to report a findings-less pass -- "
+                  f"{_bundled_hint(cmd)}\n")
+        return 2
+    for name, c in active.items():
         if cmd not in (name, 'check') or name in skip or name in disabled:
             continue
         if name in cap_skip:
@@ -215,6 +233,8 @@ def _help(cmd, out):
     if cmd in registry.CHECKS:
         out.write(f"usage: factcheck [global options] {cmd} [repo-root]\n")
         out.write(_summary(cmd, registry.CHECKS[cmd].fn) + '\n')
+        if registry.CHECKS[cmd].bundled:
+            out.write(_bundled_hint(cmd) + '\n')
         return 0
     if cmd in ('check', 'checks'):
         out.write(USAGE)

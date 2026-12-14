@@ -27,7 +27,10 @@ standard library, that checks a repository's documentation against the
 repository itself. Each check registers itself in
 `factcheck/registry.py`, and `factcheck checks` lists them. Checks that
 only make sense for one repository are written as plugins and live in
-that repository, not here; `examples/` holds worked examples.
+that repository, not here; `examples/` holds worked examples. A check
+that enforces one way of keeping docs, rather than a fact every
+repository shares, goes in `factcheck/bundled/`: it ships with factcheck
+but runs only where a config lists it under `[plugins] bundled`.
 
 Consuming repositories pin factcheck to a specific revision. Whatever is
 merged to `main` is what they pick up the next time they update that
@@ -345,10 +348,12 @@ transcript: files in the repo, commit messages, PR and issue bodies,
 handoff notes and subagent prompts. Those are read without the
 conversation, where a face has no meaning. The repo does use some emoji
 on purpose, in hook warnings and in the PR disclosure line.
-`scripts/no_faces.py` checks for kaomoji and text faces, but not for
-emoji. `scripts/check` runs it over tracked files, `.githooks/commit-msg`
-over commit messages, and `scripts/ship.py pr` over PR bodies. A line
-that has to contain a face is marked with `no-faces: allow`.
+The bundled `no-faces` check, which this repo turns on in
+`.agents/factcheck`, checks tracked files for kaomoji and text faces,
+but not for emoji; `scripts/check` runs it as part of the self-check.
+`scripts/no_faces.py` applies the same test to commit messages, from
+`.githooks/commit-msg`, and to PR bodies, from `scripts/ship.py pr`. A
+line that has to contain a face is marked with `no-faces: allow`.
 
 ## Commands
 

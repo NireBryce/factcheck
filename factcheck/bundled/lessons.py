@@ -61,8 +61,8 @@ from ..findings import Finding
 from ..gitfiles import NotAGitCheckout, tracked_files
 from ..mdcore import fences
 from ..registry import check
-from .paths import DEFAULT_EXTS, all_suffixes, mention_rx, resolves
-from .skills import SKILL_MENTION, skill_dirs
+from ..checks.paths import DEFAULT_EXTS, all_suffixes, mention_rx, resolves
+from ..checks.skills import SKILL_MENTION, skill_dirs
 
 ARTICLE = re.compile(r'^(\d+)-[a-z0-9-]+\.md$')
 # The entry separator: an em dash, or `--` where the page avoids one.

@@ -219,6 +219,9 @@ class Cli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             (root / 'wiki').mkdir()
+            (root / '.agents').mkdir()
+            (root / '.agents/factcheck').write_text(
+                '[plugins]\nbundled = ["siblings"]\n')
             (root / 'wiki/page.md').write_text(
                 '# P\n\n_Last modified: 2026-01-01_\n\n## A\n\nx\n')
             (root / 'wiki/page-for-agents.md').write_text(

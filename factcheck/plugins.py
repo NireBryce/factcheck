@@ -24,8 +24,18 @@ each editing sys.path itself:
 
 A listed directory that doesn't exist is a PluginConfigError naming it,
 which the CLI reports and exits 2 on.
+
+`[plugins] bundled` turns on plugins that ship with factcheck, by the
+name of the check each registers (`factcheck.bundled` says what they
+are). They are imported with the built-ins, so loading one is only
+validating its name: a name that is no bundled check is a
+PluginConfigError, like a missing `paths` directory.
+
+    [plugins]
+    bundled = ["contents", "dates", "siblings"]
 """
 import importlib.util
+import json
 import sys
 
 
@@ -60,11 +70,44 @@ def add_paths(cfg):
         sys.path.insert(0, entry)
 
 
+def check_bundled(cfg):
+    """Raises PluginConfigError unless `[plugins] bundled` is a list of
+    bundled check names, and when the config sets a key only a bundled
+    plugin it leaves off would read (`bundled.OWN_KEYS`)."""
+    from . import bundled, checks, registry  # noqa: F401  (registers them)
+    listed = cfg.section('plugins').get('bundled', [])
+    if not (isinstance(listed, list)
+            and all(isinstance(name, str) for name in listed)):
+        raise PluginConfigError(
+            f"[plugins] bundled must be a list of strings, got {listed!r}")
+    known = registry.bundled_names()
+    unknown = sorted(set(listed) - set(known))
+    if unknown:
+        raise PluginConfigError(
+            f"[plugins] bundled: no bundled plugin named "
+            f"{', '.join(map(repr, unknown))}; the bundled plugins are "
+            f"{', '.join(known)}")
+    # A plugin listed in `[checks] disabled` is off on purpose, so its
+    # settings may stay.
+    orphaned = bundled.orphaned_keys(cfg, set(listed) | cfg.disabled())
+    if orphaned:
+        names = sorted({name for name, _, _ in orphaned})
+        keys = ', '.join(f"[{section}] {key}"
+                         for _, section, key in orphaned)
+        raise PluginConfigError(
+            f"the config sets {keys}, read only by the bundled "
+            f"plugin(s) {', '.join(names)}, which it does not turn on: add "
+            f"[plugins] bundled = {json.dumps(names)} (or list them in "
+            f"[checks] disabled to keep them off)")
+
+
 def load(cfg):
     """Load every plugin in `[plugins] load`, in order, path relative to
-    the config's root, after putting `[plugins] paths` on sys.path. The
-    plugin's own directory goes on sys.path first, so a multi-file
-    plugin can import its sibling modules."""
+    the config's root, after putting `[plugins] paths` on sys.path and
+    checking the `[plugins] bundled` names. The plugin's own directory
+    goes on sys.path first, so a multi-file plugin can import its sibling
+    modules."""
+    check_bundled(cfg)
     add_paths(cfg)
     for rel in cfg.section('plugins').get('load', []):
         path = (cfg.root / rel).resolve()
