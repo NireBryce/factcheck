@@ -42,7 +42,12 @@ INJECTION = re.compile(r'(?:^|\s)!`')
 YAML_PLAIN_BAD_START = tuple('"\'[]{}>|*&!%@`,?#-')
 YAML_PLAIN_BAD_INNER = (': ', ' #')
 NEEDS_LINE = re.compile(r'^\*\*Needs:\*\*[ \t]*(.*)$', re.M)
-BARE_JUST = re.compile(r'\bjust ([a-z][\w-]*)')
+# A fenced `just` command, up to the end of the line or the first `|`,
+# `;`, `&`, quote, backtick or `)`: the same span a backticked mention
+# gives, so leading NAME=value overrides are skipped the same way. The
+# quote and `)` end a command nested in another one, as in
+# `ssh host 'cd dir && just build'` or `$(just name)`.
+BARE_JUST = re.compile(r'\bjust ([A-Za-z_][^|;&\'"`)\n]*)')
 
 DEFAULTS = {
     'frontmatter-keys': ['name', 'description', 'when_to_use'],
@@ -67,7 +72,19 @@ def _just_mentions_in_skill(text):
     for _, line, kind in fences.scan_lines(text):
         if kind == fences.BODY:
             found.extend(m.group(1) for m in BARE_JUST.finditer(line))
-    return found
+    return [found_one.strip() for found_one in found]
+
+
+def _recipe_name(mention):
+    """The recipe a `just` mention runs: the first word after any leading
+    NAME=value variable overrides, or None when there is none or it is a
+    placeholder such as `<recipe>`."""
+    tokens = mention.split()
+    while tokens and '=' in tokens[0]:
+        tokens.pop(0)
+    if not tokens or '<' in tokens[0]:
+        return None
+    return tokens[0]
 
 
 def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
@@ -230,11 +247,9 @@ def check_skill_files(root, cfg):
             if mention in seen:
                 continue
             seen.add(mention)
-            tokens = mention.split()
-            if not tokens or '<' in mention:
+            name = _recipe_name(mention)
+            if name is None:
                 continue
-            name = (tokens[1] if '=' in tokens[0] and len(tokens) > 1
-                    else tokens[0])
             if name not in recipes:
                 findings.append(Finding(
                     'UNKNOWN RECIPE', str(rel),
