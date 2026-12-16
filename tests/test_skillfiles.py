@@ -141,5 +141,179 @@ class SkillFiles(Tree):
         self.assertEqual(self.findings(), [])
 
 
+# Frontmatter (between the --- lines) with the result both npm `yaml`
+# 2.9.1 and `js-yaml` 5.6.0 gave on 2026-12-15: True when both failed
+# to parse it.
+YAML_CASES = {
+    'ok_plain': ('name: s\ndescription: Does a thing; use when asked.\n', False),
+    'colon_space_in_value': ('name: s\ndescription: Does a thing: really.\n', True),
+    'colon_end': ('name: s\ndescription: foo:\n', True),
+    'colon_no_space': ('name: s\ndescription: see http://x.y/z ok\n', False),
+    'top_continuation': ('name: s\ndescription: Does a\nthing.\n', True),
+    'indented_continuation': ('name: s\ndescription: Does a\n  thing.\n', False),
+    'tab_indent': ('name: s\nmetadata:\n\tkey: v\n', True),
+    'at_start': ('name: s\ndescription: @does a thing\n', True),
+    'backtick_start': ('name: s\ndescription: `x` does a thing\n', True),
+    'pct_start': ('name: s\ndescription: %50 of it\n', True),
+    'comma_start': ('name: s\ndescription: , x\n', True),
+    'alias_undefined': ('name: s\ndescription: *nope\n', True),
+    'unclosed_dq': ('name: s\ndescription: "does a thing\n', True),
+    'dq_junk_after': ('name: s\ndescription: "does" a thing\n', True),
+    'dq_then_comment': ('name: s\ndescription: "does"  # c\n', False),
+    'dq_multiline': ('name: s\ndescription: "does\n  a thing"\n', False),
+    'sq_ok': ("name: s\ndescription: 'it''s fine'\n", False),
+    'unclosed_flow': ('name: s\npaths: [a, b\n', True),
+    'flow_ok': ('name: s\npaths: ["*.py", b]\n', False),
+    'flow_multiline': ('name: s\npaths: [a,\n  b]\n', False),
+    'flow_quoted_bracket': ('name: s\npaths: ["a]", b]\n', False),
+    'compact_seq': ('name: s\npaths:\n- a\n- b\n', False),
+    'seq_after_value': ('name: s\ndescription: d\n- a\n', True),
+    'dup_key': ('name: s\nname: t\n', True),
+    'pipe_start': ('name: s\ndescription: | bar\n', True),
+    'gt_start': ('name: s\ndescription: > bar\n', True),
+    'block_scalar': ('name: s\ndescription: |\n  bar\n', False),
+    'pipe_dash': ('name: s\ndescription: |-\n  bar\n', False),
+    'nested_hooks': ('name: s\nhooks:\n  PreToolUse:\n    - matcher: Bash\n', False),
+    'key_no_colon': ('name: s\njust a line\n', True),
+    'key_with_space': ('name: s\nfoo bar: x\n', False),
+    'comment_line': ('# c\nname: s\n', False),
+}
+
+
+class SkillFilesYaml(Tree):
+    def test_parse_errors_match_real_parsers(self):
+        for label, (head, fails) in YAML_CASES.items():
+            problems = skillfiles._yaml_problems('\n' + head)
+            self.assertEqual(bool(problems), fails, (label, problems))
+
+    def test_parse_error_is_a_hard_finding_with_line(self):
+        self.write('.justfile', '')
+        self.write('.agents/skills/s/SKILL.md',
+                   '---\nname: s\ndescription: Does a thing: really.\n---\n'
+                   '# S\n')
+        found = skillfiles.check_skill_files(self.root, self.cfg())
+        self.assertEqual([(finding.tag, finding.path) for finding in found],
+                         [('YAML PARSE', '.agents/skills/s/SKILL.md:3')])
+        self.assertFalse(found[0].review)
+
+
+class SkillFilesOptions(Tree):
+    def setUp(self):
+        super().setUp()
+        self.write('.justfile', '')
+
+    def skill(self, text):
+        self.write('.agents/skills/s/SKILL.md', text)
+
+    def tags(self, data=None):
+        return [finding.tag for finding in
+                skillfiles.check_skill_files(self.root, self.cfg(data))]
+
+    def test_documented_keys_allowed_by_default(self):
+        self.skill('---\nname: s\ndescription: Does a thing.\n'
+                   'disable-model-invocation: true\nmodel: inherit\n'
+                   'paths: ["*.py"]\n---\n# S\n')
+        self.assertEqual(self.tags(), [])
+
+    def test_unknown_and_misspelt_keys_still_reported(self):
+        self.skill('---\nname: s\ndescription: Does a thing.\n'
+                   'user-invokable: false\n---\n# S\n')
+        self.assertEqual(self.tags(), ['UNKNOWN KEY'])
+
+    def test_banned_key(self):
+        self.skill('---\nname: s\ndescription: Does a thing.\n'
+                   'model: inherit\n---\n# S\n')
+        cfg = {'skill-files': {'banned-keys': ['model']}}
+        self.assertEqual(self.tags(cfg), ['BANNED KEY'])
+
+    def test_allowed_keys_and_old_name_restrict(self):
+        self.skill('---\nname: s\ndescription: Does a thing.\n'
+                   'model: inherit\n---\n# S\n')
+        keys = ['name', 'description']
+        self.assertEqual(self.tags({'skill-files': {'allowed-keys': keys}}),
+                         ['UNKNOWN KEY'])
+        self.assertEqual(
+            self.tags({'skill-files': {'frontmatter-keys': keys}}),
+            ['UNKNOWN KEY'])
+
+    def test_use_when_clause_in_description(self):
+        self.skill('---\nname: s\ndescription: Lands work on main; use when '
+                   'asked to push or ship.\n---\n# S\n')
+        self.assertEqual(self.tags(), [])
+
+    def test_size_warnings_are_review(self):
+        self.skill('---\nname: s\ndescription: Does a thing.\n---\n# S\n'
+                   + 'line\n' * 501)
+        found = skillfiles.check_skill_files(self.root, self.cfg())
+        self.assertEqual([(finding.tag, finding.review) for finding in found],
+                         [('SKILL SIZE', True)])
+        self.skill('---\nname: s\ndescription: Does a thing.\n---\n# S\n'
+                   + 'x' * 20100 + '\n')
+        self.assertEqual(self.tags(), ['SKILL SIZE'])
+        cfg = {'skill-files': {'max-lines': 0, 'max-tokens': 0}}
+        self.assertEqual(self.tags(cfg), [])
+
+    def test_last_modified_outside_git_says_so_once(self):
+        line = '\n_Last modified: 2026-12-10_\n'
+        self.skill(BODY + line)
+        self.write('.agents/skills/t/SKILL.md',
+                   BODY.replace('name: s', 'name: t') + line)
+        found = skillfiles.check_skill_files(self.root, self.cfg(LAST))
+        self.assertEqual([(finding.tag, finding.review) for finding in found],
+                         [('LAST-MODIFIED NEEDS GIT', True)])
+
+
+LAST = {'skill-files': {'last-modified': True}}
+BODY = '---\nname: s\ndescription: Does a thing.\n---\n# S\n\nBody.\n'
+
+
+class SkillFilesLastModified(Tree):
+    def setUp(self):
+        super().setUp()
+        self.write('.justfile', '')
+        self.git('init', '-q')
+        self.git('config', 'user.email', 'test@example.invalid')
+        self.git('config', 'user.name', 'test')
+
+    def git(self, *args, date='2026-12-10T12:00:00'):
+        import os
+        import subprocess
+        env = {**os.environ, 'GIT_AUTHOR_DATE': date,
+               'GIT_COMMITTER_DATE': date}
+        subprocess.run(['git', '-C', str(self.root), *args], check=True,
+                       env=env, capture_output=True)
+
+    def commit(self, text, date):
+        self.write('.agents/skills/s/SKILL.md', text)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'x', date=date)
+
+    def found(self):
+        return [(finding.tag, finding.review) for finding in
+                skillfiles.check_skill_files(self.root, self.cfg(LAST))]
+
+    def test_off_by_default(self):
+        self.commit(BODY, '2026-12-10T12:00:00')
+        self.assertEqual(skillfiles.check_skill_files(self.root, self.cfg()),
+                         [])
+
+    def test_current_date_line(self):
+        self.commit(BODY + '\n_Last modified: 2026-12-10_\n\n',
+                    '2026-12-10T12:00:00')
+        self.assertEqual(self.found(), [])
+
+    def test_missing_and_misplaced(self):
+        self.commit(BODY, '2026-12-10T12:00:00')
+        self.assertEqual(self.found(), [('MISSING LAST-MODIFIED', False)])
+        self.commit(BODY.replace('Body.', '_Last modified: 2026-12-10_\n\nBody.'),
+                    '2026-12-10T12:00:00')
+        self.assertEqual(self.found(), [('MISPLACED LAST-MODIFIED', False)])
+
+    def test_older_than_last_commit_is_review(self):
+        self.commit(BODY + '\n_Last modified: 2026-12-01_\n',
+                    '2026-12-10T12:00:00')
+        self.assertEqual(self.found(), [('STALE LAST-MODIFIED', True)])
+
+
 if __name__ == '__main__':
     unittest.main()
