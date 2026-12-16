@@ -34,6 +34,36 @@ class SkillFiles(Tree):
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['UNKNOWN RECIPE'])
 
+    def test_fenced_just_skips_variable_overrides(self):
+        self.write('.justfile', 'build:\nfingerprint:\nagent:\n')
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\n'
+                        '```sh\n'
+                        'just host=nire-x fingerprint\n'
+                        'HOST=a OTHER=b just fingerprint | tee out\n'
+                        'just agent show && just build; just build\n'
+                        "ssh -n host.local 'cd ~/nixos-test && just build'\n"
+                        'echo "$(just agent)" `just build`\n'
+                        '```\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_fenced_just_unknown_recipe_after_override(self):
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\n'
+                        '```sh\njust host=x nosuch\njust nosuch2 --flag\n```\n')
+        found = self.findings()
+        self.assertEqual([finding.tag for finding in found], ['UNKNOWN RECIPE'] * 2)
+        self.assertIn("'nosuch'", found[0].message)
+        self.assertIn("'nosuch2'", found[1].message)
+
+    def test_placeholder_argument_still_checks_recipe(self):
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\nrun `just nope host=<name>` or '
+                        '`just <recipe>`.\n')
+        found = self.findings()
+        self.assertEqual([finding.tag for finding in found], ['UNKNOWN RECIPE'])
+        self.assertIn("'nope'", found[0].message)
+
     def test_backticked_just_anywhere(self):
         self.write('.agents/skills/s/SKILL.md',
                    FM + '# S\n\nrun `just nope-recipe` first.\n')
