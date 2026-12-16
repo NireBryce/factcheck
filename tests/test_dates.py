@@ -74,5 +74,58 @@ class Dates(Tree):
         self.assertEqual([x.tag for x in f], ['MISSING LAST-MODIFIED'])
 
 
+SKILL = ('---\nname: s\ndescription: Does a thing.\n---\n\n# S\n\n'
+         '## Applies to\n\nBody.\n')
+BOTTOM_CFG = {'scopes': {'pages': ['wiki/**/*.md'],
+                         'skills': ['.agents/skills/**/SKILL.md']},
+              'dates': {'scopes': {'skills': 'bottom'}}}
+
+
+class DatesBottom(Tree):
+    def findings(self, data=BOTTOM_CFG):
+        return [(finding.tag, pathlib.Path(finding.path).name)
+                for finding in dates.check_dates(self.root, self.cfg(data))]
+
+    def test_bottom_line_well_formed(self):
+        self.write('.agents/skills/s/SKILL.md',
+                   SKILL + '\n_Last modified: 2026-12-14_\n\n')
+        self.write('wiki/p.md', '# P\n\n_Last modified: 2026-10-01_\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_bottom_line_missing(self):
+        self.write('.agents/skills/s/SKILL.md', SKILL)
+        self.assertEqual(self.findings(),
+                         [('MISSING LAST-MODIFIED', 'SKILL.md')])
+
+    def test_bottom_line_not_at_bottom(self):
+        self.write('.agents/skills/s/SKILL.md',
+                   SKILL.replace('Body.', '_Last modified: 2026-12-14_\n\nBody.'))
+        self.assertEqual(self.findings(),
+                         [('MISPLACED LAST-MODIFIED', 'SKILL.md')])
+
+    def test_bottom_line_future_date(self):
+        future = datetime.date.today() + datetime.timedelta(days=2)
+        self.write('.agents/skills/s/SKILL.md',
+                   SKILL + f'\n_Last modified: {future}_\n')
+        self.assertEqual(self.findings(), [('FUTURE DATE', 'SKILL.md')])
+
+    def test_pages_still_top_when_another_scope_is_listed(self):
+        self.write('wiki/p.md', '# P\n\n## A\n\n_Last modified: 2026-10-01_\n')
+        self.assertEqual(self.findings(), [('MISSING LAST-MODIFIED', 'p.md')])
+
+    def test_unlisted_scope_is_not_checked(self):
+        self.write('.agents/skills/s/SKILL.md', SKILL)
+        cfg = {'scopes': BOTTOM_CFG['scopes']}
+        self.assertEqual(self.findings(cfg), [])
+
+    def test_bad_position_and_undefined_scope_are_config_findings(self):
+        cfg = {'scopes': {'pages': ['wiki/**/*.md']},
+               'dates': {'scopes': {'pages': 'middle', 'skills': 'bottom'}}}
+        found = dates.check_dates(self.root, self.cfg(cfg))
+        self.assertEqual([(finding.tag, finding.path) for finding in found],
+                         [('DATES CONFIG', '[dates.scopes] pages'),
+                          ('DATES CONFIG', '[dates.scopes] skills')])
+
+
 if __name__ == '__main__':
     unittest.main()

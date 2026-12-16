@@ -6,7 +6,7 @@
   "examples/nixos-plugins/secrets.py": 10,
   "examples/nixos-plugins/tree.py": 67,
   "factcheck/bundled/contents.py": 33,
-  "factcheck/bundled/dates.py": 11,
+  "factcheck/bundled/dates.py": 3,
   "factcheck/bundled/history.py": 20,
   "factcheck/bundled/lessons.py": 62,
   "factcheck/bundled/siblings.py": 11,
