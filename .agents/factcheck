@@ -39,6 +39,9 @@ dirs = [".agents/skills"]
 [skill-files]
 needs-tags = []
 needs-cue = ""
+# allowed-tools would let a skill run commands without a prompt
+# (skill new-skill, "Frontmatter keys").
+banned-keys = ["allowed-tools"]
 
 [paths]
 enable = true
