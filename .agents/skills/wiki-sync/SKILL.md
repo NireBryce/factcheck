@@ -29,6 +29,13 @@ every page.
   `wiki-concepts`). If you renamed or removed something that already has
   an entry, the `concepts` check fails until the entry is updated.
 
+**If you moved files or directories**, use `git mv`, then run
+`python3 -m factcheck fix-refs dry-run` to list the references it would
+rewrite, and `python3 -m factcheck fix-refs apply` to rewrite them. Read
+every `REVIEW` line it prints. Those mark code that builds a moved path
+from pieces or counts directories up, which no link check sees. Then run
+`scripts/check`.
+
 **Don't edit generated regions by hand.** A table between
 `<!-- generated:<name> ... -->` and `<!-- /generated -->` is rewritten
 from its source by `python3 -m factcheck fix-generated <page>`. Change
@@ -67,10 +74,38 @@ before committing; `scripts/check` fails until you do.
    sibling's date**: edit the content, then update the date. If the
    change to the source needs nothing in the sibling (a reordering, a
    typo fix), add `_Sibling reviewed: YYYY-MM-DD -- <reason>_` under the
-   sibling's date line. A page that opens with `## Quick facts` has no
-   sibling; update that section in place instead.
+   sibling's date line. A reviewed date at or after the source's date
+   clears the finding. The reason is required, and a date in the future
+   is itself a finding, so the claim can be audited in the diff. A page
+   that opens with `## Quick facts` has no sibling; update that section
+   in place instead.
+
+   Two cases need care:
+
+   - **History goes on the main page only.** How something came about
+     and who verified it stay out of the sibling, which carries the
+     conclusion. The date bump on the main page still trips `siblings`,
+     so add `_Sibling reviewed:_` once you have confirmed the sibling
+     needs no edit. Keep any qualifier on a claim ("unverified", "last
+     checked `<date>`"), because it states how confident the claim is
+     (skill `fact-hygiene`).
+   - **A sibling that restates its page almost word for word**, or a pair
+     that changes in the same commits, should become a `## Quick facts`
+     page (`wiki/meta/styleguide.md`). Do that in a separate change.
 6. **If nothing in `wiki/` mentions what changed, say so and stop.**
    Don't make an edit just to have made one.
+
+## If something fails
+
+- `siblings` fails: edit the sibling, then update its date. Don't update
+  the date alone (step 5).
+- `generated` names a stale region: run
+  `python3 -m factcheck fix-generated <page>`. Don't edit the table by
+  hand.
+- The recent-pages tables are stale after a date change or a page move:
+  run `python3 -m factcheck fix-generated wiki/meta/recently-changed.md
+  wiki/meta/recently-created.md`.
+- Nothing in `wiki/` mentions what changed: say so and stop (step 6).
 
 ## See also
 
