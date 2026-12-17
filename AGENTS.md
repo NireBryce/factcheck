@@ -208,6 +208,16 @@ and the README. Don't describe which inputs an older version let
 through, or what a gap in a consumer's docs would expose. Tests keep
 the inputs they check, without a narrative about them.
 
+**Read the links in a comment before deleting the code it annotates.** A
+cited page or issue is there because the code depends on what it says
+(nixos-configs §11).
+
+**Shape a Bash call to be read in a permission prompt**, which shows the
+command string verbatim and wrapped. Put one step on each line instead of
+an `&&` chain, with `set -e` first if a failure should stop the rest. Use
+`git -C <path>` and absolute paths instead of a `cd <path> &&` prefix.
+Make unrelated steps separate calls.
+
 **Read upstream behaviour instead of guessing it.** GitHub's heading
 anchors and CommonMark's code-fence rules were worked out by testing the
 real renderer (README, "Design notes worth keeping"). Any new
@@ -385,7 +395,7 @@ when it is unset.
 Any harness that reads `.agents/skills/` lists the skills there. Each is
 a plain markdown file; read it when its task comes up. `ship`,
 `use-a-worktree`, `review`, `fact-hygiene`, `new-skill`, `boyscouting`,
-`git-archaeology`, `propose-issue`, `investigate-bug`, `handoff`,
+`boyscouting-all`, `git-archaeology`, `propose-issue`, `investigate-bug`, `handoff`,
 `trim-docs` and `explain-tricky-code` are adapted from nixos-configs'
 skills of the same names, as are the wiki skills `new-wiki-page`,
 `wiki-sync`, `wiki-concepts` and `wiki-history-sweep`. `docs-audit`
