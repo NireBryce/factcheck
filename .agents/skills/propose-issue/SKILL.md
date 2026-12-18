@@ -80,7 +80,7 @@ confirmation is enough.
 
 ## If something fails
 
-- The bug turns out to be tracked already: stop at step 2 and say where.
+- The bug is already tracked: stop at step 2 and say where.
 - `gh issue create` is about to name another repository: stop, and go
   back to "Only this repository".
 - The cause in the draft came from memory or a report: read the code or
