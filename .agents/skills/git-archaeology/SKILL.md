@@ -37,8 +37,10 @@ nixos-configs.
    ```
 
    In a pathspec that is only a wildcard, `*` also matches directory
-   separators, so `'*links.py'` matches every path the file has had. With
-   a distinctive enough search string, you can leave out the pathspec
+   separators, so `'*links.py'` matches every path the file has had.
+   (The `:(glob)` form makes `*` stop at one directory level, which is
+   the opposite of what you want here, so don't start with it.) With a
+   distinctive enough search string, you can leave out the pathspec
    entirely.
 3. **Read the dates from `%cs` instead of narrowing with `--since` or
    `--until`.** Filtering the results by date afterwards is safe; what
@@ -48,8 +50,16 @@ nixos-configs.
    of the string changed in that commit, which a move also does, so it
    is not necessarily the commit you want. Read it with
    `git show <hash> -- '*<filename>'`.
-5. **Record the hash together with the date**, so the claim can still be
-   checked after the next rename.
+5. **Record the hash together with the date**, not a date plus a note
+   about how sure you are. The hash keeps the claim checkable after the
+   next rename.
+
+## If something fails
+
+- The search still returns nothing: the string never existed word for
+  word. Go back to step 1 and choose a different line.
+- Several matches, and none of them removes the line: the matching
+  commits moved it. Go back to step 4 and read each one.
 
 ## See also
 
