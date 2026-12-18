@@ -13,6 +13,17 @@ skill: `wiki-sync` to correct facts on an existing page, `trim-docs` to
 tighten prose, `wiki-history-sweep` to move resolved history off a
 page, and `new-skill` to write a skill.
 
+## Why this exists
+
+`scripts/check` rejects a page that lacks the date line, the Contents
+block, a sibling decision or an index entry, and a page that nothing
+links to is never found. The steps produce those in the order the checks
+need them.
+
+## Before you start
+
+- Do the work in a worktree (`use-a-worktree`).
+
 ## Steps
 
 1. **Choose the name and location**
@@ -32,7 +43,9 @@ page, and `new-skill` to write a skill.
    `## Quick facts` section as its first section (for compact or
    procedural pages); see `wiki/meta/styleguide.md`, "Two audiences per
    page". Each page of a pair links to the other and has its own date
-   line; the sibling has no Contents block.
+   line; the sibling has no Contents block. A history companion page
+   (skill `wiki-history-sweep`) is the opposite: it carries a Contents
+   block and never gets a sibling.
 4. **Link to the page in the same change**: add a row to
    `wiki/00-INDEX.md`'s task table or its Pages list (or the folder's
    own index), and add a pointer from any page whose content the new
@@ -44,9 +57,13 @@ page, and `new-skill` to write a skill.
    `python3 -m factcheck fix-generated wiki/meta/recently-changed.md wiki/meta/recently-created.md`.
    If the git hooks are enabled, `.githooks/pre-commit` does this when
    you commit; running it now keeps `scripts/check` passing in the
-   meantime.
+   meantime. The tables are rendered from git history, so if the hooks
+   are not enabled in your checkout, run the command again after the
+   commit and amend or add a commit with the result.
 7. **Run `scripts/check`.** It checks dates, Contents blocks, page
    pairs, links, anchors, paths, generated regions and concept entries.
+   A clean run means the page passes those checks, not that its facts
+   are right (skill `wiki-sync`).
 
 ## Common mistakes
 
@@ -56,6 +73,16 @@ page, and `new-skill` to write a skill.
 - Don't create an empty sibling to fill in later. The `siblings` check then
   tracks a page with nothing in it. Add the sibling once the page is
   long enough to need it.
+
+## If something fails
+
+- A date problem: dates are written out in full and absolute. Go back to
+  step 2.
+- Contents blocks appeared on pages that should have none (siblings,
+  concept pages): `fix-contents` was run on more than the new page.
+  Revert those pages and run step 2 again on the new page only.
+- The `siblings` check tracks a page with nothing in it: an empty
+  sibling was created. Delete it and redo step 3.
 
 ## See also
 

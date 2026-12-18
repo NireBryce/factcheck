@@ -103,6 +103,13 @@ git -C <worktree> apply <scratch>/x.patch
 git -C <repo> stash push -m "<what>"     # drop this once the worktree has the changes
 ```
 
+To clear the shared checkout's copies, use the stash, as above.
+`.agents/hooks/git-guard-pretooluse.sh` denies `git checkout -- <paths>`
+over uncommitted changes, asks before `git restore` onto the working
+tree, does not gate `git stash push`, and asks before `git stash drop`
+because a drop cannot be undone. The patch file and the worktree still
+hold the edits after the drop.
+
 **To check a commit without moving any branch**, use
 `git worktree add --detach <path> <sha>`.
 
