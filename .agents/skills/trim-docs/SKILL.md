@@ -118,6 +118,23 @@ narration and introductions.
 4. Run `scripts/check` and compare with the baseline. A clean run shows
    that the checked parts held, not that the meaning did, so reread the
    diff for any sentence whose claim changed.
+5. After a large trim, run `python3 -m factcheck restatement`. It lists
+   prose that now appears in two files, which is where a later session
+   is most likely to fix one copy and miss the other. It reports REVIEW
+   findings only, and it is opt-in in a repository's config.
+
+Name the rung you reached: *self-check passes*, with nothing run on a
+consuming repository.
+
+## If something fails
+
+- A hard finding names an anchor or a link: a heading was renamed. Put
+  the heading back, or fix every link found by searching for `#<slug>`.
+- A hard finding names a generated region: a cell inside it was trimmed.
+  Run `python3 -m factcheck fix-generated <page>` and trim the source
+  instead.
+- A REVIEW count grew compared with the baseline: find the file that
+  gained it and undo that cut.
 
 ## See also
 
