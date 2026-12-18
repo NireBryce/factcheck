@@ -18,6 +18,8 @@ named variable, or a short block of code that is duplicated. It does not apply t
 - a defect worth tracking: use `propose-issue`;
 - a README claim that your own change made out of date: fix it as part
   of the change (AGENTS.md, "A change that makes the README stale");
+- a wiki page that your own change made out of date: `wiki-sync`, in the
+  same change;
 - an intentional broad cleanup: say that is what you are doing and make
   it the task.
 
@@ -47,6 +49,13 @@ commit body that it is incidental.
   written it differently.
 - **Don't change a file you were not going to touch.**
 
+## Why the boundary
+
+The project has one maintainer, and a diff that grows past its purpose
+is harder to review. A fix for one check that also reformats an
+unrelated module hides the real change. A small fix that is labelled in
+the commit message fits in a single-purpose branch.
+
 ## Steps
 
 1. Notice something small in a file you are already changing.
@@ -54,7 +63,10 @@ commit body that it is incidental.
    either use `propose-issue` or mention it to the user.
 3. Make the fix, keeping it minimal and local.
 4. Mention it in your report ("also removed an unused import in the
-   same file") and add a short note to the commit body.
+   same file") and add a short note to the commit body, not to the
+   summary line.
+5. If it is bigger than a drive-by (more than a few lines, or a second
+   file), propose it separately instead.
 
 ## See also
 
