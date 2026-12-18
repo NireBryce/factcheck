@@ -46,17 +46,23 @@ a hypothesis until someone has read the line it cites (nixos-configs
 1. **Work in a worktree** (skill `use-a-worktree`) and keep it
    unchanged while the audit runs: commit or stash your work first,
    note the revision, and don't edit any doc while the subagents are
-   reading.
+   reading. A doc that several subagents read (a glossary) is edited
+   only after every report is in.
 2. **Collect leads.** Run `scripts/check` and keep any REVIEW lines.
    `git log --since=<date> --stat -- factcheck/`, from the date of the
-   last audit, shows which checks changed since then. These are leads
-   only, not findings.
+   last audit, shows which checks changed since then. The opt-in `drift`
+   check (`[drift]` in the config) lists the docs whose cited files
+   changed since the doc's date, most commits first, so the top of its
+   list is where to read first. These are leads only, not findings.
 3. **Divide the docs into groups.** List the docs and assign each to
    exactly one subagent, aiming for two to three thousand words per
    subagent (measured with `wc -w`). A subagent given more tends to
    check the prose against other prose instead of against the code. The
-   README is one subagent's whole share. Give a wiki page and its
-   `-for-agents` sibling to the same subagent. Leave out the generated
+   README is one subagent's whole share. Give a wiki page, its
+   `-for-agents` sibling and its history companion page to the same
+   subagent. Give the owner of `wiki/concepts/` the relevance pass of
+   skill `wiki-concepts` (`wiki/meta/scripts/concepts.py review --all`)
+   instead of reading each entry's `Where` file. Leave out the generated
    regions: the `generated` check covers them, so reading them adds
    nothing.
 4. **Start one subagent per group**, in the background, read-only, on a
@@ -78,14 +84,19 @@ a hypothesis until someone has read the line it cites (nixos-configs
    > both with `file:line`. Do not fix anything. REPORT: (1) claims
    > checked, confirmed, with problems; (2) only the problems, each as
    > `doc:line` | the claim | verdict | evidence (`path:line` and what it
-   > says) | one-sentence corrected wording; (3) what you could not read
-   > or check, and why.
+   > says) | one-sentence corrected wording; (3) every hedge or
+   > "unverified" marker in your docs, and whether you could now verify
+   > it; (4) what you could not read or check, and why.
 
-5. **Treat the reports as data to check.** Verify yourself every finding
+5. **Run a second pass where the first was mechanical.** For a large
+   group of docs that a subagent checked only for names, paths and
+   counts, start fresh subagents to check behaviour: does the code do
+   what the prose says?
+6. **Treat the reports as data to check.** Verify yourself every finding
    that changes a rule, tells a reader to run something, is marked
    WRONG, or contradicts a skill. A finding without `path:line` evidence
    is a guess: either drop it or check it.
-6. **Send each confirmed finding to where its fix belongs.**
+7. **Send each confirmed finding to where its fix belongs.**
    - The doc being checked is wrong: correct it.
    - The doc is right but a nearby docstring or comment disagrees: fix
      the docstring or comment, if it is in a file the audit is already
@@ -96,17 +107,28 @@ a hypothesis until someone has read the line it cites (nixos-configs
      doc doesn't become wrong when the fix lands.
    - The repository cannot answer the question: mark the claim as
      unverified (skill `fact-hygiene`). Don't guess.
-7. **Apply the corrections together**, each traceable to a line of
+8. **Apply the corrections together**, each traceable to a line of
    source. Edit a hand-written cell of the README checks table in place;
    a generated cell is fixed in the registry or not at all (then run
    `python3 -m factcheck fix-generated README.md`). For a corrected wiki
    page, update its date and its sibling (skill `wiki-sync`). Run
    `scripts/check`, commit with a `docs:` prefix, and land it with skill
    `ship` if asked to.
-8. **Report** the number of claims checked by each subagent, the
+9. **Report** the number of claims checked by each subagent, the
    corrections made, the issues proposed, what remains unverified, and
    the rung reached: which sources were read and which commands were
    run (AGENTS.md, "Say which rung you reached").
+
+## If something fails
+
+- A subagent reports a problem with no `path:line` evidence: treat it as
+  a guess and don't apply it (step 6).
+- A subagent read more than a few thousand words and checked prose
+  against prose: regroup (step 3) and run that subagent again.
+- A doc changed while the subagents were reading: discard the affected
+  reports and go back to step 1.
+- `scripts/check` fails after the corrections: read the finding and fix
+  it before committing (step 8).
 
 ## Verdicts
 
