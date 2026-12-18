@@ -80,7 +80,10 @@ including an agent, weighs the code below it.
 
 Comments on individual functions use the same voice and stay short: what
 this piece does in terms of the sections above, and, where relevant, why
-the obvious approach wasn't used on that line.
+the obvious approach wasn't used on that line. Use a separate section
+only when several lines share one cause that the header explains. If an
+explanation mainly defends code that is dead, delete the code instead of
+explaining it.
 
 ## Voice
 
@@ -108,6 +111,15 @@ what happens to it on the right.
     ```           body
     ````          close
 ```
+
+Other shapes that work:
+
+- **Trees**: a directory tree as `tree` prints it, with each node
+  annotated in a right-hand column.
+- **Decisions**: a small table of input, branch and result, one row per
+  case.
+- **Code shapes**: one dotted name or attribute path per line, each with
+  a short note on what it is.
 
 Keep each diagram small enough to check by hand, because every line of
 it is a claim.
