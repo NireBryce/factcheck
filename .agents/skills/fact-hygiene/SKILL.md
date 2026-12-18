@@ -45,20 +45,55 @@ describe the code directly beside them.
   command instead (`factcheck checks` lists the checks), or list the
   items by name and leave out the number. Keep a number only when the
   number is itself the rule, is part of a dated record, is a PR or issue
-  number, or is something a user types. factcheck's `docrefs` check
-  flags bare counts; don't silence it with the opt-out comment when a
-  pointer would work.
+  number, is the reason a value was chosen, or is something a user
+  types. Counts inside a `generated` region regenerate and are fine.
+  factcheck's `docrefs` check flags bare counts; don't silence it with
+  the opt-out comment when a pointer would work.
+
+## Preventing it
+
+1. For each specific noun in a sentence about why or how something is
+   (a path, a version, a permission, a name), name the command or file
+   from this session that showed it. If you can't, mark it inferred in
+   the same sentence or leave it out.
+2. Don't join two facts that were each true into one claim that nobody
+   observed, such as a label from one comment plus a path from another.
+3. Before copying forward a "status as of" line, check whether the fact
+   could have changed. If you can check now, check instead of trusting
+   the date.
+4. If you can't check because you lack access, don't guess and don't
+   stamp today's date. Write the open question down, or ask.
+5. A precise detail or date beyond what you checked is a liability. A
+   vaguer statement that is true outlives a sharper one that is false.
+6. **Condensing a page into its `-for-agents` sibling removes
+   qualifiers first, because they read as hedging.** Words such as
+   "unverified", "not confirmed", "assumed from ..." and "last checked
+   `<date>`, not confirmed since" state how confident the claim is, so
+   carry them over unchanged. If there is no room for both the claim and
+   its qualifier, drop the claim.
+7. **When removing or renaming a name that other files might mention**
+   (a check, a config key, a function), search the exact name across the
+   whole repository, not only the files you touched. A mention that does
+   not say "since removed" or "since renamed" shows it was missed.
 
 ## When a claim turns out to be wrong
 
 1. Search for every copy of it. Claims that sound like dated facts are
    the ones most often copied.
 2. Fix every copy in the same change, correcting the stated confidence
-   as well as the content.
+   as well as the content: write a verified current fact, or an explicit
+   "unverified" or "not confirmed since `<date>`".
+3. If a comment records why the wrong claim was believed, keep it. It
+   stops the next reader from repeating the mistake.
 
 ## See also
 
+- `wiki-sync`: finds and fixes every wiki page, siblings included, that
+  a stale fact reached.
 - `git-archaeology`: find the commit behind a date you are about to
-  cite.
+  cite. An empty log for a path usually means the file was renamed.
+- `wiki/meta/styleguide.md` ("Two audiences per page"): who verified a
+  claim and when is narration and gets cut, but whether it was verified
+  at all is a qualifier and stays (item 6 above).
 - Adapted from nixos-configs' `fact-hygiene` skill, whose four kinds of
   claim came from one cleanup in that repository.
