@@ -39,6 +39,10 @@ it explained a setting becomes history once that setting is removed. The
 candidate script only scores words and cannot detect this; you have to
 read the current code.
 
+## Before you start
+
+- Do the work in a worktree (`use-a-worktree`).
+
 ## Steps
 
 1. **Find candidates:**
@@ -72,6 +76,16 @@ read the current code.
 - Don't assume the two exemption lists match. A `<page>-history.md` needs no
   sibling but does keep `## Contents`, so `[siblings] exempt` and
   `[contents] exempt` in `.agents/factcheck` differ on purpose.
+
+## If something fails
+
+- The Contents block no longer matches after you removed a heading: run
+  `python3 -m factcheck fix-contents <page>`. Don't edit it by hand.
+- A history companion page lost its Contents block: `scripts/check`
+  reports MISSING CONTENTS for a page with headings and no block.
+  Restore it with `fix-contents` on that page.
+- Contents blocks appeared on pages that should have none: `fix-contents`
+  was run on more than the pages you changed. Revert the others.
 
 ## See also
 
