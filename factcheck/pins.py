@@ -106,10 +106,12 @@ def resolve(root, pin):
     never masquerades as the heading a pin names."""
     path = root / pin['file']
     try:
-        text = path.read_text()
+        text = path.read_text(encoding='utf-8')
     except OSError as e:
         raise PinError(f"{pin['file']}: {e.strerror or e}",
                        'UNKNOWN PIN FILE')
+    except UnicodeDecodeError:
+        raise PinError(f"{pin['file']}: not UTF-8 text")
     lines = text.splitlines()
 
     if 'line' in pin:

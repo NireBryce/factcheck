@@ -180,7 +180,8 @@ def fix_mirrors(root, cfg, ids):
             # An empty target block: keep a blank line on each side so the
             # copied markdown does not run into the marker lines.
             new_body = f"\n{new_body}\n"
-        text = target_path.read_text()
-        target_path.write_text(splice(text, target_lo, target_hi, new_body))
+        text = target_path.read_text(encoding='utf-8')
+        target_path.write_text(splice(text, target_lo, target_hi, new_body),
+                               encoding='utf-8')
         print(f"updated  {mirror['target']['file']} (mirror {mirror_id!r})")
     return status

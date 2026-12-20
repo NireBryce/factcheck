@@ -11,7 +11,9 @@ reads the files in the `blocks` scope (default `**/*.md`, set under
 `[scopes]`), skipping the library itself. Blocks are compared with blank
 edge lines and trailing whitespace ignored. Blocks whose name is not in
 the library are left alone; a mirror (checks/mirrors.py) may own them.
-A library file that no document includes is a REVIEW finding.
+A library file that no document includes is a REVIEW finding. Every
+library file must be UTF-8 text, or the binding is BAD BLOCKS; a document
+that is not UTF-8 is checked but never rewritten.
 `factcheck fix-blocks <file...>` rewrites the named files' blocks from the
 library; the check never writes.
 """
@@ -48,7 +50,12 @@ def library(root, cfg):
         if name in texts:
             raise LibraryError(f"block {name!r} is defined twice in the "
                                f"library: {sources[name]} and {file.name}")
-        lines = file.read_text().splitlines()
+        try:
+            lines = file.read_text(encoding='utf-8').splitlines()
+        except UnicodeDecodeError:
+            raise LibraryError(f"block library file {file.name} is not "
+                               f"UTF-8 text; the library holds only "
+                               f"text blocks") from None
         lo, hi = trimmed(lines, 1, len(lines))
         texts[name] = body(lines, lo, hi)
         sources[name] = file.name
@@ -104,7 +111,10 @@ def check_blocks(root, cfg):
         rel = path.relative_to(root).as_posix()
         if _in_library(rel, library_dir):
             continue
-        doc_findings, _stale, names = _drift(rel, path.read_text(), texts)
+        # Markers are ASCII, so a document that is not UTF-8 is still
+        # scanned; fix-blocks refuses to write such a file.
+        doc_findings, _stale, names = _drift(
+            rel, path.read_text(encoding='utf-8', errors='replace'), texts)
         findings += doc_findings
         used |= names
     for name in sorted(set(texts) - used):
@@ -137,7 +147,12 @@ def fix_blocks(root, cfg, files):
             print(f"fix-blocks: {name} is not a file under {root}")
             return 2
         rel = path.relative_to(root).as_posix()
-        text = path.read_text()
+        try:
+            text = path.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            print(f"fix-blocks: {rel} is not UTF-8 text; not rewriting it")
+            status = 1
+            continue
         findings, stale, _names = _drift(rel, text, texts)
         broken = [finding for finding in findings
                   if finding.tag != 'BLOCK DRIFT']
@@ -154,6 +169,6 @@ def fix_blocks(root, cfg, files):
                 new_body = f"\n{new_body}\n"
             text = splice(text, lo, hi, new_body)
         if stale:
-            path.write_text(text)
+            path.write_text(text, encoding='utf-8')
             print(f"updated  {rel} ({', '.join(block for block, _, _ in stale)})")
     return status
