@@ -112,7 +112,31 @@ than one commit. Without the script, run `git push -u origin <branch>`, then
 For a change to a check, the body says what the check now enforces and
 how that was verified (AGENTS.md, "Public text").
 
+The rules in AGENTS.md "Write plainly" apply to the body. These mistakes
+recur in agent-written PR bodies:
+
+- A "Why" section that describes the feature. State what was wrong or
+  missing before the change, then how the change answers it. A sentence
+  that only says what the change adds belongs under "What changed".
+  Write "A repo can keep the same passage in two files; today checking
+  the copy needs a plugin that hard-codes both paths", not "A mirror
+  links two places".
+- A claim the final diff contradicts. A count, a file name or a
+  comparison written with the first commit goes stale when later commits
+  land. Check each one against `git diff --stat origin/main...HEAD` after
+  the last commit, or leave the count out.
+- A body that describes an earlier version of the branch. After a commit
+  that changes what the PR does, replace the body with
+  `scripts/ship.py pr <body-file> --edit <n>`.
+- A choices list in the first person. Write "Prose mentions were renamed
+  too", not "I replaced every occurrence".
+
 ## 3. Check readiness, then ask
+
+Re-read the PR body against the final diff (`git diff --stat
+origin/main...HEAD`). Fix any count, file name or claim that a later
+commit made false, and any "Why" that describes the change without the
+problem, with `scripts/ship.py pr <body-file> --edit <n>`.
 
 ```sh
 scripts/ship.py ready <n>

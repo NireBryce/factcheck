@@ -5,7 +5,8 @@ and again at the bottom. A generated-by footer added by the agent's
 harness counts as the bottom line, whatever its wording. The line names
 no model, because an agent cannot verify which model ran it.
 Delete any section that doesn't apply rather than leaving placeholder
-text.
+text. "Why" states the problem the change answers, not what it adds, and
+every count and claim must match the final diff (skill `ship`, step 2).
 -->
 
 ## What changed
