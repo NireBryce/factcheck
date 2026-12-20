@@ -13,8 +13,9 @@ after the name on the same line is a note for readers, as in
 `<!-- block:write-plainly -- copied from AGENTS.md -->`. A name is
 letters, digits, `_`, `.` and `-`.
 
-In a markdown file a marker inside a fenced code block is not a marker, so
-a page can show the syntax. Other files have no fences.
+In a markdown file only the `<!--` form is a marker, because `# block:x`
+there is a heading, and a marker inside a fenced code block is not a
+marker, so a page can show the syntax. Other files have no fences.
 
 A block's text is the lines strictly between its two markers. A name
 appears at most once per file. A start with no end, an end with no start,
@@ -31,6 +32,8 @@ from .mdcore import fences
 MARKER = re.compile(
     r'^\s*(?:<!--|#|//|/\*|;|--)\s*(?P<end>/)?block:(?P<name>[\w.-]+)'
     r'(?=\s|-->|\*/|$)')
+MARKDOWN_MARKER = re.compile(
+    r'^\s*<!--\s*(?P<end>/)?block:(?P<name>[\w.-]+)(?=\s|-->|$)')
 
 MARKDOWN_SUFFIXES = ('.md', '.markdown')
 
@@ -60,11 +63,12 @@ def scan(text, markdown=True):
     """{name: (lo, hi)}: the 1-based, inclusive line range of each block's
     text, markers excluded. An empty block has lo == hi + 1. Raises
     MarkerError on malformed markers."""
+    pattern = MARKDOWN_MARKER if markdown else MARKER
     open_at, found = {}, {}
     for lineno, line, fenced in _lines_with_fences(text, markdown):
         if fenced:
             continue
-        match = MARKER.match(line)
+        match = pattern.match(line)
         if not match:
             continue
         name = match.group('name')

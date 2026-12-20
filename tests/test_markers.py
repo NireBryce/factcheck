@@ -39,6 +39,10 @@ class Scan(unittest.TestCase):
         text = "```md\n<!-- block:shown -->\n```\nprose\n"
         self.assertEqual(scan(text), {})
 
+    def test_markdown_heading_is_not_a_marker(self):
+        text = "# block:notes\n\nprose\n\n## /block:notes\n"
+        self.assertEqual(scan(text), {})
+
     def test_fence_is_ignored_outside_markdown(self):
         text = "```\n# block:b\nx\n# /block:b\n"
         self.assertEqual(scan(text, markdown=False), {'b': (3, 3)})

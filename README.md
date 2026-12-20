@@ -294,10 +294,11 @@ The block's text.
 
 A marker line starts with a comment leader (`<!--`, `#`, `//`, `/*`, `;`
 or `--`), so the same syntax works in markdown, Python, shell, TOML, Nix,
-C and SQL: `# block:name` and `# /block:name` in a shell script. Text
-after the name is a note for readers. A name appears once per file. In a
-markdown file a marker inside a fenced code block is not a marker, which
-is how the example above stays an example. A pin's `block = "name"`
+C and SQL: `# block:name` and `# /block:name` in a shell script. In a
+markdown file only the `<!--` form counts, because `# block:name` there is
+a heading. Text after the name is a note for readers. A name appears once
+per file. In a markdown file a marker inside a fenced code block is not a
+marker, which is how the example above stays an example. A pin's `block = "name"`
 selector resolves to the lines between the markers.
 
 A mirror keeps a copy of one region identical to its original. Each
