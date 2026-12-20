@@ -75,7 +75,7 @@ def _region(root, pin):
     return lines, lo, hi
 
 
-def _first_difference(source, target):
+def first_difference(source, target):
     """(line, column, source line, target line) of the first difference,
     both 1-based within the regions; a missing line is ''."""
     source_lines, target_lines = source.split('\n'), target.split('\n')
@@ -90,7 +90,7 @@ def _first_difference(source, target):
     return None
 
 
-def _around(text, column, width=50):
+def around(text, column, width=50):
     """Up to `width` characters of `text` starting a little before 1-based
     `column`, marked with '...' where cut, so two lines that share a long
     prefix show where they differ."""
@@ -120,14 +120,14 @@ def compare(root, mirror):
     target_text = body(target_lines, target_lo, target_hi)
     if source_text == target_text:
         return None
-    offset, column, left, right = _first_difference(source_text,
+    offset, column, left, right = first_difference(source_text,
                                                     target_text)
     return Finding(
         'MIRROR DRIFT', mirror['target']['file'],
         f"mirror {mirror['id']!r}: lines {target_lo}-{target_hi} differ from "
         f"{mirror['source']['file']}:{source_lo}-{source_hi}, first at region "
         f"line {offset} column {column} (source "
-        f"{_around(left, column)!r}, target {_around(right, column)!r}); "
+        f"{around(left, column)!r}, target {around(right, column)!r}); "
         f"edit the source, then run `factcheck fix-mirrors "
         f"{mirror['id']}`")
 

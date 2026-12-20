@@ -150,6 +150,7 @@ a config turns them on, have their own table under
 | `symbol-refs` | a name given beside a backticked path, `` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in that file as a whole word (dotted names check each part). A hard finding when the file resolves and lacks the name; a missing or untracked file is left to `paths`; a parenthesis that is not a plain name list is prose and skipped. With `quoted = true`, a double-quoted item, `` `AGENTS.md` ("Say which rung you reached") ``, is literal text the file must contain, whitespace runs folded so a wrapped phrase matches (MISSING TEXT); each comma-separated item must be one quoted literal or one name, or the parenthesis is prose. Opt-in; a line with `<!-- symbol-ok: reason -->` is skipped | scope `docs`, `[symbol-refs] enable, quoted` |
 | `pins` | every configured `[[pins]]` entry resolves to exactly one region of its file today — by 1-based `line`, by a `start`/`end` pair of literal per-line patterns, by `heading` (+`level`), or by `block` (a region between two marker comments) — and any `contains` text still sits inside the region; a selector matching more than one line resolves to nothing rather than to the first hit | config `[[pins]]` tables: `id`, `file`, one of `line` / `start`+`end` / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
 | `mirrors` | each configured mirror's target region holds the same text as its source region, compared without blank edge lines or trailing whitespace; a side that does not resolve, or a malformed table, is its own finding | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start`+`end`, `heading`+`level` or `block`); fixer `fix-mirrors` |
+| `blocks` | every marked block named after a file in the block library holds that file's text, compared without blank edge lines or trailing whitespace; broken markers are a finding, and a library file no document marks is a REVIEW | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
 | `counts` | prose count claims — "all five hosts", "all three nixos hosts", "two of the three nixos hosts" — against actual counts | scope `docs`, `[counts] noun, classes, source, counters`, counters from plugins |
 | `generated` | every registered generated region exists on its home page and renders exactly what its source produces today; hand-written columns are carried per row, and a new row's empty hand cell is a finding until filled | regions registered by plugins |
 | `caps` | a page named by a glob stays at or under its word limit, counted as `wc -w` counts (the same count as `siblings`). A limit is a number or a `section.key` naming another setting, so the cap moves with it; the table form `{ words, fix }` names a command in the finding. A limit that resolves to no positive number, a non-string `fix`, or a glob that matches no page is a hard CAP CONFIG finding | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
@@ -160,6 +161,7 @@ a config turns them on, have their own table under
 | `docrefs` | cross-references the narrower checks miss: `just <module> <helper>` naming no recipe in that just module; a `<skills-dir>/<name>` path or an unquoted hyphenated skill mention naming no skill directory; backticked paths under directories that moved (a config data table); a sentence naming one markdown page plus a quoted "…section" the page doesn't have; and BARE COUNT — a number from three up directly before a countable noun, unless the sentence names that many items, ends in a colon, carries a date or "as of", or opts out with `<!-- count-ok: reason -->` | scope `docs` + skills, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
 | `issue-refs` | a closed issue cited in a sentence that still reads as pending (`tracked in`, `see issue`, `until`, `planned`, `TODO`, `the ... work`): `issue N`, `#N` and issue URLs into the same repo are looked up with `gh`, cached per run, and reported as REVIEW only; `all = true` reports every closed reference. A reference whose preceding word names another project (a hyphen, dot or slash in it, or listed in `foreign`) is skipped. Needs the `gh` capability, so it prints a skip line without it; a lookup `gh` fails is reported once. Opt-in; a line with `<!-- issue-ok: reason -->` is skipped | `[issue-refs] enable, repo, all, foreign` |
 | `restatement` | prose stated twice: word 8-grams shared between any two docs, merged into spans, a pair reported once they add up to `min-words`. Fences, H1 lines and Contents blocks don't count; `<page>` / `<page>-for-agents` sibling pairs are held back as by-design. REVIEW only, most-overlapping first. Opt-in | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs` |
+| `fix-blocks` | *fixer*: rewrites the named files' library blocks from the block library; prints each file it rewrote and exits 1 on a file with broken markers | config `[blocks] dir` |
 | `fix-contents` | *fixer*: rewrites a Contents block in place; replaces only the bullet run, never the surrounding prose | — |
 | `fix-generated` | *fixer*: rewrites every registered region on the named pages from its source, keeping hand-written cells per row; prints any hand text a dropped row carried, and exits 1 while a hand cell is empty | regions registered by plugins |
 | `fix-mirrors` | *fixer*: copies each named mirror's source region over its target (`all` names every mirror); prints each target it rewrote and exits 1 on an unknown or unresolvable mirror | config `[[mirrors]]` |
@@ -324,6 +326,30 @@ over the target:
 Use `block` selectors on both sides where you can. A heading or a
 `start`/`end` pair includes its own boundary lines, so the source's
 heading would have to match the target's too.
+
+A block library keeps one passage in a file of its own and checks every
+copy of it. Name the directory, and mark the passage wherever it should
+appear:
+
+```toml
+[blocks]
+dir = "docs/blocks"          # docs/blocks/write-plainly.md is block write-plainly
+```
+
+The `blocks` check reads the files in the `blocks` scope (default
+`**/*.md`; set `[scopes] blocks` to include code files) and reports
+`BLOCK DRIFT` for each block whose name is a library file and whose text
+differs from it. Blocks with other names are left to mirrors. A library
+file that no document marks is an `UNUSED BLOCK` REVIEW. Edit the library
+file, then rewrite the copies:
+
+```sh
+./bin/factcheck fix-blocks AGENTS.md wiki/style-guide.md
+```
+
+The library text is copied as written, so a block inside a code file
+needs a library file whose lines already carry that language's comment
+leader.
 
 ## Plugins
 

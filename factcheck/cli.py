@@ -39,6 +39,7 @@ commands:
                        rewrite references to paths moved with `git mv`
   fix-generated <f...> rewrite generated regions from their sources
   fix-mirrors <id|all> copy mirrors' source regions over their targets
+  fix-blocks <f...>    rewrite files' library blocks from the block library
   pin-gen <file> ...   print (or --write: append) a pin's TOML, resolved
                        against today's file
   pin-show [ID]        where each configured pin resolves today

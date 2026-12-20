@@ -13,6 +13,17 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
+### Block library
+_Introduced: 2026-12-20 · Checked: 2026-12-20_
+
+A block library is a directory, named by `[blocks] dir`, in which each
+file is one passage, named by its filename without the extension. A
+document includes a passage by marking a block with that name, and the
+`blocks` check fails when the marked text differs from the library file.
+
+Where: `factcheck/checks/blocks.py`
+Anchor: `LibraryError`
+
 ### Marked block
 _Introduced: 2026-12-20 · Checked: 2026-12-20_
 
