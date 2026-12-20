@@ -23,6 +23,21 @@ jobs:
       # added to scripts/check gates PRs with no edit here.
       - run: scripts/check
 
+  # The package as pip installs it, run over this repository's own docs:
+  # a subpackage left out of the build fails here, not on a consumer's
+  # first run. The installed command imports every check.
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: pip install .
+      - run: factcheck check
+
   # A PR's own commits carry the canonical agent trailer (AGENTS.md,
   # Conventions). Covers clones that never wired .githooks/commit-msg.
   trailers:
