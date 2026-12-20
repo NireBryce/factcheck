@@ -316,6 +316,11 @@ A sentence usually fails the test in one of these ways:
   about the writer, not the code. State the result; for an incident,
   write one dated line of facts.
 
+A PR body has two more ways to fail: a "Why" that describes the change
+without the problem it answers, and a count or claim that a later commit
+made false. Skill `ship` step 2 lists them, and step 3 re-reads the body
+against the final diff before asking to merge.
+
 Fix the wording of existing text when you are editing that passage for
 another reason (skill `boyscouting`), not in a separate sweep that hides
 the real change in the diff.
