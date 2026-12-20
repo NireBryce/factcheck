@@ -6,8 +6,10 @@ and plugins share.)
 A pin is one entry of the `[[pins]]` array in the config file: an `id`,
 a repo-relative `file`, and exactly one selector -- a 1-based `line`; a
 `start` (and optional `end`) pair of literal substrings matched per
-line; or a `heading`, optionally disambiguated by `level`, naming the
-section to resolve. An optional `contains` is a substring the resolved
+line; a `heading`, optionally disambiguated by `level`, naming the
+section to resolve; or a `block`, naming a region between two marker
+comments (factcheck/markers.py), which resolves to the lines between the
+markers. An optional `contains` is a substring the resolved
 region must hold: the tripwire that turns "the region moved" into a
 finding instead of a silently re-anchored selector.
 
@@ -26,11 +28,12 @@ moves above it is the drift a pin exists to catch.
 """
 import re
 
+from . import markers
 from .mdcore import fences
 
 HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*$')
 
-SELECTOR_KEYS = ('line', 'start', 'heading')
+SELECTOR_KEYS = ('line', 'start', 'heading', 'block')
 PIN_KEYS = {'id', 'file', 'contains', 'level', 'end', *SELECTOR_KEYS}
 
 
@@ -62,8 +65,8 @@ def parse_pin(pin, where):
     where = f"pin {pin['id']!r}"
     present = [k for k in SELECTOR_KEYS if k in pin]
     if len(present) != 1:
-        raise PinError(f"{where}: exactly one of line/start/heading is "
-                       f"required (got {present or 'none'})", 'BAD PIN')
+        raise PinError(f"{where}: exactly one of line/start/heading/block "
+                       f"is required (got {present or 'none'})", 'BAD PIN')
     if 'end' in pin and 'start' not in pin:
         raise PinError(f"{where}: end needs start", 'BAD PIN')
     if 'level' in pin and 'heading' not in pin:
@@ -72,7 +75,7 @@ def parse_pin(pin, where):
         v = pin.get(key)
         if key in pin and (isinstance(v, bool) or not isinstance(v, int)):
             raise PinError(f"{where}: {key} must be an integer", 'BAD PIN')
-    for key in ('start', 'end', 'contains'):
+    for key in ('start', 'end', 'contains', 'block'):
         if key in pin and (not isinstance(pin[key], str) or not pin[key]):
             raise PinError(f"{where}: {key} must be a non-empty string",
                            'BAD PIN')
@@ -97,7 +100,8 @@ def parse(pins):
 
 def resolve(root, pin):
     """(lo, hi, lines) for pin's selector -- 1-based, inclusive -- or
-    PinError saying why it doesn't resolve. Heading lines are found
+    PinError saying why it doesn't resolve. An empty `block` resolves to
+    lo == hi + 1. Heading lines are found
     through the fence-aware scanner, so a `# comment` in a ```sh block
     never masquerades as the heading a pin names."""
     path = root / pin['file']
@@ -113,6 +117,17 @@ def resolve(root, pin):
             raise PinError(f"{pin['file']}: line {pin['line']} of a "
                            f"{len(lines)}-line file")
         return pin['line'], pin['line'], lines
+
+    if 'block' in pin:
+        try:
+            found = markers.scan(text, markers.is_markdown(path))
+        except markers.MarkerError as error:
+            raise PinError(f"{pin['file']}: {error}", f"{error.tag} PIN")
+        if pin['block'] not in found:
+            raise PinError(f"{pin['file']}: no block {pin['block']!r} "
+                           f"(no `block:{pin['block']}` marker line)")
+        lo, hi = found[pin['block']]
+        return lo, hi, lines
 
     if 'start' in pin:
         hits = [n for n, l in enumerate(lines, 1) if pin['start'] in l]

@@ -4,6 +4,6 @@ plugins (`factcheck.bundled`) with them. A bundled check is registered
 but runs only where `[plugins] bundled` turns it on."""
 from . import (  # noqa: F401
     anchors, caps, commands, conflicts, counts, docrefs, drift, fixrefs,
-    generated, issue_refs, links, paths, pins, recipes, restatement,
+    generated, issue_refs, links, mirrors, paths, pins, recipes, restatement,
     review_age, rules, skillfiles, skills, summaries, symbol_refs)
 from .. import bundled  # noqa: F401

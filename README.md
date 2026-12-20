@@ -148,7 +148,8 @@ a config turns them on, have their own table under
 | `anchors` | every `#fragment` resolves to a real heading, slugged the way GitHub renders it, including `-1` dedup counters | scope `docs` |
 | `paths` | backticked filenames in the docs that name no git-tracked file, matched by suffix (`checks/links.py` finds `factcheck/checks/links.py`) after dropping `./`/`../`. REVIEW only: historical names kept to explain a rename are a legitimate reason a mention won't resolve. Opt-in; a line with `<!-- path-ok: reason -->` is skipped | scope `docs`, `[paths] enable, exts, ignore` |
 | `symbol-refs` | a name given beside a backticked path, `` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in that file as a whole word (dotted names check each part). A hard finding when the file resolves and lacks the name; a missing or untracked file is left to `paths`; a parenthesis that is not a plain name list is prose and skipped. With `quoted = true`, a double-quoted item, `` `AGENTS.md` ("Say which rung you reached") ``, is literal text the file must contain, whitespace runs folded so a wrapped phrase matches (MISSING TEXT); each comma-separated item must be one quoted literal or one name, or the parenthesis is prose. Opt-in; a line with `<!-- symbol-ok: reason -->` is skipped | scope `docs`, `[symbol-refs] enable, quoted` |
-| `pins` | every configured `[[pins]]` entry resolves to exactly one region of its file today — by 1-based `line`, by a `start`/`end` pair of literal per-line patterns, or by `heading` (+`level`) — and any `contains` text still sits inside the region; a selector matching more than one line resolves to nothing rather than to the first hit | config `[[pins]]` tables: `id`, `file`, one of `line` / `start`+`end` / `heading`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
+| `pins` | every configured `[[pins]]` entry resolves to exactly one region of its file today — by 1-based `line`, by a `start`/`end` pair of literal per-line patterns, by `heading` (+`level`), or by `block` (a region between two marker comments) — and any `contains` text still sits inside the region; a selector matching more than one line resolves to nothing rather than to the first hit | config `[[pins]]` tables: `id`, `file`, one of `line` / `start`+`end` / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
+| `mirrors` | each configured mirror's target region holds the same text as its source region, compared without blank edge lines or trailing whitespace; a side that does not resolve, or a malformed table, is its own finding | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start`+`end`, `heading`+`level` or `block`); fixer `fix-mirrors` |
 | `counts` | prose count claims — "all five hosts", "all three nixos hosts", "two of the three nixos hosts" — against actual counts | scope `docs`, `[counts] noun, classes, source, counters`, counters from plugins |
 | `generated` | every registered generated region exists on its home page and renders exactly what its source produces today; hand-written columns are carried per row, and a new row's empty hand cell is a finding until filled | regions registered by plugins |
 | `caps` | a page named by a glob stays at or under its word limit, counted as `wc -w` counts (the same count as `siblings`). A limit is a number or a `section.key` naming another setting, so the cap moves with it; the table form `{ words, fix }` names a command in the finding. A limit that resolves to no positive number, a non-string `fix`, or a glob that matches no page is a hard CAP CONFIG finding | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
@@ -161,6 +162,7 @@ a config turns them on, have their own table under
 | `restatement` | prose stated twice: word 8-grams shared between any two docs, merged into spans, a pair reported once they add up to `min-words`. Fences, H1 lines and Contents blocks don't count; `<page>` / `<page>-for-agents` sibling pairs are held back as by-design. REVIEW only, most-overlapping first. Opt-in | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs` |
 | `fix-contents` | *fixer*: rewrites a Contents block in place; replaces only the bullet run, never the surrounding prose | — |
 | `fix-generated` | *fixer*: rewrites every registered region on the named pages from its source, keeping hand-written cells per row; prints any hand text a dropped row carried, and exits 1 while a hand cell is empty | regions registered by plugins |
+| `fix-mirrors` | *fixer*: copies each named mirror's source region over its target (`all` names every mirror); prints each target it rewrote and exits 1 on an unknown or unresolvable mirror | config `[[mirrors]]` |
 | `fix-refs` | *fixer*: after `git mv`, rewrites references to the moved paths in every tracked text file -- markdown links (re-relativised from the linking file's new location), reference definitions, and bare repo paths in prose, code and scripts; whole-directory moves are inferred. Paths a program builds from pieces, and depth-sensitive code in moved scripts, print as `REVIEW` lines instead. `factcheck fix-refs dry-run` lists what would change | `[fix-refs] exclude`; extra moves as `OLD=NEW` arguments |
 
 <!-- /generated -->
@@ -264,7 +266,8 @@ contains = "pipx install"   # optional: this text must be inside the region
 
 `heading` (with an optional `level`) selects a section the same way a
 markdown renderer nests headings; a heading inside a fenced code block
-is never matched. The `pins` check reports a hard finding when a pin no
+is never matched. `block` selects the lines between two marker comments,
+described under [Marked blocks and mirrors](#marked-blocks-and-mirrors). The `pins` check reports a hard finding when a pin no
 longer resolves, when it matches more than one place, or when its
 `contains` text is gone. That way a reference that would otherwise point
 at the wrong text fails visibly. You can generate pins from the current
@@ -275,6 +278,52 @@ resolve:
 ./bin/factcheck pin-gen README.md --id install-steps --heading Install
 ./bin/factcheck pin-show              # prints "id file:lo-hi", one line per pin
 ```
+
+## Marked blocks and mirrors
+
+A marked block is a region of a file between two marker comments. The
+markers render as nothing in markdown and do nothing in code:
+
+```md
+<!-- block:write-plainly -- copied from AGENTS.md; edit it there -->
+
+The block's text.
+
+<!-- /block:write-plainly -->
+```
+
+A marker line starts with a comment leader (`<!--`, `#`, `//`, `/*`, `;`
+or `--`), so the same syntax works in markdown, Python, shell, TOML, Nix,
+C and SQL: `# block:name` and `# /block:name` in a shell script. In a
+markdown file only the `<!--` form counts, because `# block:name` there is
+a heading. Text after the name is a note for readers. A name appears once
+per file. In a markdown file a marker inside a fenced code block is not a
+marker, which is how the example above stays an example. A pin's `block = "name"`
+selector resolves to the lines between the markers.
+
+A mirror keeps a copy of one region identical to its original. Each
+`[[mirrors]]` entry names a `source` and a `target`, each a file plus one
+pin selector:
+
+```toml
+[[mirrors]]
+id = "write-plainly"
+source = { file = "AGENTS.md", block = "write-plainly" }
+target = { file = "wiki/style-guide.md", block = "write-plainly" }
+```
+
+The `mirrors` check compares the two regions, ignoring blank lines at
+their edges and trailing whitespace, and reports `MIRROR DRIFT` with the
+first differing line when they differ. Edit the source, then copy it
+over the target:
+
+```sh
+./bin/factcheck fix-mirrors write-plainly   # or `all`
+```
+
+Use `block` selectors on both sides where you can. A heading or a
+`start`/`end` pair includes its own boundary lines, so the source's
+heading would have to match the target's too.
 
 ## Plugins
 
