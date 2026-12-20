@@ -13,5 +13,8 @@ requires-python = ">=3.11"
 [project.scripts]
 factcheck = "factcheck.cli:main"
 
-[tool.setuptools]
-packages = ["factcheck", "factcheck.checks", "factcheck.mdcore"]
+# Every package under factcheck/, found at build time, so a new subpackage
+# is installed without an edit here. The `install` job in
+# .github/workflows/ci.yml runs the installed command.
+[tool.setuptools.packages.find]
+include = ["factcheck", "factcheck.*"]

@@ -135,3 +135,26 @@ class Blocks(Tree):
         self.assertEqual([(finding.tag, finding.path)
                           for finding in self.check(config)],
                          [('BLOCK DRIFT', 'scripts/tool.sh')])
+
+    def test_library_file_that_is_not_text_is_bad_blocks(self):
+        (self.root / 'docs/blocks/diagram.png').write_bytes(
+            b'\x89PNG\r\n\x1a\n\xff\xfe')
+        findings = self.check()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['BAD BLOCKS'])
+        self.assertIn('diagram.png is not UTF-8 text', findings[0].message)
+        status, out = self.fix('wiki/guide.md')
+        self.assertEqual(status, 2)
+        self.assertIn('diagram.png', out)
+
+    def test_document_that_is_not_utf8_is_checked_but_never_rewritten(self):
+        stale = AGENTS.replace('one sentence', 'one sentence.')
+        raw = stale.encode('utf-8') + b'caf\xe9\n'
+        (self.root / 'AGENTS.md').write_bytes(raw)
+        self.assertEqual([(finding.tag, finding.path)
+                          for finding in self.check()],
+                         [('BLOCK DRIFT', 'AGENTS.md')])
+        status, out = self.fix('AGENTS.md')
+        self.assertEqual(status, 1)
+        self.assertIn('AGENTS.md is not UTF-8 text', out)
+        self.assertEqual((self.root / 'AGENTS.md').read_bytes(), raw)

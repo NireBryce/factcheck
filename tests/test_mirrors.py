@@ -125,6 +125,14 @@ class Mirrors(Tree):
         self.assertEqual([finding.tag for finding in findings], ['UNRESOLVED MIRROR'])
         self.assertIn("'write-plainly' target", findings[0].message)
 
+    def test_side_that_is_not_utf8_is_a_finding(self):
+        (self.root / 'wiki/guide.md').write_bytes(
+            GUIDE.encode('utf-8') + b'caf\xe9\n')
+        findings = self.check()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNRESOLVED MIRROR'])
+        self.assertIn('not UTF-8 text', findings[0].message)
+
     def test_broken_markers_are_a_finding(self):
         self.write('wiki/guide.md', GUIDE.replace(
             '<!-- /block:write-plainly -->\n', ''))
