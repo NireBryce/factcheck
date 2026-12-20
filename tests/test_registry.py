@@ -112,7 +112,9 @@ class Cli(unittest.TestCase):
     def test_checks_lists_fixers(self):
         code, outtext = self.run_cli('checks')
         self.assertEqual(code, 0)
-        self.assertIn('fixers: fix-contents', outtext)
+        fixers_line = next(line for line in outtext.splitlines()
+                           if line.startswith('fixers: '))
+        self.assertIn('fix-contents', fixers_line.split(': ')[1].split(', '))
 
     def test_skip_leaves_a_check_out_and_says_so(self):
         saved = dict(registry.CHECKS)

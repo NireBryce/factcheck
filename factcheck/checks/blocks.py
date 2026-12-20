@@ -1,0 +1,159 @@
+"""blocks: every marked block whose name is a file in the block library
+holds that file's text, so one passage kept in the library can appear in
+any number of documents without drifting.
+
+The library is the directory `[blocks] dir`; each file in it (not in
+subdirectories) is one block, named by its filename without the
+extension: `docs/blocks/write-plainly.md` is block `write-plainly`. A
+document includes it by marking a region with `<!-- block:write-plainly -->`
+and `<!-- /block:write-plainly -->` (factcheck/markers.py). The check
+reads the files in the `blocks` scope (default `**/*.md`, set under
+`[scopes]`), skipping the library itself. Blocks are compared with blank
+edge lines and trailing whitespace ignored. Blocks whose name is not in
+the library are left alone; a mirror (checks/mirrors.py) may own them.
+A library file that no document includes is a REVIEW finding.
+`factcheck fix-blocks <file...>` rewrites the named files' blocks from the
+library; the check never writes.
+"""
+from pathlib import Path, PurePosixPath
+
+from ..findings import Finding
+from ..fixers import fixer
+from ..markers import MarkerError, body, is_markdown, scan, splice, trimmed
+from .mirrors import around, first_difference
+from ..registry import check
+
+
+class LibraryError(ValueError):
+    """The `[blocks]` binding cannot be used. BAD BLOCKS."""
+
+
+def library(root, cfg):
+    """(library dir relative to root, {name: text}), or (None, {}) when no
+    library is configured."""
+    section = cfg.section('blocks')
+    directory = section.get('dir')
+    if directory is None:
+        return None, {}
+    if not isinstance(directory, str) or not directory:
+        raise LibraryError("[blocks] dir must be a non-empty string")
+    path = root / directory
+    if not path.is_dir():
+        raise LibraryError(f"[blocks] dir {directory!r} is not a directory")
+    texts, sources = {}, {}
+    for file in sorted(path.iterdir()):
+        if not file.is_file() or file.name.startswith('.'):
+            continue
+        name = file.stem
+        if name in texts:
+            raise LibraryError(f"block {name!r} is defined twice in the "
+                               f"library: {sources[name]} and {file.name}")
+        lines = file.read_text().splitlines()
+        lo, hi = trimmed(lines, 1, len(lines))
+        texts[name] = body(lines, lo, hi)
+        sources[name] = file.name
+    return PurePosixPath(directory).as_posix().rstrip('/'), texts
+
+
+def _in_library(rel, library_dir):
+    return rel == library_dir or rel.startswith(library_dir + '/')
+
+
+def _drift(rel, text, texts):
+    """(findings, stale) for one document: stale is [(name, lo, hi)] of
+    library blocks whose text differs, in the trimmed line range the fixer
+    rewrites."""
+    try:
+        found = scan(text, is_markdown(rel))
+    except MarkerError as error:
+        tag = 'AMBIGUOUS BLOCK' if error.tag == 'AMBIGUOUS' else 'BROKEN BLOCK'
+        return [Finding(tag, rel, str(error))], [], set()
+    lines = text.splitlines()
+    findings, stale = [], []
+    for name, (lo, hi) in found.items():
+        if name not in texts:
+            continue
+        lo, hi = trimmed(lines, lo, hi)
+        copy = body(lines, lo, hi)
+        if copy != texts[name]:
+            offset, column, library_line, copy_line = first_difference(
+                texts[name], copy)
+            findings.append(Finding(
+                'BLOCK DRIFT', rel,
+                f"block {name!r} (lines {lo}-{hi}) differs from the library "
+                f"file, first at block line {offset} column {column} "
+                f"(library {around(library_line, column)!r}, here "
+                f"{around(copy_line, column)!r}); edit the library file, "
+                f"then run `factcheck fix-blocks {rel}`"))
+            stale.append((name, lo, hi))
+    return findings, stale, set(found) & set(texts)
+
+
+@check('blocks', order=107)
+def check_blocks(root, cfg):
+    """Vacuous with no `[blocks] dir` configured."""
+    try:
+        library_dir, texts = library(root, cfg)
+    except LibraryError as error:
+        return [Finding('BAD BLOCKS', str(cfg.source or 'config'),
+                        str(error))]
+    if library_dir is None:
+        return []
+    findings, used = [], set()
+    for path in cfg.scope('blocks'):
+        rel = path.relative_to(root).as_posix()
+        if _in_library(rel, library_dir):
+            continue
+        doc_findings, _stale, names = _drift(rel, path.read_text(), texts)
+        findings += doc_findings
+        used |= names
+    for name in sorted(set(texts) - used):
+        findings.append(Finding(
+            'UNUSED BLOCK', library_dir,
+            f"library block {name!r} is not marked in any file of the "
+            f"blocks scope", review=True))
+    return findings
+
+
+@fixer('fix-blocks')
+def fix_blocks(root, cfg, files):
+    """Rewrites the named files' library blocks from the block library:
+    the write half of `blocks`. Prints each file it rewrote; exits 1 when
+    a file has broken markers, 2 on a bad config or a missing file."""
+    try:
+        library_dir, texts = library(root, cfg)
+    except LibraryError as error:
+        print(f"fix-blocks: {error}")
+        return 2
+    if library_dir is None:
+        print("fix-blocks: no [blocks] dir configured")
+        return 2
+    root = Path(root).resolve()
+    status = 0
+    for name in files:
+        path = (Path(name) if Path(name).is_absolute()
+                else Path.cwd() / name).resolve()
+        if not path.is_file() or not path.is_relative_to(root):
+            print(f"fix-blocks: {name} is not a file under {root}")
+            return 2
+        rel = path.relative_to(root).as_posix()
+        text = path.read_text()
+        findings, stale, _names = _drift(rel, text, texts)
+        broken = [finding for finding in findings
+                  if finding.tag != 'BLOCK DRIFT']
+        if broken:
+            for finding in broken:
+                print(finding)
+            status = 1
+            continue
+        # Bottom-up, so an earlier block's line numbers still hold after a
+        # later one is rewritten.
+        for block_name, lo, hi in sorted(stale, key=lambda item: -item[1]):
+            new_body = texts[block_name]
+            if lo > hi and is_markdown(rel):
+                new_body = f"\n{new_body}\n"
+            text = splice(text, lo, hi, new_body)
+        if stale:
+            path.write_text(text)
+            print(f"updated  {rel} ({', '.join(block for block, _, _ in stale)})")
+    return status
