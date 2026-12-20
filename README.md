@@ -70,17 +70,46 @@ pipx install git+https://github.com/NireBryce/factcheck
 # or: pip install --user git+https://github.com/NireBryce/factcheck
 ```
 
+The examples in this README run the installed `factcheck` command. In a
+clone of this repository, `./bin/factcheck` runs the same command with
+no install step.
+
 Common commands:
 
 ```sh
-./bin/factcheck check              # every check the config turns on, against the current directory
-./bin/factcheck links --root .    # one check
-./bin/factcheck checks            # list what's registered
-./bin/factcheck links --help          # one command's usage and what it does
-./bin/factcheck fix-contents PAGE.md   # a fixer, which edits files instead of reporting
-./bin/factcheck fix-generated PAGE.md  # rewrite generated regions from their sources
-./bin/factcheck fix-refs dry-run        # after `git mv`: list the references it would rewrite
+factcheck check                  # every check the config turns on, against the current directory
+factcheck links --root .         # one check
+factcheck checks                 # list what's registered
+factcheck links --help           # one command's usage and what it does
+factcheck fix-contents PAGE.md   # a fixer, which edits files instead of reporting
+factcheck fix-generated PAGE.md  # rewrite generated regions from their sources
+factcheck fix-refs dry-run       # after `git mv`: list the references it would rewrite
+factcheck fix-mirrors all        # copy every mirror's source region over its target
+factcheck fix-blocks PAGE.md     # rewrite a page's blocks from the block library
+factcheck pin-show               # where each configured pin resolves today
 ```
+
+A run prints one line per finding and exits with status 1 when any
+finding is a hard one. This run is from a repository whose
+`CONTRIBUTING.md` holds a stale copy of a block from its block library <!-- path-ok: a file of the example repository, not of this one -->
+(see [Marked blocks and mirrors](#marked-blocks-and-mirrors)):
+
+```text
+$ factcheck check
+BLOCK DRIFT  CONTRIBUTING.md: block 'before-push' (lines 4-4) differs from the library file, first at block line 1 column 11 (library 'Run `make test` before you push.', here 'Run `make check` before you push.'); edit the library file, then run `factcheck fix-blocks CONTRIBUTING.md`
+REVIEW   docs/blocks: library block 'no-secrets' is not marked in any file of the blocks scope
+$ echo $?
+1
+$ factcheck fix-blocks CONTRIBUTING.md
+updated  CONTRIBUTING.md (before-push)
+$ factcheck check
+REVIEW   docs/blocks: library block 'no-secrets' is not marked in any file of the blocks scope
+check: only REVIEW findings (heuristic, needs a human look) -- not failing on those alone
+$ echo $?
+0
+```
+
+[Findings](#findings) explains the tags and exit statuses.
 
 Without a config file, the `docs` and `pages` scopes (the sets of files
 the checks read) include every markdown file under the root that is not
@@ -122,6 +151,55 @@ Plugins are turned on and off only in this file. A plugin module runs
 only when `[plugins] load` lists it, and a bundled plugin only when
 `[plugins] bundled` lists it, so removing it from the list turns it
 off; there is no separate flag.
+
+## Using factcheck in a repository
+
+Pin factcheck to one commit, so a change merged here reaches your
+repository only when you move the pin. With nix, add it as a flake
+input; `flake.lock` records the commit, and `nix flake update factcheck`
+moves it:
+
+```nix
+inputs.factcheck = {
+  url = "github:NireBryce/factcheck";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+# the command is factcheck.packages.${system}.default
+```
+
+Without nix, name the commit in the install URL:
+
+```sh
+pipx install git+https://github.com/NireBryce/factcheck@<commit>
+```
+
+To run the checks before every commit, call factcheck from a git hook.
+A hook runs at the top of the working tree, so `check` needs no
+`--root`. Save this as `.githooks/pre-commit`, make it executable, and <!-- path-ok: a file in the consuming repository -->
+turn it on with `git config core.hooksPath .githooks`:
+
+```sh
+#!/bin/sh
+exec factcheck check
+```
+
+In GitHub Actions, install the pinned commit and run `check`. Fetch the
+full history, because some checks read when files last changed:
+
+```yaml
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install git+https://github.com/NireBryce/factcheck@<commit>
+      - run: factcheck check
+```
 
 ## The checks
 
@@ -277,8 +355,8 @@ file (`--write` adds them to the config) and show where existing pins
 resolve:
 
 ```sh
-./bin/factcheck pin-gen README.md --id install-steps --heading Install
-./bin/factcheck pin-show              # prints "id file:lo-hi", one line per pin
+factcheck pin-gen README.md --id install-steps --heading Install
+factcheck pin-show              # prints "id file:lo-hi", one line per pin
 ```
 
 ## Marked blocks and mirrors
@@ -320,7 +398,7 @@ first differing line when they differ. Edit the source, then copy it
 over the target:
 
 ```sh
-./bin/factcheck fix-mirrors write-plainly   # or `all`
+factcheck fix-mirrors write-plainly   # or `all`
 ```
 
 Use `block` selectors on both sides where you can. A heading or a
@@ -344,12 +422,16 @@ file that no document marks is an `UNUSED BLOCK` REVIEW. Edit the library
 file, then rewrite the copies:
 
 ```sh
-./bin/factcheck fix-blocks AGENTS.md wiki/style-guide.md
+factcheck fix-blocks AGENTS.md wiki/style-guide.md
 ```
 
 The library text is copied as written, so a block inside a code file
 needs a library file whose lines already carry that language's comment
 leader.
+
+Every file in the library must be UTF-8 text; any other file there,
+such as an image, is a `BAD BLOCKS` finding. A document in the scope
+that is not UTF-8 is still checked, but `fix-blocks` will not rewrite it.
 
 ## Plugins
 
