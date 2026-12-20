@@ -233,3 +233,35 @@ class Tools(Tree):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BlockSelector(Tree):
+    """The `block` selector resolves to the lines between two marker
+    comments (factcheck/markers.py), markers excluded."""
+
+    def setUp(self):
+        super().setUp()
+        self.write('docs/b.md', '# P\n\n<!-- block:steps -->\n'
+                   'step one\nstep two\n<!-- /block:steps -->\n')
+
+    def test_block_resolves_between_its_markers(self):
+        lo, hi, lines = resolve(self.root, {'file': 'docs/b.md',
+                                            'block': 'steps'})
+        self.assertEqual((lo, hi), (4, 5))
+        self.assertEqual(span_text(lines, lo, hi), 'step one\nstep two')
+
+    def test_missing_and_ambiguous_blocks(self):
+        with self.assertRaises(PinError) as missing:
+            resolve(self.root, {'file': 'docs/b.md', 'block': 'nope'})
+        self.assertEqual(missing.exception.tag, 'UNRESOLVED PIN')
+        self.write('docs/two.md', '<!-- block:a -->\n<!-- /block:a -->\n'
+                   '<!-- block:a -->\n<!-- /block:a -->\n')
+        with self.assertRaises(PinError) as twice:
+            resolve(self.root, {'file': 'docs/two.md', 'block': 'a'})
+        self.assertEqual(twice.exception.tag, 'AMBIGUOUS PIN')
+
+    def test_block_is_exclusive_with_other_selectors(self):
+        with self.assertRaises(PinError) as ctx:
+            parse([{'id': 'x', 'file': 'docs/b.md', 'block': 'steps',
+                    'line': 1}])
+        self.assertEqual(ctx.exception.tag, 'BAD PIN')

@@ -20,7 +20,7 @@ created recently, see [recently-created.md](recently-created.md).
 
 | Page | Path | Last modified |
 |---|---|---|
-| [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-12 |
+| [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-20 |
 | [factcheck wiki](../00-INDEX.md) | `wiki/00-INDEX.md` | 2026-12-08 |
 | [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-08 |
 | [Skills index](skills-index.md) | `wiki/meta/skills-index.md` | 2026-12-08 |

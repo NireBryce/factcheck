@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-12_
+_Last modified: 2026-12-20_
 
 This page lists the terms, conventions and mechanisms this repository
 introduced, newest first, so a reader who meets one without a definition can look it up.
@@ -12,6 +12,18 @@ describes the entry format, the checks, and the Haiku relevance pass.
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Marked block
+_Introduced: 2026-12-20 · Checked: 2026-12-20_
+
+A marked block is a region of a file between two marker comments,
+`<!-- block:name -->` and `<!-- /block:name -->` in markdown, or the same
+words after `#`, `//` or another comment leader in code. A pin's `block`
+selector resolves to it, and a mirror compares two of them, so a section
+copied between files can be checked against its original.
+
+Where: `factcheck/markers.py`, `factcheck/checks/mirrors.py`
+Anchor: `MARKER`
 
 ### Bundled plugin
 _Introduced: 2026-12-12 · Checked: 2026-12-12_
