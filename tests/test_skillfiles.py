@@ -64,6 +64,28 @@ class SkillFiles(Tree):
         self.assertEqual([finding.tag for finding in found], ['UNKNOWN RECIPE'])
         self.assertIn("'nope'", found[0].message)
 
+    def test_justfile_under_just_default_name_is_read(self):
+        (self.root / '.justfile').unlink()
+        self.write('justfile', 'build:\n')
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\nrun `just build`, then `just nope`.\n')
+        found = self.findings()
+        self.assertEqual([finding.tag for finding in found],
+                         ['UNKNOWN RECIPE'])
+        self.assertIn("'nope' is not a recipe in justfile",
+                      found[0].message)
+
+    def test_flags_in_a_mention_are_not_recipes(self):
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\nrun `just --list` or `just -f x build`.\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_no_justfile_leaves_mentions_unchecked(self):
+        (self.root / '.justfile').unlink()
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\nrun `just build`.\n')
+        self.assertEqual(self.findings(), [])
+
     def test_backticked_just_anywhere(self):
         self.write('.agents/skills/s/SKILL.md',
                    FM + '# S\n\nrun `just nope-recipe` first.\n')

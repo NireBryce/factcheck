@@ -18,7 +18,7 @@ from ..bundled import dates
 from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
-from .recipes import justfile_recipes
+from .recipes import find_justfile, justfile_recipes, mention_recipe
 from .skills import SKILL_MENTION
 
 FRONTMATTER_NAME = re.compile(r'^name: (.+)$', re.M)
@@ -97,15 +97,14 @@ def _just_mentions_in_skill(text):
 
 
 def _recipe_name(mention):
-    """The recipe a `just` mention runs: the first word after any leading
-    NAME=value variable overrides, or None when there is none or it is a
-    placeholder such as `<recipe>`."""
-    tokens = mention.split()
-    while tokens and '=' in tokens[0]:
-        tokens.pop(0)
-    if not tokens or '<' in tokens[0]:
+    """The recipe a `just` mention runs, read the way the `recipes` check
+    reads one (`recipes.mention_recipe`: overrides and just's own flags
+    are stepped over), or None when there is none or it is a placeholder
+    such as `<recipe>`."""
+    name = mention_recipe(mention)
+    if name is None or '<' in name:
         return None
-    return tokens[0]
+    return name
 
 
 # YAML problems in frontmatter that make the parse fail. Each rule below
@@ -447,8 +446,14 @@ def check_skill_files(root, cfg):
     skills_dir = root / skills_dirs[0]
     if not skills_dir.exists():
         return []
-    jf = root / (cfg.section('recipes').get('justfile') or '.justfile')
-    recipes = justfile_recipes(jf) if jf.exists() else set()
+    # The justfile `recipes` reads: the configured one, else the one just
+    # finds by default. With none there, the repo does not use just, and
+    # a configured one that is missing is already `recipes`' finding, so
+    # mentions are not checked (None) rather than all reported.
+    configured = cfg.section('recipes').get('justfile')
+    jf = root / configured if configured else find_justfile(root)
+    recipes = (justfile_recipes(jf) if jf is not None and jf.exists()
+               else None)
     real = {p.name for p in skills_dir.iterdir() if p.is_dir()}
 
     findings = []
@@ -473,7 +478,7 @@ def check_skill_files(root, cfg):
             if mention in seen:
                 continue
             seen.add(mention)
-            name = _recipe_name(mention)
+            name = _recipe_name(mention) if recipes is not None else None
             if name is None:
                 continue
             if name not in recipes:
