@@ -307,7 +307,9 @@ the files it is given.
 
 ## Findings
 
-Each finding prints as one line: `TAG  path: message`. A finding from a
+Each finding prints as one line: `TAG  path: message`. Files are named
+relative to the repository root, in the path and in the message, so the
+same finding prints the same line in every checkout. A finding from a
 heuristic that cannot be sure is tagged `REVIEW` and never fails a run
 by itself; the output says when REVIEW findings were present, so they
 are not missed. Every other finding is a hard finding and makes the run
