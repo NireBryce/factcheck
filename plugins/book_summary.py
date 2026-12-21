@@ -61,6 +61,9 @@ def check_book_summary(root, cfg):
                         'the book has no SUMMARY.md, so mdBook cannot build it')]
     listed = _listed(summary)
     findings = []
+    # Every markdown file under src, not a scope's files: an unlisted
+    # chapter is often one no scope names yet. Symlinks are skipped here,
+    # as the shared scope walker skips them (factcheck/config.py).
     for chapter in sorted(src.rglob('*.md')):
         if chapter == summary or chapter.is_symlink():
             continue
