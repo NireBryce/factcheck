@@ -55,10 +55,10 @@ rest.
 
 ## Changing an executable chapter
 
-The walk-through, Keeping copies in step and Generating a table
-chapters are executable.
-The test finds them by the HTML comment before a fenced block, which
-tells the test what the block is:
+A chapter is executable when it holds at least one of the HTML comments
+below. The test finds every such chapter itself, so a new chapter needs
+no entry anywhere else. The comment before a fenced block tells the test
+what the block is:
 
 - `<!-- walkthrough: run -->` before a `console` block: each line that
   starts with `$ ` is a command, and the lines under it are its
@@ -66,10 +66,13 @@ tells the test what the block is:
 - `<!-- walkthrough: file PATH -->` before a block: the block is the
   whole content of PATH.
 
-A block with no comment is not run. Each chapter runs in its own
-temporary directory, so a chapter cannot depend on another's files. The test's docstring gives the
-rest: the commands run under bash, `factcheck` is this checkout's
-`bin/factcheck`, and `cd` and `echo $?` are handled by the runner.
+A block with no comment is not run, except that a `console` block must
+have a `walkthrough: run` comment: the test fails on one without it, so
+a misspelled comment cannot leave a block of commands unrun. Each
+chapter runs in its own temporary directory, so a chapter cannot depend
+on another's files. The test's docstring gives the rest: the commands
+run under bash, `factcheck` is this checkout's `bin/factcheck`, and `cd`
+and `echo $?` are handled by the runner.
 
 To change a step, edit the chapter, then run:
 
