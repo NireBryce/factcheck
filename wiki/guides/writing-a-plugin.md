@@ -49,7 +49,7 @@ and a run that reports nothing looks the same as a run over correct
 docs. For a check on a host roster, for example:
 
 ```sh
-grep -rn --include='*.md' -E 'all [a-z0-9]+ hosts' docs/
+grep -rni --include='*.md' -E 'all [a-z0-9]+ hosts' docs/
 ```
 
 If the search finds nothing, the check has nothing to read. Change the
@@ -65,10 +65,10 @@ might mean something else. A REVIEW finding never fails a run, so a
 wrong guess costs a reader a look and blocks no commit.
 
 When a check could be wrong on a line that is right, give it an opt-out
-marker: a comment such as `<!-- todo-ok: reason -->` on the line, with
-a required reason. The core checks use this form (`path-ok`,
-`count-ok`, `symbol-ok`), and the reason tells the next reader why the
-line is exempt.
+marker: a comment such as `<!-- todo-ok: reason -->` on the line. The
+core checks use this form (`path-ok`, `count-ok`, `symbol-ok`). They
+do not reject an empty reason, so writing one is a convention; the
+reason tells the next reader why the line is exempt.
 
 ## Write the check
 
@@ -104,7 +104,7 @@ step: an input you invent tests only what you expect the docs to look
 like.
 
 `factcheck.testing` holds the helpers factcheck's own tests use. `Tree`
-is a `unittest.TestCase` with a temporary repository and a `write`
+is a `unittest.TestCase` with a temporary directory and a `write`
 helper; `run_check` loads the plugins a config lists and runs one check:
 
 ```python

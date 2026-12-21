@@ -46,8 +46,9 @@ from.
 
 ## Write the module
 
-1. Create `factcheck/checks/<name>.py` (with `-` in the check name
-   written as `_` in the file name). Open it with a docstring whose
+1. Create `factcheck/checks/<name>.py`, or `factcheck/bundled/<name>.py`
+   for a bundled plugin (with `-` in the check name written as `_` in
+   the file name). Open it with a docstring whose
    first paragraph starts `<name>:` and says what the check enforces.
    `factcheck <name> --help` prints that paragraph.
 2. Register the function with `@check('<name>', order=N)`. `order` sets
@@ -73,8 +74,9 @@ the two tests the plugin guide's
 [Test it against the case it exists to catch](../guides/writing-a-plugin.md#test-it-against-the-case-it-exists-to-catch)
 describes, a case the check must report and one it must pass, then
 break the check on purpose as it says. A check in factcheck also needs
-a test for each opt-out marker and each config key. `AGENTS.md`,
-"Before calling it done", gives the reasons for each of these.
+a test for each opt-out marker and each config key, so that each one
+is shown to change what the check reports. `AGENTS.md`, "Before calling
+it done", gives the reason for the fixture test.
 
 ## Add the README row
 

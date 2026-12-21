@@ -94,7 +94,7 @@ dir = ".agents/blocks"
 # (plugins/required_blocks.py).
 [required-blocks.llm-notice]
 scope = "llm-notice"
-above = ['^_Last modified: ']
+above = ['^_Last modified: ', '^_Sibling reviewed: ']
 
 [required-blocks.llm-notice-full]
 scope = "llm-notice-full"

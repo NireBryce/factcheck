@@ -31,8 +31,9 @@ it moves, and the page keeps a one- or two-sentence summary and a link.
 
 1. `# Title`
 2. `_Last modified: YYYY-MM-DD_`. Update it when the content changes,
-   not for a mechanical change. The `dates` check only verifies the
-   format and that the date is not in the future.
+   not for a mechanical change. The `dates` check fails a missing or
+   misplaced line, a malformed or impossible date, and a future date;
+   it cannot tell whether the date is still accurate.
 3. The one-line `llm-notice` block, copied from
    `.agents/blocks/llm-notice.md`.
    `required-blocks` fails a page without it or with text above it;
@@ -55,7 +56,7 @@ it moves, and the page keeps a one- or two-sentence summary and a link.
 
 ## Two audiences per page
 
-A page over **1,000 words** needs either a `<page>-for-agents.md`
+A page of **1,000 words or more** needs either a `<page>-for-agents.md`
 sibling (for a long explanatory page) **or** a `## Quick facts` section
 as its first section after Contents (for a compact or procedural page).
 Merge a pair into one page when the sibling grows past about 45% of the
@@ -73,11 +74,12 @@ source, or when the two usually change together.
 
 The `siblings` check fails on: a sibling with no source page; a long
 page with neither form; **a sibling whose `_Last modified:_` is older
-than its source's**; and missing links between the two. A sibling over
+than its source's**; and either page not naming the other's filename. A sibling over
 50% of its source's length is a REVIEW finding only.
 
 If a source edit needs no change to the sibling, add
-`_Sibling reviewed: YYYY-MM-DD -- <reason>_` to the sibling. The reason
+`_Sibling reviewed: YYYY-MM-DD -- <reason>_` to the sibling, directly
+under its `_Last modified:_` line. The reason
 is required and the date may not be in the future. Never update only
 the sibling's date to clear a finding.
 

@@ -1,6 +1,6 @@
 # Skills index
 
-_Last modified: 2026-12-08_
+_Last modified: 2026-12-21_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -12,7 +12,8 @@ This page lists every skill in `.agents/skills/`, with what it does
 and when to use it.
 A skill is a written procedure for a recurring task, which an agent
 loads when the task comes up. The table is generated from each skill's
-frontmatter, so it always matches the skills themselves. `AGENTS.md`
+frontmatter, and the `generated` check fails while it differs from the
+skills. `AGENTS.md`
 says which skills were adapted from nixos-configs.
 
 ## Contents
@@ -61,6 +62,7 @@ and that is the only grouping.
 ## Adding or changing a skill
 
 Skill `new-skill` explains how to write the frontmatter. The
-`skill-files` and `skills` checks validate the files. When the
+`skill-files` check validates the skill files, and the `skills` check
+reports a doc that names a skill that does not exist. When the
 frontmatter changes, regenerate this table with
 `python3 -m factcheck fix-generated wiki/meta/skills-index.md`.

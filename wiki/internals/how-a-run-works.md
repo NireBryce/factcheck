@@ -38,12 +38,13 @@ chapter explains the same steps from the user's side.
 3. Loads the config with `config.load` (`factcheck/config.py`). A
    `ConfigError`, such as text that is not TOML, returns 2.
 4. Dispatches a fixer (`factcheck/fixers.py`) or a pin tool
-   (`pin-gen`, `pin-show`) if the command names one. Neither needs
-   plugins, so both run before plugins load.
-5. Loads the plugins with `plugins.load` (`factcheck/plugins.py`):
-   `[plugins] paths` go on `sys.path`, each `[plugins] load` file is
-   imported, and each `[plugins] bundled` name is validated against the
-   bundled checks.
+   (`pin-gen`, `pin-show`) if the command names one. Both are dispatched
+   before plugins load; `fix-generated`, which needs the plugins'
+   regions, loads them itself.
+5. Loads the plugins with `plugins.load` (`factcheck/plugins.py`): it
+   validates each `[plugins] bundled` name against the bundled checks,
+   puts `[plugins] paths` on `sys.path`, then imports each
+   `[plugins] load` file.
 6. Runs the checks in `_run_checks`. It validates `--skip` and
    `[checks] disabled`, refuses to run a switched-off check by name,
    skips a check whose capability is missing (`factcheck/capabilities.py`),
@@ -96,16 +97,17 @@ several definitions of a fence that disagreed.
 ## Reading the repository
 
 - `Config.scope` (`factcheck/config.py`) returns a scope's files: sorted,
-  without symlinks and without anything under `.git`. Every check reads
-  files this way, so no check can bring back the double-counting of a
-  symlinked page.
+  without symlinks and without anything under `.git`. Every check that
+  reads a scope's files does so through this method, so none of them can
+  bring back the double-counting of a symlinked page. Checks that read
+  all git-tracked files use `gitfiles` instead.
 - `factcheck/gitfiles.py` lists git-tracked files. A check that calls it
   outside a git checkout raises `NotAGitCheckout`, which the run reports
   as a check that could not run.
 - `factcheck/textfile.py` (`read_text`) reads a file as UTF-8 and raises
   `NotText`, naming the file, when it is not.
-- `factcheck/globs.py` is the one glob translation, used by scopes and
-  by rule files.
+- `factcheck/globs.py` is the one glob translation, used by scopes,
+  rule files and every check that matches a path glob.
 
 ## Generated regions, pins and blocks
 
@@ -120,8 +122,8 @@ several definitions of a fence that disagreed.
 
 ## Where the tests are
 
-Each check has a test file under `tests/`, named after the check, that
-builds a small repository in a temporary directory and breaks one thing
+Most checks have a test file `tests/test_<module>.py` (the `generated`
+check's tests are in `tests/test_genregions.py`) that builds a small repository in a temporary directory and breaks one thing
 per test. `factcheck/testing.py` holds the helpers those tests use; it
 is public API, because consumers' plugin tests import it. `scripts/check`
 runs the whole suite, one process per test file, through

@@ -132,7 +132,8 @@ _Last modified: 2026-12-08_
 
 ## Two audiences per page
 
-A page over **1,000 words** provides a condensed version for agents in
+A page of **1,000 words or more** (counted as `wc -w` counts them)
+provides a condensed version for agents in
 one of two ways: a `<page>-for-agents.md` sibling, or a `## Quick facts`
 section as its first section after Contents.
 
@@ -180,15 +181,16 @@ guards it. The check fails when:
 - **the sibling's `_Last modified:_` date is earlier than its source's**.
   This means editing a page without updating its sibling fails the run
   and names the pair, which is the main purpose of the check;
-- the two pages don't link to each other.
+- either page does not mention the other's filename (the check looks
+  for the name, not for a markdown link).
 
 It also reports a sibling that is more than half the length of its
 source, as a REVIEW finding only. Cut explanation rather than facts; if
 everything left is needed, being over the limit is acceptable.
 
 If a change to the source page needs no change to the sibling (a
-reordering, a typo fix), add a line like this to the sibling to clear
-the date finding:
+reordering, a typo fix), add a line like this to the sibling, directly
+under its `_Last modified:_` line, to clear the date finding:
 
 ```
 _Sibling reviewed: 2026-12-08 -- header reorder, no facts moved_
@@ -228,7 +230,8 @@ written by hand. It sits between two comment lines:
 ```
 
 `python3 -m factcheck fix-generated <page>` rewrites everything between
-the markers from the source named in the first marker, and the
+the markers, the start marker's note included, from the generator
+registered under the region's name, and the
 `generated` check fails while a region is out of date. To change a
 generated fact, change its source and regenerate; an edit made inside
 the region is overwritten the next time it is regenerated. Regenerating
