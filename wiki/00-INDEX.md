@@ -66,7 +66,8 @@ point to.
   it.
 - `wiki/meta/scripts/` holds the wiki's scripts. `recent_pages.py`
   computes the recent-pages tables, and `concepts.py` parses, rotates
-  and briefs the concept pages for the `concepts` check; `history_candidates.py` and `wiki_churn.py` only print
+  and briefs the concept pages for the `concepts` check;
+  `history_candidates.py` and `wiki_churn.py` only print
   reports.
 
 The lessons index that `AGENTS.md` refers to with "§N" is in the wiki

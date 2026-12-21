@@ -74,8 +74,8 @@ source, or when the two usually change together.
 
 The `siblings` check fails on: a sibling with no source page; a long
 page with neither form; **a sibling whose `_Last modified:_` is older
-than its source's**; and either page not naming the other's filename. A sibling over
-50% of its source's length is a REVIEW finding only.
+than its source's**; and either page not naming the other's filename.
+A sibling over 50% of its source's length is a REVIEW finding only.
 
 If a source edit needs no change to the sibling, add
 `_Sibling reviewed: YYYY-MM-DD -- <reason>_` to the sibling, directly

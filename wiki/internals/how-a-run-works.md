@@ -123,8 +123,8 @@ several definitions of a fence that disagreed.
 ## Where the tests are
 
 Most checks have a test file `tests/test_<module>.py` (the `generated`
-check's tests are in `tests/test_genregions.py`) that builds a small repository in a temporary directory and breaks one thing
-per test. `factcheck/testing.py` holds the helpers those tests use; it
+check's tests are in `tests/test_genregions.py`) that builds a small
+repository in a temporary directory and breaks one thing per test. `factcheck/testing.py` holds the helpers those tests use; it
 is public API, because consumers' plugin tests import it. `scripts/check`
 runs the whole suite, one process per test file, through
 `tests/run_parallel.py`.

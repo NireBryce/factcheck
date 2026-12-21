@@ -95,8 +95,9 @@ disabled` with a comment that says why:
 
 ```toml
 [checks]
-# Our docs show merge-conflict markers as examples.
-disabled = ["conflicts"]
+# Our docs are published by a renderer whose heading anchors
+# differ from GitHub's.
+disabled = ["anchors"]
 ```
 
 The comment is the record of the decision. A name in `disabled` that
