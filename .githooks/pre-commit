@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 # A commit that adds, edits, moves or deletes a wiki page can make the
-# recently-changed and recently-created tables stale
-# (wiki/meta/scripts/recent_pages.py), so regenerate those two and stage
-# them with it. They are generated pages: any unstaged edit in them is
-# staged too. A generator error (a shallow clone) doesn't block the
+# recent-pages tables stale (wiki/meta/scripts/recent_pages.py), so
+# regenerate the page that holds them and stage it with the commit. It is
+# a generated page: any unstaged edit in it is staged too. A generator error (a shallow clone) doesn't block the
 # commit; scripts/check and CI still report it.
 #
 # Adapted from the wiki half of nixos-configs' .githooks/pre-commit.
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-pages=(wiki/meta/recently-changed.md wiki/meta/recently-created.md)
+pages=(wiki/meta/recent-pages.md)
 
 staged_wiki="$(git -C "${repo_root}" diff --cached --name-only -- 'wiki/*.md')"
 if [[ -n "${staged_wiki}" ]]; then

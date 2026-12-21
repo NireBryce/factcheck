@@ -97,8 +97,8 @@ _Last modified: 2026-12-08_
   Whoever changes a page's content updates it to today's date in the
   same change. A mechanical change (a regenerated table, a rewritten
   Contents block, a typo fix) does not update it. The date determines
-  the order of [recently-changed.md](recently-changed.md), and it is
-  what the `siblings` check compares. The `dates` check fails a page
+  the order of the Changed table on [recent-pages.md](recent-pages.md),
+  and it is what the `siblings` check compares. The `dates` check fails a page
   that lacks the line, or whose date is malformed or in the future. It
   cannot tell whether the date is still accurate; that is the editor's
   responsibility.

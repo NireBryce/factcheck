@@ -57,7 +57,7 @@ need them.
    without a definition, add an entry to `wiki/concepts/recent.md`
    (skill `wiki-concepts`).
 6. **Regenerate the recent-pages tables**:
-   `python3 -m factcheck fix-generated wiki/meta/recently-changed.md wiki/meta/recently-created.md`.
+   `python3 -m factcheck fix-generated wiki/meta/recent-pages.md`.
    If the git hooks are enabled, `.githooks/pre-commit` does this when
    you commit; running it now keeps `scripts/check` passing in the
    meantime. The tables are rendered from git history, so if the hooks

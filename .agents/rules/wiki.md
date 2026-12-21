@@ -44,6 +44,6 @@ the sibling.
 A table between `<!-- generated:<name> ... -->` and `<!-- /generated -->`
 is rewritten from its source by `python3 -m factcheck fix-generated
 <page>`. Change the source named in the marker, never the table itself.
-Updating a page's date or adding a page makes
-`wiki/meta/recently-changed.md` and `recently-created.md` out of date;
-`.githooks/pre-commit` regenerates them when a wiki page is staged.
+Updating a page's date or adding a page makes the tables on
+`wiki/meta/recent-pages.md` out of date; `.githooks/pre-commit`
+regenerates them when a wiki page is staged.
