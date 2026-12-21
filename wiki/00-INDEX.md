@@ -38,7 +38,7 @@ point to.
 | Add or edit a wiki page | [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md), then skill `new-wiki-page` or `wiki-sync` |
 | Find the skill for a task | [meta/skills-index.md](meta/skills-index.md) |
 | Look up an unfamiliar term | [concepts/recent.md](concepts/recent.md), then [concepts/glossary.md](concepts/glossary.md) |
-| See what changed in the wiki lately | [meta/recently-changed.md](meta/recently-changed.md), [meta/recently-created.md](meta/recently-created.md) |
+| See what changed in the wiki lately | [meta/recent-pages.md](meta/recent-pages.md) |
 | Move finished narrative off a page | skill `wiki-history-sweep` |
 | Find a page that keeps needing hand edits | `wiki/meta/scripts/wiki_churn.py` |
 
@@ -58,9 +58,8 @@ point to.
 - [meta/skills-index.md](meta/skills-index.md) lists every skill with
   what it does and when to use it. It is generated from the skills'
   frontmatter.
-- [meta/recently-changed.md](meta/recently-changed.md) and
-    [meta/recently-created.md](meta/recently-created.md) are generated
-  tables of the most recently changed and created pages.
+- [meta/recent-pages.md](meta/recent-pages.md) holds generated tables
+  of the most recently created and changed pages.
 - [concepts/recent.md](concepts/recent.md) and
     [concepts/glossary.md](concepts/glossary.md) define the repository's
   terms, conventions and mechanisms, each with the files that contain

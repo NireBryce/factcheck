@@ -81,8 +81,7 @@ class Changed(Repo):
     def test_siblings_own_pages_and_undated_pages_are_left_out(self):
         self.write('wiki/x.md', page('X', '2026-11-01'))
         self.write('wiki/x-for-agents.md', page('X agents', '2026-11-02'))
-        self.write(recent_pages.CHANGED_PAGE, page('Changed', '2026-11-03'))
-        self.write(recent_pages.CREATED_PAGE, page('Created', '2026-11-03'))
+        self.write(recent_pages.PAGE, page('Recent pages', '2026-11-03'))
         self.write('wiki/undated.md', '# U\n')
         self.assertEqual(self.changed(), [('`wiki/x.md`', '2026-11-01')])
 

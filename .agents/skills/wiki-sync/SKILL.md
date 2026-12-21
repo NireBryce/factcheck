@@ -48,7 +48,7 @@ date for it.
 deleting a page, makes the recent-pages tables out of date.**
 `.githooks/pre-commit` regenerates them when a commit includes a wiki
 page. If the hooks are not enabled, run
-`python3 -m factcheck fix-generated wiki/meta/recently-changed.md wiki/meta/recently-created.md`
+`python3 -m factcheck fix-generated wiki/meta/recent-pages.md`
 before committing; `scripts/check` fails until you do.
 
 ## Procedure
@@ -103,8 +103,7 @@ before committing; `scripts/check` fails until you do.
   `python3 -m factcheck fix-generated <page>`. Don't edit the table by
   hand.
 - The recent-pages tables are stale after a date change or a page move:
-  run `python3 -m factcheck fix-generated wiki/meta/recently-changed.md
-  wiki/meta/recently-created.md`.
+  run `python3 -m factcheck fix-generated wiki/meta/recent-pages.md`.
 - Nothing in `wiki/` mentions what changed: say so and stop (step 6).
 
 ## See also

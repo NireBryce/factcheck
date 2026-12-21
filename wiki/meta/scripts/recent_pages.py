@@ -1,17 +1,19 @@
 """Rows for the wiki's two recent-pages tables, shared by the writer and the lint.
 
-- `wiki/meta/recently-changed.md` lists the CHANGED_LIMIT pages with the
+Both tables are on `wiki/meta/recent-pages.md`.
+
+- The "changed" table lists the CHANGED_LIMIT pages with the
   newest `_Last modified:` lines. That line is what a content edit bumps
   (styleguide.md, "Content shape"), so a mechanical touch, such as a
   generated region being rewritten, doesn't move a page up the list.
-- `wiki/meta/recently-created.md` lists the CREATED_LIMIT pages most
+- The "created" table lists the CREATED_LIMIT pages most
   recently added under wiki/, from git history with renames followed. A
   moved page keeps the date it was first added. A page git doesn't know yet
   (new and not yet committed) counts as created today, so the table goes
   stale in the same change that adds the page.
 
 Both leave out `-for-agents` siblings, whose human half is listed and
-links to them, and the two pages themselves.
+links to them, and the page that holds the tables.
 
 plugins/wiki_recent_regions.py registers both as generated regions, so
 factcheck's `generated` check lints them and `python3 -m factcheck
@@ -29,8 +31,7 @@ import os
 import re
 import subprocess
 
-CHANGED_PAGE = 'wiki/meta/recently-changed.md'
-CREATED_PAGE = 'wiki/meta/recently-created.md'
+PAGE = 'wiki/meta/recent-pages.md'
 CHANGED_LIMIT = 15
 CREATED_LIMIT = 5
 CHANGED_SOURCE = ("the `_Last modified:` line of each wiki page, newest "
@@ -61,10 +62,9 @@ def today():
 
 def listed_pages(root):
     """(repo-relative path, Path) for each page the tables may list."""
-    skip = {CHANGED_PAGE, CREATED_PAGE}
     for page in wiki_md(root):
         rel = page.relative_to(root).as_posix()
-        if rel in skip or rel.endswith('-for-agents.md'):
+        if rel == PAGE or rel.endswith('-for-agents.md'):
             continue
         yield rel, page
 

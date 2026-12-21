@@ -7,7 +7,7 @@ sys.path, so a same-named plugin would shadow the module it imports.
 
 Bumping a wiki page's `_Last modified:` line, or adding a page under
 wiki/, makes a table stale; the `generated` check then fails until
-`python3 -m factcheck fix-generated wiki/meta/recently-*.md` runs.
+`python3 -m factcheck fix-generated wiki/meta/recent-pages.md` runs.
 .githooks/pre-commit runs that when a commit stages a wiki page, so with
 the hooks wired the tables move in the same commit.
 
@@ -38,11 +38,11 @@ def _rows(rows_fn):
 
 def register():
     genregions.register(Region(
-        'recently-changed', recent_pages.CHANGED_PAGE,
+        'recently-changed', recent_pages.PAGE,
         recent_pages.CHANGED_SOURCE, recent_pages.CHANGED_HEADERS, 'Path', [],
         _rows(recent_pages.changed_rows), tool_name='`factcheck fix-generated`'))
     genregions.register(Region(
-        'recently-created', recent_pages.CREATED_PAGE,
+        'recently-created', recent_pages.PAGE,
         recent_pages.CREATED_SOURCE, recent_pages.CREATED_HEADERS, 'Path', [],
         _rows(recent_pages.created_rows), tool_name='`factcheck fix-generated`'))
 

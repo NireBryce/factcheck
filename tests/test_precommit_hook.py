@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ['wiki/meta/recently-changed.md', 'wiki/meta/recently-created.md']
+PAGES = ['wiki/meta/recent-pages.md']
 STUB = """#!/bin/sh
 # Writes each page argument, as fix-generated would rewrite it.
 for arg in "$@"; do
