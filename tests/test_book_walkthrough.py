@@ -122,6 +122,25 @@ def run_chapter(text, workdir):
     return mismatches
 
 
+def unrun_console_blocks(text):
+    """Line numbers of `console` blocks with no `walkthrough: run` comment
+    directly above them (blank lines allowed between). Every `console`
+    block in the book shows commands with their output, so one that the
+    test does not run, such as one under a misspelled comment, could
+    show output the current factcheck no longer prints."""
+    lines = text.splitlines()
+    unrun = []
+    for index, line in enumerate(lines):
+        if not line.startswith('```console'):
+            continue
+        above = index - 1
+        while above >= 0 and not lines[above].strip():
+            above -= 1
+        if above < 0 or lines[above].strip() != '<!-- walkthrough: run -->':
+            unrun.append(index + 1)
+    return unrun
+
+
 class Walkthrough(unittest.TestCase):
     def run_text(self, text):
         with tempfile.TemporaryDirectory() as workdir:
@@ -140,8 +159,16 @@ class Walkthrough(unittest.TestCase):
     def test_walkthrough_chapters_are_found(self):
         names = [chapter.name for chapter in self.executable_chapters()]
         self.assertIn('walkthrough.md', names)
-        self.assertIn('keeping-copies-in-step.md', names)
-        self.assertIn('generating-a-table.md', names)
+
+    def test_every_console_block_in_the_book_is_run(self):
+        for chapter in sorted(CHAPTERS.glob('*.md')):
+            with self.subTest(chapter=chapter.name):
+                self.assertEqual(unrun_console_blocks(chapter.read_text()), [])
+
+    def test_console_block_under_a_misspelled_comment_is_reported(self):
+        text = ('<!-- walkthough: run -->\n```console\n$ true\n```\n\n'
+                '<!-- walkthrough: run -->\n\n```console\n$ true\n```\n')
+        self.assertEqual(unrun_console_blocks(text), [2])
 
     def test_wrong_output_is_reported(self):
         text = ('<!-- walkthrough: file a.md -->\n```md\n# A\n\n[b](b.md)\n```\n\n'

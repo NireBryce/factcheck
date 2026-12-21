@@ -68,17 +68,13 @@ Use only the standard library and Python 3.11 syntax.
 
 ## Write the fixture test in the same commit
 
-Add `tests/test_<name>.py`, built on `factcheck.testing.Tree`. It must
-contain at least:
-
-- a test that gives the check the case it was written for and asserts
-  the finding's tag;
-- a test that gives it correct input and asserts no finding;
-- a test for each opt-out marker and each config key.
-
-Copy the inputs from real consumer docs where you can. Then break the
-check on purpose and confirm the first test fails. `AGENTS.md`, "Before
-calling it done", gives the reasons for each of these.
+Add `tests/test_<name>.py`, built on `factcheck.testing.Tree`. Write
+the two tests the plugin guide's
+[Test it against the case it exists to catch](../guides/writing-a-plugin.md#test-it-against-the-case-it-exists-to-catch)
+describes, a case the check must report and one it must pass, then
+break the check on purpose as it says. A check in factcheck also needs
+a test for each opt-out marker and each config key. `AGENTS.md`,
+"Before calling it done", gives the reasons for each of these.
 
 ## Add the README row
 
