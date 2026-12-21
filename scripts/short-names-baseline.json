@@ -22,7 +22,7 @@
   "factcheck/checks/pins.py": 5,
   "factcheck/checks/recipes.py": 11,
   "factcheck/checks/restatement.py": 59,
-  "factcheck/checks/skillfiles.py": 24,
+  "factcheck/checks/skillfiles.py": 23,
   "factcheck/checks/skills.py": 5,
   "factcheck/checks/summaries.py": 9,
   "factcheck/cli.py": 49,

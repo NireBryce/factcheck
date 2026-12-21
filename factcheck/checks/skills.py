@@ -28,6 +28,14 @@ def skill_dirs(root, cfg):
     return real, dirs
 
 
+def unknown_skill_where(name, dirs):
+    """Where an unknown skill's directory was looked for, for the
+    finding's text; shared with `skill-files`."""
+    if len(dirs) == 1:
+        return f"has no {dirs[0].rstrip('/')}/{name}/ directory"
+    return f"names no directory under {', '.join(dirs)}"
+
+
 @check('skills', order=40)
 def check_skills(root, cfg):
     real, dirs = skill_dirs(root, cfg)
@@ -37,11 +45,7 @@ def check_skills(root, cfg):
         for m in SKILL_MENTION.finditer(read_text(path)):
             name = m.group(1) or m.group(2)
             if name not in real:
-                if len(dirs) == 1:
-                    where = f"has no {dirs[0].rstrip('/')}/{name}/ directory"
-                else:
-                    where = f"names no directory under {', '.join(dirs)}"
                 findings.append(Finding(
-                    'UNKNOWN SKILL', str(path), f"'{name}' {where}",
-                    see=SEE))
+                    'UNKNOWN SKILL', str(path),
+                    f"'{name}' {unknown_skill_where(name, dirs)}", see=SEE))
     return findings

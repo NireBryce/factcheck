@@ -19,7 +19,7 @@ from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
 from .recipes import find_justfile, justfile_recipes, mention_recipe
-from .skills import SKILL_MENTION
+from .skills import SKILL_MENTION, skill_dirs, unknown_skill_where
 from ..textfile import read_text
 
 FRONTMATTER_NAME = re.compile(r'^name: (.+)$', re.M)
@@ -443,9 +443,11 @@ def check_skill_files(root, cfg):
         r'`((?:' + '|'.join(re.escape(p) for p in st['rooted-prefixes'])
         + r')/[\w./-]+)`')
 
-    skills_dirs = cfg.section('skills').get('dirs', ['.agents/skills'])
-    skills_dir = root / skills_dirs[0]
-    if not skills_dir.exists():
+    # Every configured skills dir, as `skills` reads them: a skill in the
+    # second dir is a real skill, and its files are checked too.
+    real, skills_dirs = skill_dirs(root, cfg)
+    existing = [root / name for name in skills_dirs if (root / name).is_dir()]
+    if not existing:
         return []
     # The justfile `recipes` reads: the configured one, else the one just
     # finds by default. With none there, the repo does not use just, and
@@ -455,10 +457,11 @@ def check_skill_files(root, cfg):
     jf = root / configured if configured else find_justfile(root)
     recipes = (justfile_recipes(jf) if jf is not None and jf.exists()
                else None)
-    real = {p.name for p in skills_dir.iterdir() if p.is_dir()}
+    skill_md_files = sorted({path for skills_dir in existing
+                             for path in skills_dir.rglob('*.md')})
 
     findings = []
-    for path in sorted(skills_dir.rglob('*.md')):
+    for path in skill_md_files:
         rel = path.relative_to(root)
         text = read_text(path)
 
@@ -502,7 +505,7 @@ def check_skill_files(root, cfg):
             if name not in real:
                 findings.append(Finding(
                     'UNKNOWN SKILL', str(rel),
-                    f"'{name}' has no {skills_dirs[0]}/{name}/ directory"))
+                    f"'{name}' {unknown_skill_where(name, skills_dirs)}"))
 
         if path.name != 'SKILL.md':
             continue

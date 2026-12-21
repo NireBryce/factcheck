@@ -157,6 +157,30 @@ class SkillFiles(Tree):
         self.assertEqual(len(f), 1)
         self.assertTrue(f[0].review)
 
+    def test_every_configured_skills_dir_is_read(self):
+        dirs = {'skills': {'dirs': ['.agents/skills', 'extra/skills']}}
+        self.write('extra/skills/t/SKILL.md',
+                   FM.replace('name: s', 'name: t')
+                   + '# T\n\nSee skill `s` and [nope](nope.md).\n')
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\nThen skill `t`.\n')
+        found = self.findings(dirs)
+        # `t` is a real skill, from the second dir, and the second dir's
+        # file is checked: its broken link is reported.
+        self.assertEqual([(finding.tag, finding.path) for finding in found],
+                         [('MISSING LINK', 'extra/skills/t/SKILL.md')])
+
+    def test_unknown_skill_with_two_dirs_names_both(self):
+        dirs = {'skills': {'dirs': ['.agents/skills', 'extra/skills']}}
+        self.write('extra/skills/t/SKILL.md',
+                   FM.replace('name: s', 'name: t') + '# T\n')
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\nThen skill `nope`.\n')
+        found = self.findings(dirs)
+        self.assertEqual([finding.tag for finding in found],
+                         ['UNKNOWN SKILL'])
+        self.assertIn('.agents/skills, extra/skills', found[0].message)
+
     def test_no_skills_dir_is_vacuous(self):
         import shutil
         shutil.rmtree(self.root / '.agents' / 'skills')
