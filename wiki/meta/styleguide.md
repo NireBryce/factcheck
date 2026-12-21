@@ -1,6 +1,17 @@
 # Wiki style guide
 
-_Last modified: 2026-12-08_
+_Last modified: 2026-12-21_
+
+<!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
+
+**An LLM wrote this page.** Claude wrote it, through the maintainer's
+use of Claude Code, as it wrote the rest of the text in this
+repository: the README, `AGENTS.md`, the skills, the wiki and the book.
+The maintainer checks that it is factually correct and works to make it
+more readable than most LLM-written text, but mistakes still slip
+through, especially when the underlying model changes.
+
+<!-- /block:llm-notice -->
 
 This page explains how pages in `wiki/` are laid out, named, linked and
 kept up to date. Read it before adding a page, splitting one, or
@@ -78,6 +89,8 @@ Every page starts like this:
 
 _Last modified: 2026-12-08_
 
+<the LLM notice: the block from .agents/blocks/llm-notice.md>
+
 <introduction: what this page is>
 
 > **Condensed version:** ...   (only on a page with a sibling)
@@ -94,6 +107,13 @@ _Last modified: 2026-12-08_
   that lacks the line, or whose date is malformed or in the future. It
   cannot tell whether the date is still accurate; that is the editor's
   responsibility.
+- **The LLM notice** comes next: the `llm-notice` block, markers and
+  text copied from `.agents/blocks/llm-notice.md`. It tells a reader
+  that an LLM wrote the page before they rely on it. The
+  `required-blocks` check fails a page without it or with text above
+  it, and the `blocks` check fails a copy that differs from the library
+  file. Change the wording only in the library file, then run
+  `python3 -m factcheck fix-blocks` on the pages that carry it.
 - **`## Contents`** contains one link per `##` heading, placed after
   the introduction and the condensed-version pointer. Generate it with
   `python3 -m factcheck fix-contents <page>` rather than by hand:

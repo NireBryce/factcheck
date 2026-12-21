@@ -34,7 +34,10 @@ need them.
    `wiki/00-INDEX.md`.
 2. **Write the skeleton.** Start with `# Title`, then
    `_Last modified: YYYY-MM-DD_` with today's date written out in full,
-   then a short introduction, then `## Contents`. Generate the Contents block with
+   then the LLM notice (copy the `llm-notice` block, markers included,
+   from any existing page; its source is
+   `.agents/blocks/llm-notice.md`), then a short introduction, then
+   `## Contents`. Generate the Contents block with
    `python3 -m factcheck fix-contents <page>` rather than writing it by
    hand, and pass only the page you created.
 3. **Decide whether the page needs a condensed version.** A page under

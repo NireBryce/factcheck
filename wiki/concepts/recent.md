@@ -2,6 +2,17 @@
 
 _Last modified: 2026-12-21_
 
+<!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
+
+**An LLM wrote this page.** Claude wrote it, through the maintainer's
+use of Claude Code, as it wrote the rest of the text in this
+repository: the README, `AGENTS.md`, the skills, the wiki and the book.
+The maintainer checks that it is factually correct and works to make it
+more readable than most LLM-written text, but mistakes still slip
+through, especially when the underlying model changes.
+
+<!-- /block:llm-notice -->
+
 This page lists the terms, conventions and mechanisms this repository
 introduced, newest first, so a reader who meets one without a definition can look it up.
 The page stays under the wiki's 1,000-word threshold for long pages;
@@ -12,6 +23,40 @@ describes the entry format, the checks, and the Haiku relevance pass.
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Required block
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+A required block is a library block that every file of a scope must
+carry near its top, under its title and date line. This repository uses
+one for the notice that an LLM wrote the page. The `required-blocks`
+check reports a page without the block or with text above it; the
+`blocks` check keeps each copy identical to the library file.
+
+Where: `plugins/required_blocks.py`, `.agents/factcheck`
+Anchor: `BLOCK POSITION`
+
+### Executable walk-through
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+The book's walk-through chapter is run by the test suite. An HTML
+comment before a fenced block marks it as commands to run, with their
+expected output, or as the content of a file to write. The test fails
+when a command prints something other than what the chapter shows.
+
+Where: `tests/test_book_walkthrough.py`, `book/src/walkthrough.md`
+Anchor: `walkthrough: run`
+
+### Unlisted chapter
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+An unlisted chapter is a file in the book's source directory that
+`SUMMARY.md` does not link. mdBook builds only the chapters
+`SUMMARY.md` links, so an unlisted chapter is left out of the published
+book with no warning. The `book-summary` check reports one.
+
+Where: `plugins/book_summary.py`
+Anchor: `BOOK UNLISTED`
 
 ### Block library
 _Introduced: 2026-12-20 · Checked: 2026-12-20_
@@ -109,66 +154,3 @@ problems the ones below it cannot.
 
 Where: `AGENTS.md`
 Anchor: `Say which rung you reached`
-
-### REVIEW finding
-_Introduced: 2026-10-30 · Checked: 2026-12-08_
-
-A REVIEW finding comes from a heuristic that can't be sure it is right. It prints
-with the `REVIEW` prefix and never fails a run. A hard finding, by
-contrast, claims to be correct and fails the run.
-
-Where: `factcheck/findings.py`
-Anchor: `review: bool`
-
-### Generated region
-_Introduced: 2026-10-30 · Checked: 2026-12-08_
-
-A generated region is a table between two marker comments whose rows are rendered from a
-source in the repo. `fix-generated` rewrites it, and the `generated`
-check fails while it is out of date. A plugin registers a region to add
-one.
-
-Where: `factcheck/genregions.py`
-Anchor: `class Region`
-
-### Hand cell
-_Introduced: 2026-10-30 · Checked: 2026-12-08_
-
-A hand cell is a column in a generated region that no source can derive, written by a
-person and carried over per row when the region is regenerated. A new
-row starts with it empty, and the `generated` check reports the empty
-cell until it is written.
-
-Where: `factcheck/genregions.py`
-Anchor: `hand-written`
-
-### Sibling reviewed line
-_Introduced: 2026-10-30 · Checked: 2026-12-08_
-
-A sibling reviewed line is a dated line with a reason, placed on a `-for-agents` sibling, saying
-that its source page changed but the sibling needed no edit. It clears the staleness
-finding that a newer source date would otherwise raise, without bumping
-the sibling's own date.
-
-Where: `factcheck/bundled/siblings.py`
-Anchor: `Sibling reviewed`
-
-### Scope
-_Introduced: 2026-10-30 · Checked: 2026-12-08_
-
-A scope is a named set of files that a check reads, set in `[scopes]`: `docs` for the
-claim checks and `pages` for the page-shape checks. With no config both
-are every non-symlink markdown file.
-
-Where: `factcheck/config.py`
-Anchor: `def scope`
-
-### Plugin
-_Introduced: 2026-10-30 · Checked: 2026-12-08_
-
-A plugin is a Python file in the consuming repository, named in `[plugins] load`, that
-registers its own checks or generated regions through factcheck's public
-modules. Repo-specific checks live there, not in factcheck.
-
-Where: `factcheck/plugins.py`
-Anchor: `def load`

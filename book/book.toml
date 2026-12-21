@@ -1,0 +1,14 @@
+[book]
+title = "factcheck: a short guide"
+description = "What factcheck checks, a walk-through on a small repository, and where to read next."
+language = "en"
+src = "src"
+
+# mdBook creates an empty chapter for a SUMMARY.md entry whose file is
+# missing. Off, a missing chapter fails the build instead; the
+# book-summary check (plugins/book_summary.py) reports it without mdBook.
+[build]
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/NireBryce/factcheck"

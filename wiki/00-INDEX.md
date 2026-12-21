@@ -1,13 +1,26 @@
 # factcheck wiki
 
-_Last modified: 2026-12-08_
+_Last modified: 2026-12-21_
 
-This wiki holds notes about the repository that are too long for
-`AGENTS.md` and don't belong in a skill: the wiki's own rules, its
-generated indexes, and definitions of terms used across the repository.
-`README.md` at the repository root is the user manual, and `AGENTS.md`
-is the contributor guide that agents load automatically. This wiki holds
-the detail both of them point to.
+<!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
+
+**An LLM wrote this page.** Claude wrote it, through the maintainer's
+use of Claude Code, as it wrote the rest of the text in this
+repository: the README, `AGENTS.md`, the skills, the wiki and the book.
+The maintainer checks that it is factually correct and works to make it
+more readable than most LLM-written text, but mistakes still slip
+through, especially when the underlying model changes.
+
+<!-- /block:llm-notice -->
+
+This wiki holds the guides and notes that are too long for the README
+or `AGENTS.md`: how to roll factcheck out and write plugins for it, how
+its code is laid out, the wiki's own rules, its generated indexes, and
+definitions of terms used across the repository. `README.md` at the
+repository root is the user manual, `AGENTS.md` is the contributor guide
+that agents load automatically, and the book under `book/` is a short
+introduction with a walk-through. This wiki holds the detail all of them
+point to.
 
 ## Contents
 
@@ -19,6 +32,12 @@ the detail both of them point to.
 
 | Task | Read |
 |---|---|
+| Learn factcheck on a small example | the book's [walk-through](../book/src/walkthrough.md) |
+| Turn factcheck on in an existing repository | [guides/rolling-out-factcheck.md](guides/rolling-out-factcheck.md) |
+| Write a check for your own repository | [guides/writing-a-plugin.md](guides/writing-a-plugin.md) |
+| Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
+| Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
+| Change or build the book | [internals/maintaining-the-book.md](internals/maintaining-the-book.md) |
 | Add or edit a wiki page | [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md), then skill `new-wiki-page` or `wiki-sync` |
 | Find the skill for a task | [meta/skills-index.md](meta/skills-index.md) |
 | Look up an unfamiliar term | [concepts/recent.md](concepts/recent.md), then [concepts/glossary.md](concepts/glossary.md) |
@@ -28,6 +47,12 @@ the detail both of them point to.
 
 ## Pages
 
+- [guides/](guides/00-INDEX.md) holds the guides for a maintainer who
+  runs factcheck on their own repository: rolling it out, and writing a
+  plugin.
+- [internals/](internals/00-INDEX.md) holds the pages for a contributor
+  changing factcheck: how a run moves through the code, adding a check,
+  and maintaining the book.
 - [meta/styleguide.md](meta/styleguide.md) and its condensed sibling
   [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md) explain
   where a page goes, what every page must contain, the two-audiences
