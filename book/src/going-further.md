@@ -40,6 +40,8 @@ This chapter lists where each topic the book touched is covered in full.
 - The wiki's [plugin guide](../../wiki/guides/writing-a-plugin.md) takes
   a plugin from its first line to a fixture test.
 - [Plugins](../../README.md#plugins) in the README is the API reference.
+- [Moving a plugin into factcheck](../../wiki/guides/moving-a-plugin-into-factcheck.md)
+  says when a plugin of yours belongs in factcheck and how to move it.
 - `plugins/example/pending-decisions.py` is the smallest real plugin, and
   `examples/nixos-plugins/` holds larger ones written for the repository
   factcheck was extracted from.
@@ -50,6 +52,4 @@ This chapter lists where each topic the book touched is covered in full.
   load it automatically, and its rules apply to human contributors too.
 - The wiki's [internals](../../wiki/internals/00-INDEX.md) pages follow a
   run through the code and give the steps for adding a check.
-- [Extraction](../../wiki/internals/extraction.md) in the wiki says how
-  a check moves between factcheck and a repository that uses it.
 - The wiki's [index](../../wiki/00-INDEX.md) lists every page by task.

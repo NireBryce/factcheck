@@ -27,6 +27,9 @@ introduction.
 - [writing-a-plugin.md](writing-a-plugin.md) takes a
   repository-specific check from its first line to a fixture test and a
   run on the real docs.
+- [moving-a-plugin-into-factcheck.md](moving-a-plugin-into-factcheck.md)
+  says when a plugin belongs in factcheck, as a core check or a bundled
+  plugin, and how to move it with a parity run.
 - [keeping-copies-in-step.md](keeping-copies-in-step.md) chooses
   between a generated region, a marked block, a mirror and a pin for
   text that appears in more than one place, and lists the mistakes the

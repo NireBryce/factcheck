@@ -19,18 +19,6 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
-### Extraction candidate
-_Introduced: 2026-12-21 · Checked: 2026-12-21_
-
-An extraction candidate is a note, kept in nixos-configs under
-`_loose-ends/extraction-candidates/`, that names a check, skill or
-convention written there which could work in any repository, and what
-moving it would drop. nixos-configs' `extract-agent-tooling` skills
-write them; nothing moves into factcheck until someone asks for it.
-
-Where: `wiki/internals/extraction.md`
-Anchor: `extraction-candidates`
-
 ### Mirror
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 

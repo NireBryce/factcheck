@@ -174,9 +174,9 @@ line like it.
 A check that tests a fact every repository shares, such as a kind of
 link or a kind of reference, may belong in factcheck itself. A check
 that enforces one way of keeping docs belongs there as a bundled plugin,
-off until a config turns it on. Propose either as an issue in
-factcheck's repository, with the plugin and its tests attached. The
-steps for adding one are in [adding a check](../internals/adding-a-check.md).
+off until a config turns it on.
+[Moving a plugin into factcheck](moving-a-plugin-into-factcheck.md)
+says how to tell, and how to move it without losing a finding.
 
 See also: [rolling out factcheck](rolling-out-factcheck.md) ·
 [guides index](00-INDEX.md)
