@@ -220,7 +220,7 @@ a config turns them on, have their own table under
 | `conflicts` | a merge left its conflict markers in a doc: a `<<<<<<<` or `>>>>>>>` line, and a bare `=======` or diff3 base marker between them (alone `=======` is a heading underline). Hard in prose, REVIEW inside fenced code; a fence that shows a conflict on purpose takes `<!-- conflict-ok: reason -->` on the line before it | scope `docs` |
 | `recipes` | every backtick `` `just <recipe>` `` mention names a real recipe (handles `just key=value <recipe>` overrides, `mod` module names, `alias` names, `@` and variadic or exported-parameter recipe headers, and just's flags and their values) | scope `docs`, `[recipes] justfile` |
 | `commands` | a program's own subcommand mentions name a real path in its command tree: each backtick span starting with the configured program name, and the first backticked cell of each table row under a configured heading, walked down a tree read from a static source (never by running the program). A word that is no subcommand where it stands is a hard finding; one that exists under another parent is a REVIEW naming where. A tree source that yields nothing is itself a finding. Opt-in; a line with `<!-- command-ok: reason -->` is skipped | `[commands] prog` (required), `tree` (`{ file, pattern }` or `{ plugin }` registered with `register_tree`), `table-headings` |
-| `skills` | every "skill X" / "X skill" mention names a real skill directory | scope `docs`, `[skills] dirs` |
+| `skills` | every "skill X" / "X skill" mention names a real skill directory, under any `[skills] dirs` entry | scope `docs`, `[skills] dirs` |
 | `skill-files` | the skill files themselves, under every `[skills] dirs` entry: the four lookups re-applied to skill prose (backticked-anywhere, bare-in-fences `just` mentions; skill mentions; relative links; repo-rooted backtick paths), plus SKILL.md-only rules — frontmatter `name` matching its directory, a one-sentence description with no repo paths, `when_to_use` under the harness listing cap, plain-YAML-safe values, frontmatter that parses as YAML (YAML PARSE: the parse errors the npm `yaml` and `js-yaml` parsers agree on), frontmatter keys outside `allowed-keys` (default: the keys Claude Code documents) or inside `banned-keys`, the `**Needs:**` tag vocabulary, and a ban on ` ```! ` / `!`backtick`` ` injection syntax. Optional: `last-modified = true` requires the `[dates] line` as the last non-blank line, with a REVIEW when the date is older than the file's last commit. REVIEW only: a SKILL.md over `max-lines` (500) or about `max-tokens` (5000, estimated as characters / 4) | `[skills] dirs`, `[recipes] justfile`, `[dates] line`, `[skill-files]` allowed-keys/banned-keys/caps/prefixes/needs/last-modified/max-lines/max-tokens |
 | `links` | every relative markdown link resolves to a real file (percent-decoded first; a link title is not part of the path) | scope `docs` |
 | `anchors` | every `#fragment` on a link to a markdown page resolves to a real heading, slugged the way GitHub renders it, including `-1` dedup counters | scope `docs` |
@@ -236,7 +236,7 @@ a config turns them on, have their own table under
 | `drift` | where an accuracy pass should start: each doc's commits since its date (the `dates` line, else its last commit) under the files and directories it cites in backticks or links, markdown changes not counted. REVIEW only, top docs first; a commit under a cited path is a lead, not a claim the doc is wrong. Opt-in | scope `docs`, `[dates] line`, `[drift] enable, top, min-commits, min-dir-depth` |
 | `rules` | path-scoped rule files: frontmatter is exactly a non-empty `paths:` list of quoted globs, every glob matches a git-tracked file, and the pointer doc names each rule (a missing pointer doc is one MISSING POINTER finding) | `[rules] dir, pointer` |
 | `summaries` | every tracked file under a directory carries a marker line (default: `# package summary:` on package modules) | `[summaries] dir, suffix, marker, tag, exclude-*` |
-| `docrefs` | cross-references the narrower checks miss: `just <module> <helper>` naming no recipe in that just module; a `<skills-dir>/<name>` path or an unquoted hyphenated skill mention naming no skill directory; backticked paths under directories that moved (a config data table); a sentence naming one markdown page plus a quoted "…section" the page doesn't have; and BARE COUNT — a number from three up directly before a countable noun, unless the sentence names that many items, ends in a colon, carries a date or "as of", or opts out with `<!-- count-ok: reason -->` | scope `docs` + skills, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
+| `docrefs` | cross-references the narrower checks miss: `just <module> <helper>` naming no recipe in that just module; a `<skills-dir>/<name>` path or an unquoted hyphenated skill mention naming no skill directory under any `[skills] dirs` entry (none are checked with `dirs = []`); backticked paths under directories that moved (a config data table); a sentence naming one markdown page plus a quoted "…section" the page doesn't have; and BARE COUNT — a number from three up directly before a countable noun, unless the sentence names that many items, ends in a colon, carries a date or "as of", or opts out with `<!-- count-ok: reason -->` | scope `docs` + skills, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
 | `issue-refs` | a closed issue cited in a sentence that still reads as pending (`tracked in`, `see issue`, `until`, `planned`, `TODO`, `the ... work`): `issue N`, `#N` and issue URLs into the same repo are looked up with `gh`, cached per run, and reported as REVIEW only; `all = true` reports every closed reference. A reference whose preceding word names another project (a hyphen, dot or slash in it, or listed in `foreign`) is skipped. Needs the `gh` capability, so it prints a skip line without it; a lookup `gh` fails is reported once. Opt-in; a line with `<!-- issue-ok: reason -->` is skipped | `[issue-refs] enable, repo, all, foreign` |
 | `restatement` | prose stated twice: word 8-grams shared between any two docs, merged into spans, a pair reported once they add up to `min-words`. Fences, H1 lines and Contents blocks don't count; `<page>` / `<page>-for-agents` sibling pairs are held back as by-design. REVIEW only, most-overlapping first. Opt-in | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs` |
 | `fix-blocks` | *fixer*: rewrites the named files' library blocks from the block library; prints each file it rewrote and exits 1 on a file with broken markers | config `[blocks] dir` |
@@ -321,8 +321,10 @@ root that is not a directory), a config file that cannot be used (a
 `--config` path that names no file, text that is not valid TOML, or a
 `[plugins] load` entry that is not a file), a check that reads
 git-tracked files being run outside a git checkout, a file a check
-reads that is not UTF-8 text (the message names the file), or a plugin
-check returning something other than `Finding` objects. The message
+reads that is not UTF-8 text, or a plugin check returning something
+other than `Finding` objects. The message names a file that is not
+UTF-8 when the check read it through `factcheck.textfile.read_text`, as
+every check that ships with factcheck does (see [Plugins](#plugins)). The message
 says which of these happened and names the check; it never prints a
 traceback. After the findings, factcheck prints one
 `-> TAG: see <advice>` line for each kind of finding, pointing at how to
@@ -471,7 +473,13 @@ def check_my_roster(root, cfg):
 ```
 
 A check must return an iterable of `Finding` objects, which is empty
-when there is nothing to report. Returning a plain string, or `None`
+when there is nothing to report. Read files with
+`factcheck.textfile.read_text(path)`: it decodes UTF-8 whatever the
+locale, and for a file that is not UTF-8 text it raises `NotText`, so the
+run stops with exit status 2 and a message naming the file. `NotText` is
+a `UnicodeDecodeError`, so a plugin that catches that to skip binary
+files still works. A plugin that uses `Path.read_text()` gets the same
+exit status, but the message cannot name the file. Returning a plain string, or `None`
 because of a forgotten `return`, stops the run with exit status 2 and a
 message naming the check. If a helper cannot import factcheck (for
 example, a hook module that must use only the standard library), have
@@ -572,6 +580,16 @@ Each of these notes records a decision made after a bug.
 ```sh
 scripts/check   # the tests, the short-names check, the registry listing, and the self-check
 ```
+
+The short-names check (`scripts/short_names.py check`) fails on a
+one-character variable name in a Python file the baseline does not list,
+and on a baselined file whose count differs from its baseline (a lower
+count means running `short_names.py update`). It also fails on a
+one-character name on any line the branch adds or changes against
+`origin/main`, uncommitted edits included; `--base REF` names another
+base. In a clone without the base ref it says it skipped that rule and
+checks only the counts. A name that has to stay one character takes a
+trailing `# short-name: ok` comment.
 
 CI runs exactly that script on Python 3.11, 3.13 and 3.14, and also
 checks that a PR's commits carry the standard agent trailer. There are
