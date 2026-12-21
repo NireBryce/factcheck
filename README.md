@@ -17,7 +17,8 @@ repository it describes.
 This README is the reference: every command, check and config key. For
 an introduction, read [the book](book/src/introduction.md), a short
 guide whose walk-through builds a small repository and runs factcheck
-on it. Longer guides, such as rolling factcheck out on an existing
+on it, and whose later chapters keep copied text in step and generate a
+table. Longer guides, such as rolling factcheck out on an existing
 repository and writing a plugin, are in [the wiki](wiki/00-INDEX.md).
 
 ## What factcheck does
@@ -242,13 +243,13 @@ a config turns them on, have their own table under
 | `pins` | every configured `[[pins]]` entry resolves to exactly one region of its file today — by 1-based `line`, by a `start`/`end` pair of literal per-line patterns, by `heading` (+`level`), or by `block` (a region between two marker comments) — and any `contains` text still sits inside the region; a selector matching more than one line resolves to nothing rather than to the first hit | config `[[pins]]` tables: `id`, `file`, one of `line` / `start`+`end` / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
 | `mirrors` | each configured mirror's target region holds the same text as its source region, compared without blank edge lines or trailing whitespace; a side that does not resolve, or a malformed table, is its own finding | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start`+`end`, `heading`+`level` or `block`); fixer `fix-mirrors` |
 | `blocks` | every marked block named after a file in the block library holds that file's text, compared without blank edge lines or trailing whitespace; broken markers are a finding, and a library file no document marks is a REVIEW | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
-| `counts` | prose count claims — "all five hosts", "all three nixos hosts", "two of the three nixos hosts" — against actual counts | scope `docs`, `[counts] noun, classes, source, counters`, counters from plugins |
+| `counts` | prose count claims — "all five hosts", "all three nixos hosts", "two of the three nixos hosts" — against actual counts | scope `docs`, `[counts] noun, classes, source, counters, total-counter, <class>-counter`, counters from plugins |
 | `generated` | every registered generated region exists on its home page and renders exactly what its source produces today; hand-written columns are carried per row, and a new row's empty hand cell is a finding until filled | regions registered by plugins |
 | `caps` | a page named by a glob stays at or under its word limit, counted as `wc -w` counts (the same count as `siblings`). A limit is a number or a `section.key` naming another setting, so the cap moves with it; the table form `{ words, fix }` names a command in the finding. A limit that resolves to no positive number, a non-string `fix`, or a glob that matches no page is a hard CAP CONFIG finding | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
 | `review-age` | dated review lines older than `days`: each line outside fenced code matching `pattern` (its named group `date`, YYYY-MM-DD) is aged, and a page's due entries are one REVIEW finding naming each by its nearest heading (or line) plus the configured `action`. A future, unreal or non-YYYY-MM-DD date, and a malformed watch (a pattern that isn't a regex string or has no `date` group, a watch with no pattern, a `days` that isn't a whole number 0 or more, `files` that isn't a list, an unknown `label`), are hard findings. Opt-in; several watches as `[[review-age]]` | scope `pages`, `[review-age] pattern, days, files, label, action` |
 | `drift` | where an accuracy pass should start: each doc's commits since its date (the `dates` line, else its last commit) under the files and directories it cites in backticks or links, markdown changes not counted. REVIEW only, top docs first; a commit under a cited path is a lead, not a claim the doc is wrong. Opt-in | scope `docs`, `[dates] line`, `[drift] enable, top, min-commits, min-dir-depth` |
 | `rules` | path-scoped rule files: frontmatter is exactly a non-empty `paths:` list of quoted globs, every glob matches a git-tracked file, and the pointer doc names each rule (a missing pointer doc is one MISSING POINTER finding) | `[rules] dir, pointer` |
-| `summaries` | every tracked file under a directory carries a marker line (default: `# package summary:` on package modules) | `[summaries] dir, suffix, marker, tag, exclude-*` |
+| `summaries` | every tracked file under a directory carries a marker line (default: `# package summary:` on package modules) | `[summaries] dir, suffix, marker, tag, message, exclude-*` |
 | `docrefs` | cross-references the narrower checks miss: `just <module> <helper>` naming no recipe in that just module; a `<skills-dir>/<name>` path or an unquoted hyphenated skill mention naming no skill directory under any `[skills] dirs` entry (none are checked with `dirs = []`); backticked paths under directories that moved (a config data table); a sentence naming one markdown page plus a quoted "…section" the page doesn't have; and BARE COUNT — a number from three up directly before a countable noun, unless the sentence names that many items, ends in a colon, carries a date or "as of", or opts out with `<!-- count-ok: reason -->` | scope `docs` + skills, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
 | `issue-refs` | a closed issue cited in a sentence that still reads as pending (`tracked in`, `see issue`, `until`, `planned`, `TODO`, `the ... work`): `issue N`, `#N` and issue URLs into the same repo are looked up with `gh`, cached per run, and reported as REVIEW only; `all = true` reports every closed reference. A reference whose preceding word names another project (a hyphen, dot or slash in it, or listed in `foreign`) is skipped. Needs the `gh` capability, so it prints a skip line without it; a lookup `gh` fails is reported once. Opt-in; a line with `<!-- issue-ok: reason -->` is skipped | `[issue-refs] enable, repo, all, foreign` |
 | `restatement` | prose stated twice: word 8-grams shared between any two docs, merged into spans, a pair reported once they add up to `min-words`. Fences, H1 lines, Contents blocks, marked blocks and generated regions (copies the `blocks`, `mirrors` and `generated` checks own) don't count; `<page>` / `<page>-for-agents` sibling pairs are held back as by-design. REVIEW only, most-overlapping first. Opt-in | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs` |
@@ -377,10 +378,14 @@ resolve:
 
 ```sh
 factcheck pin-gen README.md --id install-steps --heading Install
-factcheck pin-show              # prints "id file:lo-hi", one line per pin
+factcheck pin-show              # one line per pin: "id file:lo-hi" and the region's first non-blank line
 ```
 
 ## Marked blocks and mirrors
+
+The book's [Keeping copies in step](book/src/keeping-copies-in-step.md)
+chapter runs these, and pins, on a small repository; the wiki's
+[guide](wiki/guides/keeping-copies-in-step.md) says when to use which.
 
 A marked block is a region of a file between two marker comments. The
 markers render as nothing in markdown and do nothing in code:
@@ -507,6 +512,12 @@ them twice, so a caller can re-run the tool in the same process.
 `plugins/example/pending-decisions.py` is the smallest real example.
 Fixers register through `factcheck.fixers` and are never run by
 `check`: fixers rewrite files, while checks only report.
+A plugin can also register a generated region with
+`factcheck.genregions`, which the `generated` check and the
+`fix-generated` fixer then keep current; the book's
+[Generating a table](book/src/generating-a-table.md) chapter builds one.
+`genregions` is not yet among the public API modules, so its signatures
+may change.
 
 Test a plugin with `factcheck.testing`, the helpers factcheck's own suite
 uses: `Tree` (a unittest case with a temp repo and a `write` helper),
@@ -619,7 +630,8 @@ fails in CI; and it checks that a PR's commits carry the standard agent
 trailer. A separate workflow builds the book with mdBook and publishes
 it from `main`. There are no dependencies and nothing to install.
 `git config core.hooksPath .githooks` enables the local git hooks: they
-fix the commit trailer when you commit, regenerate the wiki's
+fix the commit trailer and reject a commit message containing a text
+face when you commit, regenerate the wiki's
 recent-pages tables when a wiki page is staged, and run `scripts/check`
 before a push.
 
