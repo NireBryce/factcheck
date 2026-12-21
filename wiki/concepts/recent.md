@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-20_
+_Last modified: 2026-12-21_
 
 This page lists the terms, conventions and mechanisms this repository
 introduced, newest first, so a reader who meets one without a definition can look it up.
@@ -64,13 +64,13 @@ Where: `factcheck/bundled/no_faces.py`, `AGENTS.md`
 Anchor: `FACE_GLYPHS`
 
 ### Short-names baseline
-_Introduced: 2026-12-08 · Checked: 2026-12-08_
+_Introduced: 2026-12-08 · Checked: 2026-12-21_
 
 The short-names baseline is a per-file count of one-character Python names that `scripts/check`
 holds each file to. A file's count may not go up, and a file the
 baseline doesn't list must have none. After a cleanup, `update` lowers
 the count and the smaller baseline is committed, so the counts only go
-down over time.
+down over time. `check` also fails on such a name on a changed line.
 
 Where: `scripts/short_names.py`, `AGENTS.md`
 Anchor: `short-names-baseline.json`

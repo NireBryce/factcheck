@@ -7,7 +7,8 @@ repo, and an imported module in three test files). Use a name that says what
 the value is: `result`, `repo`, `match`, `path`. `_` (a value being ignored) is
 the only one-character name allowed.
 
-    short_names.py check            # fail on any file over its baseline
+    short_names.py check [--base REF]   # fail on a file over its baseline,
+                                        # or a name on a line the branch adds
     short_names.py list [PATH...]   # print every site, file:line: name
     short_names.py update           # rewrite the baseline to current counts
 
@@ -21,6 +22,14 @@ baseline, so the baseline only ever shrinks: run `update` and commit the
 smaller file. A file not in the baseline must have no one-character names.
 Every file the baseline does not list is held to zero, including new files.
 
+A count cannot see which lines changed: an edit that rewrites a line and keeps
+its `m`, or adds a `p` while renaming another name, leaves the count where it
+was. So `check` also fails on a one-character name on any line the branch adds
+or changes: the lines `git diff -U0` shows against the merge-base of HEAD and
+the base branch (`--base REF`, default `origin/main`), uncommitted edits
+included. Where the base ref does not exist (a clone without it), `check` says
+it skipped this rule and goes on with the counts.
+
 A site that truly needs a one-character name (coordinates named `x` and `y`
 in a geometry helper, say) takes a trailing `# short-name: ok` comment on the
 line, which the check skips. Say why next to it; none exist so far.
@@ -31,6 +40,7 @@ from nixos-configs' flake/scripts/short_names.py.
 """
 import ast
 import json
+import re
 import subprocess
 import sys
 import warnings
@@ -39,6 +49,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BASELINE = HERE / "short-names-baseline.json"
 ALLOWED = {"_"}
+DEFAULT_BASE = "origin/main"
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 PRAGMA = "# short-name: ok"
 
 
@@ -115,10 +127,74 @@ def write_baseline(counts):
     BASELINE.write_text(json.dumps(dict(sorted(counts.items())), indent=2) + "\n")
 
 
-def cmd_check(root):
+def git_output(root, *args):
+    """git's stdout, or None when the command fails."""
+    result = subprocess.run(["git", "-C", str(root), *args],
+                            capture_output=True, text=True)
+    return result.stdout if result.returncode == 0 else None
+
+
+def parse_added_lines(diff):
+    """{path: {line numbers}} of the new-side lines in `git diff -U0`
+    output."""
+    added = {}
+    current = None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            target = line[4:]
+            current = target[2:] if target.startswith("b/") else None
+            continue
+        match = HUNK.match(line)
+        if match and current is not None:
+            start = int(match.group(1))
+            length = int(match.group(2)) if match.group(2) is not None else 1
+            if length:
+                added.setdefault(current, set()).update(
+                    range(start, start + length))
+    return added
+
+
+def changed_lines(root, base):
+    """{path: {line numbers}} the working tree adds or changes against the
+    merge-base of HEAD and `base`, or None when `base` does not exist."""
+    if git_output(root, "rev-parse", "--verify", "-q", f"{base}^{{commit}}") is None:
+        return None
+    merge_base = git_output(root, "merge-base", base, "HEAD")
+    if merge_base is None:
+        return None
+    diff = git_output(root, "-c", "core.quotepath=off", "diff", "-U0",
+                      "--no-color", "--no-ext-diff", merge_base.strip(), "--",
+                      "*.py")
+    return parse_added_lines(diff or "")
+
+
+def new_line_problems(root, changed):
+    """A message per one-character name on a changed line."""
+    problems = []
+    for name, lines in sorted(changed.items()):
+        try:
+            sites = find_sites((root / name).read_text())
+        except (SyntaxError, UnicodeDecodeError, OSError):
+            continue
+        for line, variable in sites:
+            if line in lines:
+                problems.append(
+                    f"{name}:{line}: `{variable}` is on a line this branch adds "
+                    f"or changes. Name it for what it holds; the baseline "
+                    f"only covers lines nobody has touched.")
+    return problems
+
+
+def cmd_check(root, base=DEFAULT_BASE):
     counts = count_by_file(root, tracked_python_files(root))
     baseline = load_baseline()
     problems = []
+    changed = changed_lines(root, base)
+    if changed is None:
+        print(f"short_names: no {base} here, so names on changed lines were "
+              f"not checked; only the per-file counts were", file=sys.stderr)
+    else:
+        problems += new_line_problems(root, changed)
     for name, count in sorted(counts.items()):
         allowed = baseline.get(name, 0)
         if count > allowed:
@@ -164,6 +240,12 @@ def main(argv):
     command = argv[0] if argv else "check"
     root = repo_root()
     if command == "check":
+        rest = argv[1:]
+        if rest[:1] == ["--base"] and len(rest) == 2:
+            return cmd_check(root, rest[1])
+        if rest:
+            print(__doc__, file=sys.stderr)
+            return 2
         return cmd_check(root)
     if command == "list":
         return cmd_list(root, argv[1:])

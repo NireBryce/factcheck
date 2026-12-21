@@ -264,7 +264,9 @@ incident-report framing is not.
   the reader to find the assignment to learn what it holds.
   `scripts/short_names.py check`, run by `scripts/check`, holds each file
   to its count in `scripts/short-names-baseline.json`, and that count can
-  only go down. After renaming variables, run
+  only go down. It also fails on a one-character name on any line the
+  branch adds or changes against `origin/main`, because a count stays
+  level when an edited line keeps its old name. After renaming variables, run
   `scripts/short_names.py update` and commit the smaller baseline. A file
   not listed in the baseline must have no one-character names
   (nixos-configs §54).
