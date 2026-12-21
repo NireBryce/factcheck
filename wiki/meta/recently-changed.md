@@ -4,12 +4,7 @@ _Last modified: 2026-12-08_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
-**An LLM wrote this page.** Claude wrote it, through the maintainer's
-use of Claude Code, as it wrote the rest of the text in this
-repository: the README, `AGENTS.md`, the skills, the wiki and the book.
-The maintainer checks that it is factually correct and works to make it
-more readable than most LLM-written text, but mistakes still slip
-through, especially when the underlying model changes.
+_An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it, but mistakes can slip through._
 
 <!-- /block:llm-notice -->
 
@@ -35,10 +30,12 @@ created recently, see [recently-created.md](recently-created.md).
 | [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-21 |
 | [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-21 |
 | [Guides for using factcheck](../guides/00-INDEX.md) | `wiki/guides/00-INDEX.md` | 2026-12-21 |
+| [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-21 |
 | [Rolling out factcheck](../guides/rolling-out-factcheck.md) | `wiki/guides/rolling-out-factcheck.md` | 2026-12-21 |
 | [Writing a plugin](../guides/writing-a-plugin.md) | `wiki/guides/writing-a-plugin.md` | 2026-12-21 |
 | [factcheck internals](../internals/00-INDEX.md) | `wiki/internals/00-INDEX.md` | 2026-12-21 |
 | [Adding a check to factcheck](../internals/adding-a-check.md) | `wiki/internals/adding-a-check.md` | 2026-12-21 |
+| [Extraction: how checks and tooling move between repositories](../internals/extraction.md) | `wiki/internals/extraction.md` | 2026-12-21 |
 | [How a run works in the code](../internals/how-a-run-works.md) | `wiki/internals/how-a-run-works.md` | 2026-12-21 |
 | [Maintaining the book](../internals/maintaining-the-book.md) | `wiki/internals/maintaining-the-book.md` | 2026-12-21 |
 | [Wiki style guide](styleguide.md) | `wiki/meta/styleguide.md` | 2026-12-21 |

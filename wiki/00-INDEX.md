@@ -4,12 +4,7 @@ _Last modified: 2026-12-21_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
-**An LLM wrote this page.** Claude wrote it, through the maintainer's
-use of Claude Code, as it wrote the rest of the text in this
-repository: the README, `AGENTS.md`, the skills, the wiki and the book.
-The maintainer checks that it is factually correct and works to make it
-more readable than most LLM-written text, but mistakes still slip
-through, especially when the underlying model changes.
+_An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it, but mistakes can slip through._
 
 <!-- /block:llm-notice -->
 
@@ -35,6 +30,8 @@ point to.
 | Learn factcheck on a small example | the book's [walk-through](../book/src/walkthrough.md) |
 | Turn factcheck on in an existing repository | [guides/rolling-out-factcheck.md](guides/rolling-out-factcheck.md) |
 | Write a check for your own repository | [guides/writing-a-plugin.md](guides/writing-a-plugin.md) |
+| Keep text that appears in several files the same | [guides/keeping-copies-in-step.md](guides/keeping-copies-in-step.md), then the book's [chapter](../book/src/keeping-copies-in-step.md) |
+| Move a check between factcheck and a consumer | [internals/extraction.md](internals/extraction.md) |
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
 | Change or build the book | [internals/maintaining-the-book.md](internals/maintaining-the-book.md) |
@@ -48,11 +45,11 @@ point to.
 ## Pages
 
 - [guides/](guides/00-INDEX.md) holds the guides for a maintainer who
-  runs factcheck on their own repository: rolling it out, and writing a
-  plugin.
+  runs factcheck on their own repository: rolling it out, writing a
+  plugin, and keeping copied text in step.
 - [internals/](internals/00-INDEX.md) holds the pages for a contributor
   changing factcheck: how a run moves through the code, adding a check,
-  and maintaining the book.
+  maintaining the book, and moving checks in or out of factcheck.
 - [meta/styleguide.md](meta/styleguide.md) and its condensed sibling
   [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md) explain
   where a page goes, what every page must contain, the two-audiences

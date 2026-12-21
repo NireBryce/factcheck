@@ -4,12 +4,7 @@ _Last modified: 2026-12-21_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
-**An LLM wrote this page.** Claude wrote it, through the maintainer's
-use of Claude Code, as it wrote the rest of the text in this
-repository: the README, `AGENTS.md`, the skills, the wiki and the book.
-The maintainer checks that it is factually correct and works to make it
-more readable than most LLM-written text, but mistakes still slip
-through, especially when the underlying model changes.
+_An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it, but mistakes can slip through._
 
 <!-- /block:llm-notice -->
 
@@ -78,24 +73,11 @@ line is exempt.
 ## Write the check
 
 Register a function with `@check('name')`. It receives the repository
-root and the config, and returns a list of `Finding` objects:
-
-```python
-from factcheck.findings import Finding
-from factcheck.registry import check
-from factcheck.textfile import read_text
-
-
-@check('todo')
-def check_todo(root, cfg):
-    findings = []
-    for path in cfg.scope('docs'):
-        for number, line in enumerate(read_text(path).splitlines(), 1):
-            if 'TODO' in line:
-                findings.append(Finding('TODO', f'{path}:{number}',
-                                        'an unfinished sentence was committed'))
-    return findings
-```
+root and the config, and returns a list of `Finding` objects. The
+book's walk-through builds a complete example, a `todo` check that
+reports a line containing `TODO`, in
+[Write a plugin](../../book/src/walkthrough.md#write-a-plugin). The
+test below is written for that plugin. The rest of the plugin API is:
 
 - Read files with `factcheck.textfile.read_text`. For a file that is not
   UTF-8 it stops the run with a message that names the file.

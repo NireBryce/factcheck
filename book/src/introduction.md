@@ -2,12 +2,7 @@
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
-**An LLM wrote this page.** Claude wrote it, through the maintainer's
-use of Claude Code, as it wrote the rest of the text in this
-repository: the README, `AGENTS.md`, the skills, the wiki and the book.
-The maintainer checks that it is factually correct and works to make it
-more readable than most LLM-written text, but mistakes still slip
-through, especially when the underlying model changes.
+_An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it, but mistakes can slip through._
 
 <!-- /block:llm-notice -->
 
@@ -32,10 +27,14 @@ that writes a plugin.
 
 ## What the book covers
 
-- [A walk-through](walkthrough.md) builds a small repository, breaks its
-  docs the way a rename does, and uses factcheck to find and fix each
-  break. It then adds a config file, a plugin and a git hook. Every
-  command in it is shown with the output it prints.
+- [A walk-through](walkthrough.md) takes factcheck from installing it to
+  running it from a git hook, on a repository you build as you read.
+- [Keeping copies in step](keeping-copies-in-step.md) shows the three
+  ways factcheck keeps text that appears in several files the same:
+  marked blocks, mirrors and pins.
+- [Generating a table](generating-a-table.md) writes a plugin that
+  renders a table from the repository's files, and shows how factcheck
+  keeps the hand-written column of that table.
 - [How a run works](how-it-works.md) explains the terms the output uses:
   scopes, checks, findings, hard and REVIEW, fixers and plugins.
 - [Going further](going-further.md) says where each topic is covered in
@@ -50,21 +49,12 @@ factcheck out on an existing repository and writing a plugin.
 
 ## How this book is kept accurate
 
-The notice at the top of each chapter says who wrote it. Two mechanical
-checks back up the maintainer's review:
-
-- The walk-through is executed by the test suite
-  (`tests/test_book_walkthrough.py`). The test runs every command the
-  chapter shows, in a temporary directory, and fails when the output
-  differs from the output printed in the chapter. A change to a
-  message that the chapter quotes fails the tests until the chapter is
-  updated.
-- factcheck checks the book as part of its own self-check. Links,
-  anchors and backticked paths are checked as they are in the rest of
-  the docs, and the `book-summary` check fails when a chapter is missing
-  from `SUMMARY.md`, the file mdBook builds the table of contents from.
+The test suite runs every command the chapters show and compares the
+output, and factcheck checks the book's links and table of contents as
+part of its own self-check.
+[Maintaining the book](../../wiki/internals/maintaining-the-book.md)
+in the wiki says how both work.
 
 Links of the form `../../README.md` point at files in the repository.
 They work when you read the chapters on GitHub or in a checkout; the
-published site rewrites them to GitHub URLs when it builds
-(`scripts/book_pages_links.py`).
+published site rewrites them to GitHub URLs when it builds.

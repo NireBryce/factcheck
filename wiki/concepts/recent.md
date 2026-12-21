@@ -4,12 +4,7 @@ _Last modified: 2026-12-21_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
-**An LLM wrote this page.** Claude wrote it, through the maintainer's
-use of Claude Code, as it wrote the rest of the text in this
-repository: the README, `AGENTS.md`, the skills, the wiki and the book.
-The maintainer checks that it is factually correct and works to make it
-more readable than most LLM-written text, but mistakes still slip
-through, especially when the underlying model changes.
+_An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it, but mistakes can slip through._
 
 <!-- /block:llm-notice -->
 
@@ -23,6 +18,29 @@ describes the entry format, the checks, and the Haiku relevance pass.
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Extraction candidate
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+An extraction candidate is a note, kept in nixos-configs under
+`_loose-ends/extraction-candidates/`, that names a check, skill or
+convention written there which could work in any repository, and what
+moving it would drop. nixos-configs' `extract-agent-tooling` skills
+write them; nothing moves into factcheck until someone asks for it.
+
+Where: `wiki/internals/extraction.md`
+Anchor: `extraction-candidates`
+
+### Mirror
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+A mirror is a `[[mirrors]]` config entry that names an original region
+and a copy, its `source` and `target`, each a pinned region of a file.
+The `mirrors` check reports MIRROR DRIFT when the copy differs, and
+`fix-mirrors` rewrites the copy from the original.
+
+Where: `factcheck/checks/mirrors.py`, `wiki/guides/keeping-copies-in-step.md`
+Anchor: `MIRROR DRIFT`
 
 ### Required block
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
@@ -39,12 +57,15 @@ Anchor: `BLOCK POSITION`
 ### Executable walk-through
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
-The book's walk-through chapter is run by the test suite. An HTML
+A book chapter that holds `walkthrough:` comments is run by the test
+suite; the walk-through, Keeping copies in step and Generating a
+table chapters are. An HTML
 comment before a fenced block marks it as commands to run, with their
 expected output, or as the content of a file to write. The test fails
 when a command prints something other than what the chapter shows.
 
-Where: `tests/test_book_walkthrough.py`, `book/src/walkthrough.md`
+Where: `tests/test_book_walkthrough.py`, `book/src/walkthrough.md`,
+`book/src/keeping-copies-in-step.md`, `book/src/generating-a-table.md`
 Anchor: `walkthrough: run`
 
 ### Unlisted chapter
@@ -131,26 +152,3 @@ date.
 
 Where: `wiki/meta/scripts/recent_pages.py`, `.githooks/pre-commit`
 Anchor: `CHANGED_LIMIT`
-
-### Concept entry
-_Introduced: 2026-12-08 · Checked: 2026-12-08_
-
-A concept entry is an entry on this page or the glossary. It contains a term, a one-paragraph
-definition, the files that carry it (`Where`) and literal text that must
-stay in one of them (`Anchor`). The `concepts` check fails an entry whose
-anchor text no longer appears in any `Where` file, so renaming a
-concept in the code forces the wiki entry to be updated too.
-
-Where: `wiki/meta/scripts/concepts.py`, `plugins/wiki_concepts.py`
-Anchor: `Last swept for new concepts`
-
-### Rung
-_Introduced: 2026-10-30 · Checked: 2026-12-08_
-
-A rung is a level of verification for a change. From lowest to highest: tests
-pass, self-check passes, parity on a consumer, used. A report names the
-highest rung reached and claims nothing above it. Each rung catches
-problems the ones below it cannot.
-
-Where: `AGENTS.md`
-Anchor: `Say which rung you reached`

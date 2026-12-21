@@ -1,7 +1,8 @@
-"""Runs the book's walk-through chapter and compares each command's output
-with the output the chapter prints.
+"""Runs every book chapter that has walk-through blocks, and compares each
+command's output with the output the chapter prints.
 
-The chapter marks its blocks with HTML comments, which mdBook and GitHub
+Each chapter runs on its own, in an empty temporary directory. A chapter
+marks its blocks with HTML comments, which mdBook and GitHub
 render as nothing. Each comment applies to the fenced block after it:
 
     <!-- walkthrough: run -->        a console block: every line starting
@@ -26,7 +27,7 @@ import tempfile
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-CHAPTER = REPO / 'book' / 'src' / 'walkthrough.md'
+CHAPTERS = REPO / 'book' / 'src'
 DIRECTIVE = re.compile(r'^<!--\s*walkthrough:\s*(.*?)\s*-->\s*$')
 FENCE = re.compile(r'^(`{3,})')
 IDENTITY = {
@@ -126,15 +127,21 @@ class Walkthrough(unittest.TestCase):
         with tempfile.TemporaryDirectory() as workdir:
             return run_chapter(text, workdir)
 
-    def test_chapter_output_matches_what_factcheck_prints(self):
-        mismatches = self.run_text(CHAPTER.read_text())
-        self.assertEqual(mismatches, [], '\n'.join(mismatches))
+    def executable_chapters(self):
+        return [chapter for chapter in sorted(CHAPTERS.glob('*.md'))
+                if blocks(chapter.read_text())]
 
-    def test_chapter_has_run_blocks(self):
-        kinds = [directive.split(' ')[0]
-                 for _, directive, _ in blocks(CHAPTER.read_text())]
-        self.assertIn('run', kinds)
-        self.assertIn('file', kinds)
+    def test_chapter_output_matches_what_factcheck_prints(self):
+        for chapter in self.executable_chapters():
+            with self.subTest(chapter=chapter.name):
+                mismatches = self.run_text(chapter.read_text())
+                self.assertEqual(mismatches, [], '\n'.join(mismatches))
+
+    def test_walkthrough_chapters_are_found(self):
+        names = [chapter.name for chapter in self.executable_chapters()]
+        self.assertIn('walkthrough.md', names)
+        self.assertIn('keeping-copies-in-step.md', names)
+        self.assertIn('generating-a-table.md', names)
 
     def test_wrong_output_is_reported(self):
         text = ('<!-- walkthrough: file a.md -->\n```md\n# A\n\n[b](b.md)\n```\n\n'
