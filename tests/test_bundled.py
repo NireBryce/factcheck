@@ -105,6 +105,14 @@ class Cli(Tree):
         self.assertIn('[contents] exempt', out)
         self.assertIn('[plugins] bundled = ["contents", "siblings"]', out)
 
+    def test_dates_scopes_for_an_off_dates_plugin_exit_2(self):
+        self.config('[scopes]\nskills = [".agents/skills/*/SKILL.md"]\n'
+                    '[dates.scopes]\nskills = "bottom"\n')
+        code, out = run('check', '--root', str(self.root))
+        self.assertEqual(code, 2, out)
+        self.assertIn('[dates] scopes', out)
+        self.assertIn('[plugins] bundled = ["dates"]', out)
+
     def test_settings_are_fine_once_the_plugin_is_on_or_disabled(self):
         self.config('[plugins]\nbundled = ["siblings"]\n'
                     '[checks]\ndisabled = ["contents"]\n'
