@@ -42,8 +42,8 @@ def check_skills(root, cfg):
 
     findings = []
     for path in cfg.scope('docs'):
-        for m in SKILL_MENTION.finditer(read_text(path)):
-            name = m.group(1) or m.group(2)
+        for match in SKILL_MENTION.finditer(read_text(path)):
+            name = match.group(1) or match.group(2)
             if name not in real:
                 findings.append(Finding(
                     'UNKNOWN SKILL', str(path),

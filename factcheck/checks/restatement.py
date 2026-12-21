@@ -133,8 +133,8 @@ def check_restatement(root, cfg):
                         str(cfg.source) if cfg.source else 'config',
                         f"[restatement] exempt-pairs must be a list of "
                         f"[regex, regex] pairs: {e}")]
-    files = {p.relative_to(root).as_posix(): words_of(read_text(p))
-             for p in cfg.scope('docs')}
+    files = {doc.relative_to(root).as_posix(): words_of(read_text(doc))
+             for doc in cfg.scope('docs')}
 
     def held_back(a, b):
         if not s.get('siblings') and is_sibling_pair(a, b, suffix):

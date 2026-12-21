@@ -161,7 +161,7 @@ def check_commands(root, cfg):
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
         section_level = None            # level of the open table heading
-        for n, line, kind in fences.scan_lines(read_text(path)):
+        for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT:
                 continue
             h = HEADING.match(line)
@@ -173,7 +173,7 @@ def check_commands(root, cfg):
                     section_level = level
             if COMMAND_OK.search(line):
                 continue
-            where = f'{rel}:{n}'
+            where = f'{rel}:{lineno}'
             for m in mention.finditer(line):
                 f = judge(leading_words(m.group(1)), prog, paths, kids,
                           where)

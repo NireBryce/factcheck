@@ -134,13 +134,13 @@ def check_recipes(root, cfg):
 
     findings = []
     for path in cfg.scope('docs'):
-        for m in JUST_MENTION.finditer(read_text(path)):
-            if '<' in m.group(1):
+        for match in JUST_MENTION.finditer(read_text(path)):
+            if '<' in match.group(1):
                 continue
-            name = mention_recipe(m.group(1))
+            name = mention_recipe(match.group(1))
             if name is not None and name not in recipes:
                 findings.append(Finding(
                     'UNKNOWN RECIPE', str(path),
-                    f"`just {m.group(1)}` -- '{name}' is not a recipe in "
+                    f"`just {match.group(1)}` -- '{name}' is not a recipe in "
                     f"{jf.relative_to(root).as_posix()}", see=SEE))
     return findings

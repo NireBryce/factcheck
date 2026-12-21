@@ -20,7 +20,8 @@ def _page_anchors(path):
     a set of slugs."""
     from ..mdcore.headings import iter_headings
     seen = {}
-    return {github_slug(text, seen) for _, text in iter_headings(read_text(path))}
+    return {github_slug(text, seen)
+            for _, text in iter_headings(read_text(path))}
 
 
 @check('anchors', order=90)

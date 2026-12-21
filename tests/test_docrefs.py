@@ -39,6 +39,18 @@ class DocRefs(Tree):
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
 
+    def test_every_configured_skills_dir_is_read(self):
+        dirs = {'skills': {'dirs': ['.agents/skills', 'extra/skills']}}
+        self.write('extra/skills/other-skill/SKILL.md', 'x\n')
+        self.write('docs/guide.md',
+                   'see `extra/skills/other-skill/` and skill other-skill, '
+                   'but not `extra/skills/nope-x/`.\n')
+        found = self.findings(dirs)
+        self.assertEqual([finding.tag for finding in found],
+                         ['UNKNOWN SKILL'])
+        self.assertIn("'nope-x' names no directory under .agents/skills, "
+                      "extra/skills", found[0].message)
+
     def test_plain_skill_requires_hyphen(self):
         self.write('docs/guide.md', 'that skill set is large.\n')
         self.assertEqual(self.findings(), [])

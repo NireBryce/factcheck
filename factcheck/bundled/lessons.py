@@ -113,55 +113,56 @@ def check_lessons_index(root, cfg):
     for line in read_text(page).splitlines():
         if not line.startswith(start):
             continue
-        m = rx.match(line)
-        if not m:
+        match = rx.match(line)
+        if not match:
             findings.append(Finding('MALFORMED LESSON', page_rel, line[:70]))
             continue
-        n, link = int(m.group(1)), m.group(2)
+        number, link = int(match.group(1)), match.group(2)
         link = link[2:] if link.startswith('./') else link
-        if n in entries:
+        if number in entries:
             findings.append(Finding(
                 'DUPLICATE LESSON', page_rel,
-                f"{marker}{n} has two entries"))
-        entries[n] = link
-        if not link.startswith(f'{prefix}{n}-'):
+                f"{marker}{number} has two entries"))
+        entries[number] = link
+        if not link.startswith(f'{prefix}{number}-'):
             findings.append(Finding(
                 'LESSON LINK', page_rel,
-                f"{marker}{n} links {link}, not its own article"))
+                f"{marker}{number} links {link}, not its own article"))
         for field in fields:
             if not re.search(rf'(?<![\w-]){re.escape(field)}: ', line):
                 findings.append(Finding(
                     'LESSON FIELD', page_rel,
-                    f"{marker}{n} has no `{field}:`"))
+                    f"{marker}{number} has no `{field}:`"))
 
     articles = {}
-    for p in sorted(art_dir.glob('*.md')) if art_dir.is_dir() else []:
-        rel = p.relative_to(root).as_posix()
-        if p.name in exempt or p == page:
+    for article in sorted(art_dir.glob('*.md')) if art_dir.is_dir() else []:
+        rel = article.relative_to(root).as_posix()
+        if article.name in exempt or article == page:
             continue
-        m = ARTICLE.match(p.name)
-        if not m:
+        match = ARTICLE.match(article.name)
+        if not match:
             findings.append(Finding(
                 'LESSON ARTICLE NAME', rel, "not `<N>-<slug>.md`"))
             continue
-        n = int(m.group(1))
-        if n in articles:
+        number = int(match.group(1))
+        if number in articles:
             findings.append(Finding(
                 'DUPLICATE ARTICLE', rel,
-                f"{marker}{n} already has {articles[n].name}"))
-        articles[n] = p
-        if not read_text(p).startswith(f'# {n}. '):
+                f"{marker}{number} already has {articles[number].name}"))
+        articles[number] = article
+        if not read_text(article).startswith(f'# {number}. '):
             findings.append(Finding(
-                'LESSON ARTICLE TITLE', rel, f"title isn't `# {n}. ...`"))
+                'LESSON ARTICLE TITLE', rel, f"title isn't `# {number}. ...`"))
 
     top = max([*entries, *articles], default=0)
-    for n in range(1, top + 1):
-        if n not in entries:
+    for number in range(1, top + 1):
+        if number not in entries:
             findings.append(Finding(
-                'MISSING LESSON', page_rel, f"no entry for {marker}{n}"))
-        if n not in articles:
+                'MISSING LESSON', page_rel, f"no entry for {marker}{number}"))
+        if number not in articles:
             findings.append(Finding(
-                'MISSING ARTICLE', dir_rel, f"no {n}-*.md for {marker}{n}"))
+                'MISSING ARTICLE', dir_rel,
+                f"no {number}-*.md for {marker}{number}"))
     return findings
 
 

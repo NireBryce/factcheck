@@ -100,22 +100,23 @@ def sentence_around(line, start):
 
 @check('issue-refs', order=170, needs=('gh',))
 def check_issue_refs(root, cfg):
-    s = cfg.section('issue-refs')
-    if not s.get('enable'):
+    settings = cfg.section('issue-refs')
+    if not settings.get('enable'):
         return []
-    repo = s.get('repo') or own_repo(root)
+    repo = settings.get('repo') or own_repo(root)
     if not repo:
         return [Finding('ISSUE-REFS NEEDS REPO', 'factcheck config',
                         "no [issue-refs] repo and `gh repo view` found none",
                         review=True)]
-    every = bool(s.get('all'))
-    foreign = {n.lower() for n in s.get('foreign', [])}
+    every = bool(settings.get('all'))
+    foreign = {repo_name.lower()
+               for repo_name in settings.get('foreign', [])}
     cache = {}
     failed = set()
     findings = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
-        for n, line, kind in fences.scan_lines(read_text(path)):
+        for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT or ISSUE_OK.search(line):
                 continue
             for m in REF.finditer(line):
@@ -141,7 +142,7 @@ def check_issue_refs(root, cfg):
                 msg = f"#{num} is closed{why}"
                 if not every:
                     msg += "; the sentence reads as pending"
-                findings.append(Finding('CLOSED ISSUE', f'{rel}:{n}', msg,
+                findings.append(Finding('CLOSED ISSUE', f'{rel}:{lineno}', msg,
                                         review=True, see=SEE))
     if failed:
         nums = ', '.join(f'#{x}' for x in sorted(failed))

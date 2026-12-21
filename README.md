@@ -322,8 +322,9 @@ root that is not a directory), a config file that cannot be used (a
 `[plugins] load` entry that is not a file), a check that reads
 git-tracked files being run outside a git checkout, a file a check
 reads that is not UTF-8 text (the message names the file), or a plugin
-check returning something other than `Finding` objects. The message says which of these happened and names the check;
-it never prints a traceback. After the findings, factcheck prints one
+check returning something other than `Finding` objects. The message
+says which of these happened and names the check; it never prints a
+traceback. After the findings, factcheck prints one
 `-> TAG: see <advice>` line for each kind of finding, pointing at how to
 fix it.
 
