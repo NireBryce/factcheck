@@ -35,6 +35,7 @@ ancestor tool:
 All configuration is optional: with no config file, `docs` and `pages`
 default to every non-symlink markdown file under the root.
 """
+import os
 import tomllib
 from pathlib import Path, PurePosixPath
 
@@ -67,18 +68,31 @@ class Config:
         excludes += [glob_regex(p)
                      for p in scopes.get(f'{name}-exclude', [])]
         out = {}
-        for p in self.root.rglob('*'):
-            rel = PurePosixPath(p.relative_to(self.root))
-            if p.is_symlink() or not p.is_file():
-                continue
-            if '.git' in rel.parts:
-                continue
-            rel_posix = rel.as_posix()
+        for rel_posix, path in self._files():
             if any(rx.match(rel_posix) for rx in excludes):
                 continue
             if any(rx.match(rel_posix) for rx in includes):
-                out[rel_posix] = p
-        return [out[k] for k in sorted(out)]
+                out[rel_posix] = path
+        return [out[rel] for rel in sorted(out)]
+
+    def _files(self):
+        """(repo-relative posix path, Path) for every regular file under
+        the root that is not a symlink, without entering `.git` or a
+        symlinked directory. Pruning `.git` during the walk, instead of
+        filtering its files out afterwards, is what keeps a scope cheap:
+        in a repository with history, most files on disk are under it."""
+        for directory, subdirs, files in os.walk(self.root):
+            subdirs[:] = [name for name in subdirs if name != '.git'
+                          and not os.path.islink(
+                              os.path.join(directory, name))]
+            rel_dir = PurePosixPath(
+                Path(directory).relative_to(self.root).as_posix())
+            for name in files:
+                full = os.path.join(directory, name)
+                if name == '.git' or os.path.islink(full) \
+                        or not os.path.isfile(full):
+                    continue
+                yield (rel_dir / name).as_posix(), Path(full)
 
     def disabled(self):
         """Check names switched off in `[checks] disabled = [...]`. Used

@@ -119,9 +119,9 @@ def check_docrefs(root, cfg):
 
     agent = None
     if agent_path:
-        p = root / agent_path
-        if p.exists():
-            agent = justfile_recipes(p)
+        agent_file = root / agent_path
+        if agent_file.exists():
+            agent = justfile_recipes(agent_file)
     real = ({p.name for p in skills_dir.iterdir() if p.is_dir()}
             if skills_dir.exists() else set())
     pages = cfg.scope('pages')

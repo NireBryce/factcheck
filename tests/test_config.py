@@ -2,7 +2,9 @@
 (no symlinks, nothing under .git) that exist because scanning the wrong
 files produced real false findings in the ancestor tool; plus where the
 config file is looked for."""
+import os
 import unittest
+from unittest import mock
 
 from factcheck.config import Config, load
 
@@ -36,6 +38,32 @@ class Scopes(Tree):
         self.write('docs/a.md')
         cfg = Config(self.root, {'scopes': {'docs': ['**/*.md']}})
         self.assertEqual([p.name for p in cfg.scope('docs')], ['a.md'])
+
+    def test_the_walk_does_not_enter_git(self):
+        # A repository's history lives under .git; walking it and
+        # filtering afterwards made every scope cost a walk of all of it.
+        self.write('.git/objects/ab/cdef')
+        self.write('docs/a.md')
+        visited = []
+        real_walk = os.walk
+
+        def recording_walk(top, *args, **kwargs):
+            for entry in real_walk(top, *args, **kwargs):
+                visited.append(os.path.relpath(entry[0], self.root))
+                yield entry
+        with mock.patch('factcheck.config.os.walk', recording_walk):
+            Config(self.root).scope('docs')
+        self.assertIn('docs', visited)
+        self.assertFalse([name for name in visited
+                          if name.split(os.sep)[0] == '.git'], visited)
+
+    def test_a_symlinked_directory_is_not_entered(self):
+        self.write('real/a.md')
+        (self.root / 'linked').symlink_to(self.root / 'real')
+        cfg = Config(self.root)
+        self.assertEqual(
+            [path.relative_to(self.root).as_posix()
+             for path in cfg.scope('docs')], ['real/a.md'])
 
     def test_dedupe_and_sort(self):
         self.write('a.md')

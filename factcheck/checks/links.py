@@ -23,8 +23,8 @@ def check_links(root, cfg):
     actually works."""
     findings = []
     for path in cfg.scope('docs'):
-        for m in link_targets(path.read_text()):
-            target = destination(m.group(1))
+        for link in link_targets(path.read_text()):
+            target = destination(link.group(1))
             if target.startswith(('http://', 'https://', 'mailto:')):
                 continue
             file_part = urllib.parse.unquote(target.split('#', 1)[0])
