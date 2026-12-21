@@ -500,8 +500,8 @@ it return its own tuples or strings, and convert them to `Finding`
 objects in the plugin.
 
 Registering a check is all that is needed to wire it up. A registered
-check gets its own subcommand, a place in the output order of `check`,
-and `--skip` support; no other code needs to know its name. Loading a
+check gets its own subcommand with `--help`, a place in the output
+order of `check`, and `--skip` support; no other code needs to know its name. Loading a
 plugin module a second time replaces its checks rather than registering
 them twice, so a caller can re-run the tool in the same process.
 `plugins/example/pending-decisions.py` is the smallest real example.

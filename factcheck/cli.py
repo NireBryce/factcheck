@@ -288,6 +288,29 @@ def _help(cmd, out):
     return 2
 
 
+def _help_after_plugins(positional, root_override, config_override, out):
+    """`--help` for any command, including a check a plugin registers.
+    A built-in command, fixer or pin tool is answered at once, so its
+    help works outside a repository. Any other name may be a plugin's
+    check, which is registered only once the config's plugins load, so
+    the config is read and its plugins loaded first; without that, a
+    registered plugin check would get "unknown command"."""
+    cmd = positional[0] if positional else None
+    known = (cmd is None or cmd in RENAMED or cmd in fixers.FIXERS
+             or cmd in PIN_TOOLS or cmd in registry.CHECKS
+             or cmd in ('check', 'checks'))
+    if not known:
+        root_arg = positional[1] if len(positional) > 1 else None
+        root = Path(root_override or root_arg or Path.cwd()).resolve()
+        if root.is_dir():
+            try:
+                plugins.load(config.load(root, config_override))
+            except (config.ConfigError, plugins.PluginConfigError) as error:
+                out.write(f"{error}\n")
+                return 2
+    return _help(cmd, out)
+
+
 def main(argv=None, out=None):
     out = out or sys.stdout
     argv = sys.argv[1:] if argv is None else argv
@@ -335,7 +358,8 @@ def main(argv=None, out=None):
             index += 1
 
     if want_help:
-        return _help(positional[0] if positional else None, out)
+        return _help_after_plugins(positional, root_override,
+                                   config_override, out)
     cmd = positional[0] if positional else 'check'
     if cmd in RENAMED:
         out.write(RENAMED[cmd] + '\n')
