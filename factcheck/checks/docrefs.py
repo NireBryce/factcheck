@@ -24,7 +24,7 @@ from ..findings import Finding
 from ..mdcore import fences
 from ..mdcore.headings import iter_headings
 from ..registry import check
-from .recipes import COMMENT, JUST_MENTION, JUST_RECIPE
+from .recipes import JUST_MENTION, justfile_recipes
 
 SEE = ("a reference the repo stopped agreeing with: fix the doc or find "
        "where the thing went")
@@ -121,7 +121,7 @@ def check_docrefs(root, cfg):
     if agent_path:
         p = root / agent_path
         if p.exists():
-            agent = set(JUST_RECIPE.findall(COMMENT.sub('', p.read_text())))
+            agent = justfile_recipes(p)
     real = ({p.name for p in skills_dir.iterdir() if p.is_dir()}
             if skills_dir.exists() else set())
     pages = cfg.scope('pages')

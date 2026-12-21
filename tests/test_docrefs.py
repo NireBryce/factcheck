@@ -22,6 +22,13 @@ class DocRefs(Tree):
         self.assertEqual(len(f), 1)
         self.assertEqual(f[0].tag, 'UNKNOWN HELPER')
 
+    def test_a_variadic_or_quiet_helper_is_known(self):
+        self.write('.agents/scripts/agent.just',
+                   'show:\nlessons +paths:\n@where:\n')
+        self.write('docs/guide.md', 'run `just agent lessons x` and '
+                                    '`just agent where`.\n')
+        self.assertEqual(self.findings(), [])
+
     def test_helper_placeholder_skipped(self):
         self.write('docs/guide.md', 'run `just agent <helper>`.\n')
         self.assertEqual(self.findings(), [])

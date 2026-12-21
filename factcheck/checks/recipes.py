@@ -8,13 +8,26 @@ from ..findings import Finding
 from ..registry import check
 
 COMMENT = re.compile(r'#[^\n]*')
-# A recipe header, e.g. `build:` or `foo dir='.' *args:` -- name, then zero
-# or more space-separated parameter/default tokens (which may quote
-# defaults), then a bare `:`. `(?!=)` excludes a `name := value` variable
-# assignment, just's *other* use of a leading identifier. Without the
-# quote/dot in the token class, `dir='.'` made the whole recipe invisible
-# to this regex.
-JUST_RECIPE = re.compile(r'^([a-zA-Z][\w-]*)(?:\s+[\w=*."\'-]+)*:(?!=)', re.M)
+# A recipe header, read from just's grammar (GRAMMAR.md in the just
+# repository, 1.x): an optional `@` (the recipe does not echo its
+# commands), the name, then zero or more parameters, then a bare `:`. A
+# parameter is an optional `+` or `*` (variadic), an optional `$`
+# (exported), a name, and an optional default after `=`: a quoted or
+# backticked string, a parenthesised expression, or a bare word. So
+# `build:`, `@quiet:`, `foo dir='.' *args:`, `run +files:` and
+# `serve $PORT='8080':` are all headers. `(?!=)` excludes a `name := value`
+# assignment and `set`/`export` lines, just's other uses of a leading
+# identifier.
+# A parenthesised default may hold one level of calls inside it, as in
+# `(justfile_directory())`.
+_DEFAULT = (r"""(?:'[^'\n]*'|"[^"\n]*"|`[^`\n]*`"""
+            r'|\((?:[^()\n]|\([^()\n]*\))*\)|[\w.-]+)')
+_PARAMETER = r'[+*]?\$?[\w-]+(?:=' + _DEFAULT + r')?'
+JUST_RECIPE = re.compile(
+    r'^@?([a-zA-Z_][\w-]*)(?:[ \t]+' + _PARAMETER + r')*[ \t]*:(?!=)', re.M)
+# `alias b := build`: `just b` runs `build`, so an alias name counts as a
+# recipe for mention-checking.
+JUST_ALIAS = re.compile(r'^alias[ \t]+([a-zA-Z_][\w-]*)[ \t]*:=', re.M)
 # A just module declaration, e.g. `mod agent 'scripts/agent.just'`
 # (optionally `mod?`). `just agent <recipe>` dispatches through it, so the
 # module name counts as a recipe for mention-checking.
@@ -47,9 +60,10 @@ def find_justfile(root):
 
 
 def justfile_recipes(path):
-    """Recipe names plus module names from a justfile."""
+    """Recipe, alias and module names from a justfile."""
     text = COMMENT.sub('', path.read_text())
-    return set(JUST_RECIPE.findall(text)) | set(JUST_MOD.findall(text))
+    return (set(JUST_RECIPE.findall(text)) | set(JUST_ALIAS.findall(text))
+            | set(JUST_MOD.findall(text)))
 
 
 # just's command line, read from `just --help` (just 1.58.0), split by
