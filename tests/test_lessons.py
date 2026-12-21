@@ -1,13 +1,10 @@
 """lessons-index: entries, articles, numbering gaps and required fields,
 on fixture pages.
 
-There was also a parity case against the real index of the repo the
-check was generalized from, asserting it clean. That page was
-restructured upstream on 2026-09-27 -- inline `##` sections, with only
-long lessons as articles in the directory -- so it stopped being the
-shape this check models, and the case had no honest assertion left. The
-shape now lives only in fixtures; `examples/nixos-configs.toml` is the
-instrument that still points the check at the real repo."""
+These fixtures are the only cases this check is tested on. nixos-configs,
+whose lessons index the check was generalized from, does not run it: it
+checks that index with its own plugin (`tools/docchecks/lessons.py`,
+loaded by its `factcheck.toml`)."""
 import unittest
 
 from .helpers import Tree
