@@ -4,7 +4,9 @@ exists to catch, and the names it must leave alone.
 
 Run: python3 -m unittest tests.test_short_names
 """
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -64,6 +66,86 @@ class FindSites(unittest.TestCase):
     def test_syntax_error_propagates(self):
         with self.assertRaises(SyntaxError):
             short_names.find_sites("def (:\n")
+
+
+class AddedLines(unittest.TestCase):
+    def test_reads_new_side_line_ranges(self):
+        diff = (
+            "diff --git a/one.py b/one.py\n"
+            "--- a/one.py\n"
+            "+++ b/one.py\n"
+            "@@ -3 +3 @@\n"
+            "-old = 1\n"
+            "+new = 1\n"
+            "@@ -9,0 +10,2 @@\n"
+            "+added = 1\n"
+            "+added_too = 2\n"
+            "diff --git a/two.py b/two.py\n"
+            "--- a/two.py\n"
+            "+++ b/two.py\n"
+            "@@ -4,2 +3,0 @@\n"
+            "-gone = 1\n"
+            "-gone_too = 2\n"
+        )
+        self.assertEqual(short_names.parse_added_lines(diff),
+                         {"one.py": {3, 10, 11}})
+
+    def test_a_deleted_file_adds_no_lines(self):
+        diff = ("--- a/gone.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-x = 1\n")
+        self.assertEqual(short_names.parse_added_lines(diff), {})
+
+
+class ChangedLineRule(unittest.TestCase):
+    """The per-file count misses a line rewritten with its short name kept;
+    the changed-line rule reports it."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.git("init", "-q", "-b", "main")
+        (self.root / "code.py").write_text(
+            "values = [m for m in range(3)]\ny = 2\n")
+        self.commit("base")
+        self.git("checkout", "-q", "-b", "feature")
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=test",
+                        "-c", "user.email=test@example.invalid",
+                        "-c", "commit.gpgsign=false", *args],
+                       check=True, capture_output=True)
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+
+    def problems(self, base="main"):
+        changed = short_names.changed_lines(self.root, base)
+        return short_names.new_line_problems(self.root, changed)
+
+    def test_a_rewritten_line_that_keeps_its_name_is_reported(self):
+        (self.root / "code.py").write_text(
+            "values = [m for m in range(4)]\ny = 2\n")
+        self.commit("edit")
+        found = self.problems()
+        self.assertEqual(len(found), 1, found)
+        self.assertTrue(found[0].startswith("code.py:1: `m`"), found)
+
+    def test_an_untouched_line_is_left_to_the_baseline(self):
+        (self.root / "code.py").write_text(
+            "values = [m for m in range(3)]\ny = 2\nresult = 3\n")
+        self.commit("add a line")
+        self.assertEqual(self.problems(), [])
+
+    def test_uncommitted_edits_count(self):
+        (self.root / "code.py").write_text(
+            "values = [m for m in range(3)]\ny = 3\n")
+        found = self.problems()
+        self.assertEqual(len(found), 1, found)
+        self.assertTrue(found[0].startswith("code.py:2: `y`"), found)
+
+    def test_a_missing_base_is_none(self):
+        self.assertIsNone(short_names.changed_lines(self.root, "origin/nope"))
 
 
 if __name__ == "__main__":
