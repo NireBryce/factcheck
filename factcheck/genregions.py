@@ -24,6 +24,7 @@ import re
 
 from . import capabilities
 from .mdcore import fences
+from .textfile import read_text
 
 START = re.compile(r'(?m)^<!-- generated:([\w-]+)\b[^\n]*-->[ \t]*$')
 END = '<!-- /generated -->'
@@ -172,7 +173,7 @@ def run(root, pages, write):
     from .findings import Finding
     findings, notes, seen = [], [], {}
     for page in pages:
-        text = page.read_text()
+        text = read_text(page)
         rel = page.relative_to(root).as_posix()
         scan = _unfenced(text)
         starts = START.findall(scan)

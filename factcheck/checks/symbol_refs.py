@@ -48,6 +48,7 @@ from ..gitfiles import NotAGitCheckout, tracked_files
 from ..mdcore import fences
 from ..registry import check
 from .paths import DEFAULT_EXTS, normalize
+from ..textfile import read_text
 
 SYMBOL_OK = re.compile(r'<!--\s*symbol-ok:[^>]*-->')
 MENTION = re.compile(
@@ -144,7 +145,7 @@ def check_symbol_refs(root, cfg):
     def read(rel):
         if rel not in texts:
             try:
-                texts[rel] = (root / rel).read_text()
+                texts[rel] = read_text(root / rel)
             except (OSError, UnicodeDecodeError):
                 texts[rel] = None
         return texts[rel]
@@ -154,7 +155,7 @@ def check_symbol_refs(root, cfg):
     findings = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
-        for lineno, line, line_kind in fences.scan_lines(path.read_text()):
+        for lineno, line, line_kind in fences.scan_lines(read_text(path)):
             if line_kind != fences.TEXT or SYMBOL_OK.search(line):
                 continue
             for mention in MENTION.finditer(line):

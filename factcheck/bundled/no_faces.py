@@ -43,6 +43,7 @@ from ..findings import Finding
 from ..gitfiles import tracked_files
 from ..globs import glob_regex
 from ..registry import check
+from ..textfile import read_text
 
 ALLOW_MARKER = "no-faces: allow"
 
@@ -144,7 +145,7 @@ def check_no_faces(root, cfg):
         if path.is_symlink() or not path.is_file():
             continue  # a link's target is checked as its own file
         try:
-            text = path.read_text(encoding='utf-8')
+            text = read_text(path)
         except UnicodeDecodeError:
             continue  # binary
         for number, face in faces.in_text(text):

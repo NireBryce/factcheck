@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from factcheck import cli
+from factcheck import cli, registry
 
 
 def run(*argv):
@@ -39,6 +39,58 @@ class CheckRoot(unittest.TestCase):
         rc, out = run('--root', str(self.root / 'nope'), 'check')
         self.assertEqual(rc, 2)
         self.assertIn('not a directory', out)
+
+    def test_a_flag_without_its_value_is_a_usage_error(self):
+        for flag in ('--root', '--config'):
+            rc, out = run('check', flag)
+            self.assertEqual(rc, 2, flag)
+            self.assertIn(f'{flag} needs a value', out)
+
+    def test_a_config_path_that_names_no_file_is_a_usage_error(self):
+        rc, out = run('--root', str(self.root), '--config',
+                      str(self.root / 'nope.toml'), 'check')
+        self.assertEqual(rc, 2)
+        self.assertIn('nope.toml: no such file', out)
+        self.assertNotIn('no findings', out)
+
+    def test_a_config_that_is_not_toml_is_a_usage_error(self):
+        (self.root / 'factcheck.toml').write_text('[scopes\n')
+        rc, out = run('--root', str(self.root), 'check')
+        self.assertEqual(rc, 2)
+        self.assertIn('factcheck.toml: not valid TOML', out)
+
+    def test_a_page_that_is_not_utf8_names_the_file_and_fails(self):
+        (self.root / 'latin1.md').write_bytes('caf\xe9\n'.encode('latin-1'))
+        rc, out = run('--root', str(self.root), 'conflicts')
+        self.assertEqual(rc, 2)
+        self.assertIn('conflicts: could not run -- latin1.md is not UTF-8 '
+                      'text', out)
+        self.assertNotIn('Traceback', out)
+        self.assertNotIn('no findings', out)
+
+    def test_a_plugin_reading_a_non_utf8_file_fails_without_traceback(self):
+        saved = dict(registry.CHECKS)
+
+        def restore_checks():
+            registry.CHECKS.clear()
+            registry.CHECKS.update(saved)
+
+        self.addCleanup(restore_checks)
+        (self.root / 'latin1.md').write_bytes('caf\xe9\n'.encode('latin-1'))
+        (self.root / 'plugin.py').write_text(
+            'from factcheck.registry import check\n'
+            '\n'
+            "@check('reads-latin1')\n"
+            'def reads_latin1(root, cfg):\n'
+            "    (root / 'latin1.md').read_text(encoding='utf-8')\n"
+            '    return []\n')
+        (self.root / 'factcheck.toml').write_text(
+            '[plugins]\nload = ["plugin.py"]\n')
+        rc, out = run('--root', str(self.root), 'reads-latin1')
+        self.assertEqual(rc, 2)
+        self.assertIn('reads-latin1: could not run -- a file it read is not '
+                      'UTF-8 text', out)
+        self.assertNotIn('Traceback', out)
 
     def test_outside_git_each_git_check_says_so_and_the_run_fails(self):
         rc, out = run('check', str(self.root))

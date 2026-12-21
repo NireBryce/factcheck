@@ -24,6 +24,7 @@ from ..fixers import fixer
 from ..markers import MarkerError, body, is_markdown, scan, splice, trimmed
 from .mirrors import around, first_difference
 from ..registry import check
+from ..textfile import read_text
 
 
 class LibraryError(ValueError):
@@ -51,7 +52,7 @@ def library(root, cfg):
             raise LibraryError(f"block {name!r} is defined twice in the "
                                f"library: {sources[name]} and {file.name}")
         try:
-            lines = file.read_text(encoding='utf-8').splitlines()
+            lines = read_text(file).splitlines()
         except UnicodeDecodeError:
             raise LibraryError(f"block library file {file.name} is not "
                                f"UTF-8 text; the library holds only "
@@ -148,7 +149,7 @@ def fix_blocks(root, cfg, files):
             return 2
         rel = path.relative_to(root).as_posix()
         try:
-            text = path.read_text(encoding='utf-8')
+            text = read_text(path)
         except UnicodeDecodeError:
             print(f"fix-blocks: {rel} is not UTF-8 text; not rewriting it")
             status = 1

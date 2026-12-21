@@ -53,6 +53,33 @@ class Recipes(Tree):
         self.write('docs/guide.md', 'run `just publish`.\n')
         self.assertEqual(self.findings(), [])
 
+    def test_every_header_form_in_the_grammar_is_a_recipe(self):
+        self.write('.justfile', JUSTFILE + (
+            "@quiet:\n    echo hi\n"
+            "variadic +args:\n    echo {{args}}\n"
+            "exported $FOO:\n    echo $FOO\n"
+            "_private:\n    true\n"
+            "spaced name='a b' url='http://x':\n    true\n"
+            "computed dir=(justfile_directory()):\n    true\n"
+            "alias q := quiet\n"))
+        self.write('docs/guide.md',
+                   'run `just quiet`, `just variadic x y`, `just exported 1`,'
+                   ' `just _private`, `just spaced`, `just computed` and '
+                   '`just q`.\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_assignments_and_settings_are_not_recipes(self):
+        self.write('.justfile', JUSTFILE + (
+            "version := '1'\n"
+            "export TOKEN := 'x'\n"
+            "set shell := ['bash', '-c']\n"))
+        self.write('docs/guide.md',
+                   'run `just version`, `just export` or `just set`.\n')
+        self.assertEqual(
+            sorted(finding.message.split("'")[1]
+                   for finding in self.findings()),
+            ['export', 'set', 'version'])
+
     def test_no_justfile_no_config_passes(self):
         (self.root / '.justfile').unlink()
         self.write('docs/guide.md', 'no just here\n')

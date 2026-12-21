@@ -53,6 +53,19 @@ class Rules(Tree):
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['UNLISTED RULE'])
 
+    def test_missing_pointer_is_one_finding(self):
+        (self.root / 'AGENTS.md').unlink()
+        found = self.findings()
+        self.assertEqual([finding.tag for finding in found],
+                         ['MISSING POINTER'])
+        self.assertIn('AGENTS.md', found[0].path)
+
+    def test_configured_pointer_is_read(self):
+        (self.root / 'AGENTS.md').unlink()
+        self.write('docs/POINTER.md', 'Rules: `.agents/rules/good.md`.\n')
+        self.assertEqual(
+            self.findings({'rules': {'pointer': 'docs/POINTER.md'}}), [])
+
     def test_no_frontmatter(self):
         self.write('.agents/rules/good.md', '# just prose\n')
         f = self.findings()

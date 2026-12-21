@@ -35,10 +35,12 @@ ancestor tool:
 All configuration is optional: with no config file, `docs` and `pages`
 default to every non-symlink markdown file under the root.
 """
+import os
 import tomllib
 from pathlib import Path, PurePosixPath
 
 from .globs import glob_regex
+from .textfile import NotText, read_text
 
 CONFIG_FILE = '.agents/factcheck'
 LEGACY_CONFIG_FILE = 'factcheck.toml'
@@ -67,18 +69,31 @@ class Config:
         excludes += [glob_regex(p)
                      for p in scopes.get(f'{name}-exclude', [])]
         out = {}
-        for p in self.root.rglob('*'):
-            rel = PurePosixPath(p.relative_to(self.root))
-            if p.is_symlink() or not p.is_file():
-                continue
-            if '.git' in rel.parts:
-                continue
-            rel_posix = rel.as_posix()
+        for rel_posix, path in self._files():
             if any(rx.match(rel_posix) for rx in excludes):
                 continue
             if any(rx.match(rel_posix) for rx in includes):
-                out[rel_posix] = p
-        return [out[k] for k in sorted(out)]
+                out[rel_posix] = path
+        return [out[rel] for rel in sorted(out)]
+
+    def _files(self):
+        """(repo-relative posix path, Path) for every regular file under
+        the root that is not a symlink, without entering `.git` or a
+        symlinked directory. Pruning `.git` during the walk, instead of
+        filtering its files out afterwards, is what keeps a scope cheap:
+        in a repository with history, most files on disk are under it."""
+        for directory, subdirs, files in os.walk(self.root):
+            subdirs[:] = [name for name in subdirs if name != '.git'
+                          and not os.path.islink(
+                              os.path.join(directory, name))]
+            rel_dir = PurePosixPath(
+                Path(directory).relative_to(self.root).as_posix())
+            for name in files:
+                full = os.path.join(directory, name)
+                if name == '.git' or os.path.islink(full) \
+                        or not os.path.isfile(full):
+                    continue
+                yield (rel_dir / name).as_posix(), Path(full)
 
     def disabled(self):
         """Check names switched off in `[checks] disabled = [...]`. Used
@@ -88,13 +103,30 @@ class Config:
         return set(self.section('checks').get('disabled', []))
 
 
+class ConfigError(ValueError):
+    """The config file cannot be used: an explicit path that names no
+    file, or text that is not valid TOML. The CLI prints it and exits 2."""
+
+
 def load(root, path=None):
     """Config for `root`: `path` if given, else `<root>/.agents/factcheck`,
-    else the legacy root-level `factcheck.toml`. A missing file is not an
-    error -- everything has a default."""
+    else the legacy root-level `factcheck.toml`. With no `path`, a missing
+    file is not an error, because everything has a default. A `path` that
+    names no file is a ConfigError: running on defaults would check the
+    repository against settings nobody chose. A file that is not valid
+    TOML is a ConfigError naming the file and the parser's message."""
+    if path and not Path(path).is_file():
+        raise ConfigError(f"--config {path}: no such file")
     candidates = ([Path(path)] if path else
                   [root / CONFIG_FILE, root / LEGACY_CONFIG_FILE])
-    for p in candidates:
-        if p.is_file():
-            return Config(root, tomllib.loads(p.read_text()), source=p)
+    for candidate in candidates:
+        if candidate.is_file():
+            try:
+                data = tomllib.loads(read_text(candidate))
+            except NotText as error:
+                raise ConfigError(str(error)) from None
+            except tomllib.TOMLDecodeError as error:
+                raise ConfigError(
+                    f"{candidate}: not valid TOML: {error}") from None
+            return Config(root, data, source=candidate)
     return Config(root)

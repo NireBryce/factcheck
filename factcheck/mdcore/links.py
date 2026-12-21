@@ -33,5 +33,18 @@ def prose(text):
 
 def link_targets(text):
     """Match objects for every markdown link outside code; group(1) is the
-    target."""
+    target, which may still carry a title (see `destination`)."""
     return MD_LINK.finditer(prose(text))
+
+
+def destination(target):
+    """The link destination in a `(...)` target, without its title.
+    CommonMark's link destination is either `<...>`, which may contain
+    spaces, or a run of characters with no space in it; a title
+    (`"..."` or `'...'`) follows after whitespace. So `b.md "B page"` is
+    the file `b.md` with the title `B page`."""
+    target = target.strip()
+    if target.startswith('<'):
+        end = target.find('>')
+        return target[1:end] if end > 0 else target
+    return target.split(maxsplit=1)[0] if target else target

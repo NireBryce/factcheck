@@ -43,6 +43,7 @@ from ..findings import Finding
 from ..mdcore import fences
 from ..mdcore.headings import HEADING
 from ..registry import check
+from ..textfile import read_text
 
 WORD = re.compile(r'[a-z][\w-]*')
 COMMAND_OK = re.compile(r'<!--\s*command-ok:[^>]*-->')
@@ -82,7 +83,7 @@ def tree_paths(root, cfg):
         rx = re.compile(src['pattern'])
         path = root / src['file']
         if path.is_file():
-            for line in path.read_text().splitlines():
+            for line in read_text(path).splitlines():
                 m = rx.search(line)
                 if m:
                     raw.append(m.group(1))
@@ -160,7 +161,7 @@ def check_commands(root, cfg):
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
         section_level = None            # level of the open table heading
-        for n, line, kind in fences.scan_lines(path.read_text()):
+        for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT:
                 continue
             h = HEADING.match(line)
@@ -172,7 +173,7 @@ def check_commands(root, cfg):
                     section_level = level
             if COMMAND_OK.search(line):
                 continue
-            where = f'{rel}:{n}'
+            where = f'{rel}:{lineno}'
             for m in mention.finditer(line):
                 f = judge(leading_words(m.group(1)), prog, paths, kids,
                           where)

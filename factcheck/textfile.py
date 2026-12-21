@@ -1,0 +1,34 @@
+"""Reading a text file the way every check does.
+
+A check reads each file in its scope as UTF-8. A file that is not UTF-8
+text (a binary file a glob caught, a page saved in another encoding)
+raises NotText, which names the file; the runner reports it as a check
+that could not run, never as a traceback. Reading through here also keeps
+the encoding out of the locale, which `Path.read_text()` would use."""
+
+
+class NotText(UnicodeDecodeError):
+    """A file a check read is not UTF-8 text. A UnicodeDecodeError, so a
+    check or plugin that already catches that one, to skip a binary file,
+    still does."""
+
+    def __init__(self, path, error):
+        super().__init__(error.encoding, error.object, error.start,
+                         error.end, error.reason)
+        self.path = path
+
+    def describe(self, shown_path):
+        """The message, naming the file as `shown_path`."""
+        return (f"{shown_path} is not UTF-8 text ({self.reason} at byte "
+                f"{self.start})")
+
+    def __str__(self):
+        return self.describe(self.path)
+
+
+def read_text(path):
+    """The file's text, decoded as UTF-8. Raises NotText otherwise."""
+    try:
+        return path.read_text(encoding='utf-8')
+    except UnicodeDecodeError as error:
+        raise NotText(path, error) from None

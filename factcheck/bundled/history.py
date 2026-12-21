@@ -27,6 +27,7 @@ import subprocess
 from .. import gitfiles
 from ..findings import Finding
 from ..registry import check
+from ..textfile import read_text
 
 ENTRY_NUM = re.compile(r'\*\*§(\d+)\*\*')
 SECTION_NUM = re.compile(r'^#{1,6}\s+(\d+)\.\s', re.M)
@@ -85,20 +86,21 @@ def check_history(root, cfg):
     if not page_rel:
         return []
     tracked = set(gitfiles.tracked_files(root))
-    head = page_numbers((root / page_rel).read_text())
-    ghosts = {n: s for n, s in removed_numbers(root, page_rel).items()
-              if n not in head}
+    head = page_numbers(read_text(root / page_rel))
+    ghosts = {number: sha for number, sha
+              in removed_numbers(root, page_rel).items()
+              if number not in head}
     findings = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
         if rel == page_rel:
             continue  # the index is the source of the numbers, not a cite
-        for m in CITED.finditer(path.read_text()):
-            n = int(m.group(1))
-            if n in ghosts:
+        for match in CITED.finditer(read_text(path)):
+            number = int(match.group(1))
+            if number in ghosts:
                 findings.append(Finding(
                     'GHOST LESSON', str(path),
-                    f"cites §{n}, which left the lessons index in "
-                    f"{ghosts[n]} -- restore the lesson or fix the "
+                    f"cites §{number}, which left the lessons index in "
+                    f"{ghosts[number]} -- restore the lesson or fix the "
                     f"citation", review=True))
     return findings

@@ -22,6 +22,13 @@ class DocRefs(Tree):
         self.assertEqual(len(f), 1)
         self.assertEqual(f[0].tag, 'UNKNOWN HELPER')
 
+    def test_a_variadic_or_quiet_helper_is_known(self):
+        self.write('.agents/scripts/agent.just',
+                   'show:\nlessons +paths:\n@where:\n')
+        self.write('docs/guide.md', 'run `just agent lessons x` and '
+                                    '`just agent where`.\n')
+        self.assertEqual(self.findings(), [])
+
     def test_helper_placeholder_skipped(self):
         self.write('docs/guide.md', 'run `just agent <helper>`.\n')
         self.assertEqual(self.findings(), [])
@@ -31,6 +38,23 @@ class DocRefs(Tree):
                    'see `.agents/skills/nope-x/` and skill nope-y now.\n')
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
+
+    def test_every_configured_skills_dir_is_read(self):
+        dirs = {'skills': {'dirs': ['.agents/skills', 'extra/skills']}}
+        self.write('extra/skills/other-skill/SKILL.md', 'x\n')
+        self.write('docs/guide.md',
+                   'see `extra/skills/other-skill/` and skill other-skill, '
+                   'but not `extra/skills/nope-x/`.\n')
+        found = self.findings(dirs)
+        self.assertEqual([finding.tag for finding in found],
+                         ['UNKNOWN SKILL'])
+        self.assertIn("'nope-x' names no directory under .agents/skills, "
+                      "extra/skills", found[0].message)
+
+    def test_no_skills_dir_checks_no_skill_mentions(self):
+        self.write('docs/guide.md',
+                   'files live in /usr/bin; see skill nope-x.\n')
+        self.assertEqual(self.findings({'skills': {'dirs': []}}), [])
 
     def test_plain_skill_requires_hyphen(self):
         self.write('docs/guide.md', 'that skill set is large.\n')

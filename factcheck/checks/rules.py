@@ -12,6 +12,7 @@ from ..findings import Finding
 from ..globs import glob_regex
 from ..gitfiles import tracked_files
 from ..registry import check
+from ..textfile import read_text
 
 # A rule's frontmatter: `---\n...\n---\n` opening the file, strict on
 # purpose.
@@ -26,8 +27,8 @@ SEE = ("a rule that never loads protects nothing: fix the frontmatter or "
 def rule_files(root, rules_dir):
     """`<rules_dir>/**/*.md`, sorted. Missing dir means the repo has no
     path-scoped rules: nothing to check."""
-    d = root / rules_dir
-    return sorted(d.rglob('*.md')) if d.is_dir() else []
+    rules_path = root / rules_dir
+    return sorted(rules_path.rglob('*.md')) if rules_path.is_dir() else []
 
 
 def rule_globs(root, rules_dir):
@@ -36,39 +37,51 @@ def rule_globs(root, rules_dir):
     out = {}
     base = root / rules_dir
     for path in rule_files(root, rules_dir):
-        m = RULE_FRONTMATTER.match(path.read_text())
-        lines = m.group(1).splitlines() if m else []
+        frontmatter = RULE_FRONTMATTER.match(read_text(path))
+        lines = frontmatter.group(1).splitlines() if frontmatter else []
         out[path.relative_to(base).as_posix()] = [
-            i.group(1) for i in map(RULE_PATH_ITEM.match, lines) if i]
+            item.group(1) for item in map(RULE_PATH_ITEM.match, lines)
+            if item]
     return out
 
 
 @check('rules', order=160)
 def check_rules(root, cfg):
-    s = cfg.section('rules')
-    rules_dir = s.get('dir', '.agents/rules')
-    pointer = s.get('pointer', 'AGENTS.md')
+    settings = cfg.section('rules')
+    rules_dir = settings.get('dir', '.agents/rules')
+    pointer = settings.get('pointer', 'AGENTS.md')
     findings = []
     rules = rule_files(root, rules_dir)
     if not rules:
         return findings
     tracked = tracked_files(root)
-    pointer_text = (root / pointer).read_text()
+    # A missing pointer file is one finding, not one per rule: every rule
+    # is unlisted for the same reason.
+    pointer_path = root / pointer
+    if pointer_path.is_file():
+        pointer_text = read_text(pointer_path)
+    else:
+        pointer_text = None
+        findings.append(Finding(
+            'MISSING POINTER', pointer,
+            f"no such file -- the rules under {rules_dir} are named "
+            f"nowhere a harness without rule support would read", see=SEE))
     for path in rules:
         rel = path.relative_to(root).as_posix()
-        if rel not in pointer_text:
+        if pointer_text is not None and rel not in pointer_text:
             findings.append(Finding(
                 'UNLISTED RULE', rel,
                 f"{pointer} does not name it -- harnesses without rule "
                 f"support would never see it", see=SEE))
-        m = RULE_FRONTMATTER.match(path.read_text())
-        if not m:
+        frontmatter = RULE_FRONTMATTER.match(read_text(path))
+        if not frontmatter:
             findings.append(Finding(
                 'RULE FRONTMATTER', rel,
                 "no leading --- frontmatter block -- without `paths:` it "
                 "loads in every session", see=SEE))
             continue
-        lines = [l for l in m.group(1).splitlines() if l.strip()]
+        lines = [line for line in frontmatter.group(1).splitlines()
+                 if line.strip()]
         if not lines or lines[0].rstrip() != 'paths:':
             findings.append(Finding(
                 'RULE FRONTMATTER', rel,
@@ -88,11 +101,12 @@ def check_rules(root, cfg):
         if not globs:
             findings.append(Finding(
                 'RULE FRONTMATTER', rel, "`paths:` is empty", see=SEE))
-        for g in globs:
-            rx = glob_regex(g)
-            if not any(rx.match(f) for f in tracked):
+        for glob in globs:
+            glob_rx = glob_regex(glob)
+            if not any(glob_rx.match(tracked_path)
+                       for tracked_path in tracked):
                 findings.append(Finding(
                     'DEAD RULE GLOB', rel,
-                    f"{g!r} matches no tracked file -- the rule would "
+                    f"{glob!r} matches no tracked file -- the rule would "
                     f"never load", see=SEE))
     return findings

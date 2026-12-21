@@ -38,6 +38,28 @@ class Links(Tree):
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['BROKEN LINK'])
 
+    def test_a_link_title_is_not_part_of_the_path(self):
+        self.write('docs/b.md', 'x\n')
+        self.write('docs/a.md',
+                   '[titled](b.md "B page")\n'
+                   "[single](b.md 'B page')\n"
+                   '[angled](<b.md> "B page")\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_a_titled_link_to_a_missing_file_names_only_the_path(self):
+        self.write('docs/a.md', '[gone](gone.md "Gone page")\n')
+        found = self.findings()
+        self.assertEqual([finding.tag for finding in found], ['BROKEN LINK'])
+        self.assertIn('docs/gone.md does not exist', found[0].message)
+        self.assertNotIn('Gone page does not exist', found[0].message)
+
+    def test_angle_brackets_keep_a_space_in_the_path(self):
+        self.write('docs/b page.md', 'x\n')
+        self.write('docs/a.md', '[b](<b page.md>)\n[c](<c page.md>)\n')
+        found = self.findings()
+        self.assertEqual(len(found), 1)
+        self.assertIn('c page.md', found[0].message)
+
 
 if __name__ == '__main__':
     unittest.main()

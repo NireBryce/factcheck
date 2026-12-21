@@ -18,8 +18,9 @@ from ..bundled import dates
 from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
-from .recipes import justfile_recipes
-from .skills import SKILL_MENTION
+from .recipes import find_justfile, justfile_recipes, mention_recipe
+from .skills import SKILL_MENTION, skill_dirs, unknown_skill_where
+from ..textfile import read_text
 
 FRONTMATTER_NAME = re.compile(r'^name: (.+)$', re.M)
 FRONTMATTER_DESC = re.compile(r'^description: (.+)$', re.M)
@@ -97,15 +98,14 @@ def _just_mentions_in_skill(text):
 
 
 def _recipe_name(mention):
-    """The recipe a `just` mention runs: the first word after any leading
-    NAME=value variable overrides, or None when there is none or it is a
-    placeholder such as `<recipe>`."""
-    tokens = mention.split()
-    while tokens and '=' in tokens[0]:
-        tokens.pop(0)
-    if not tokens or '<' in tokens[0]:
+    """The recipe a `just` mention runs, read the way the `recipes` check
+    reads one (`recipes.mention_recipe`: overrides and just's own flags
+    are stepped over), or None when there is none or it is a placeholder
+    such as `<recipe>`."""
+    name = mention_recipe(mention)
+    if name is None or '<' in name:
         return None
-    return tokens[0]
+    return name
 
 
 # YAML problems in frontmatter that make the parse fail. Each rule below
@@ -443,18 +443,27 @@ def check_skill_files(root, cfg):
         r'`((?:' + '|'.join(re.escape(p) for p in st['rooted-prefixes'])
         + r')/[\w./-]+)`')
 
-    skills_dirs = cfg.section('skills').get('dirs', ['.agents/skills'])
-    skills_dir = root / skills_dirs[0]
-    if not skills_dir.exists():
+    # Every configured skills dir, as `skills` reads them: a skill in the
+    # second dir is a real skill, and its files are checked too.
+    real, skills_dirs = skill_dirs(root, cfg)
+    existing = [root / name for name in skills_dirs if (root / name).is_dir()]
+    if not existing:
         return []
-    jf = root / (cfg.section('recipes').get('justfile') or '.justfile')
-    recipes = justfile_recipes(jf) if jf.exists() else set()
-    real = {p.name for p in skills_dir.iterdir() if p.is_dir()}
+    # The justfile `recipes` reads: the configured one, else the one just
+    # finds by default. With none there, the repo does not use just, and
+    # a configured one that is missing is already `recipes`' finding, so
+    # mentions are not checked (None) rather than all reported.
+    configured = cfg.section('recipes').get('justfile')
+    jf = root / configured if configured else find_justfile(root)
+    recipes = (justfile_recipes(jf) if jf is not None and jf.exists()
+               else None)
+    skill_md_files = sorted({path for skills_dir in existing
+                             for path in skills_dir.rglob('*.md')})
 
     findings = []
-    for path in sorted(skills_dir.rglob('*.md')):
+    for path in skill_md_files:
         rel = path.relative_to(root)
-        text = path.read_text()
+        text = read_text(path)
 
         # Relative links (a narrower shape than links': no percent-decoding
         # yet no fragment checking -- the file half only).
@@ -473,7 +482,7 @@ def check_skill_files(root, cfg):
             if mention in seen:
                 continue
             seen.add(mention)
-            name = _recipe_name(mention)
+            name = _recipe_name(mention) if recipes is not None else None
             if name is None:
                 continue
             if name not in recipes:
@@ -496,7 +505,7 @@ def check_skill_files(root, cfg):
             if name not in real:
                 findings.append(Finding(
                     'UNKNOWN SKILL', str(rel),
-                    f"'{name}' has no {skills_dirs[0]}/{name}/ directory"))
+                    f"'{name}' {unknown_skill_where(name, skills_dirs)}"))
 
         if path.name != 'SKILL.md':
             continue

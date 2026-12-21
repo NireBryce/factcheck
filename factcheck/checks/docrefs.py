@@ -24,7 +24,9 @@ from ..findings import Finding
 from ..mdcore import fences
 from ..mdcore.headings import iter_headings
 from ..registry import check
-from .recipes import COMMENT, JUST_MENTION, JUST_RECIPE
+from .recipes import JUST_MENTION, justfile_recipes
+from .skills import skill_dirs, unknown_skill_where
+from ..textfile import read_text
 
 SEE = ("a reference the repo stopped agreeing with: fix the doc or find "
        "where the thing went")
@@ -114,26 +116,32 @@ def check_docrefs(root, cfg):
     # No default beyond empty: the source repo's lessons tree and
     # -history pages both used to sit here (#20).
     exempt = [re.compile(rx) for rx in s.get('exempt', ())]
-    skills_dirs = cfg.section('skills').get('dirs', ['.agents/skills'])
-    skills_dir = root / skills_dirs[0]
+    # Every configured skills dir, as `skills` reads them.
+    real, skills_dirs = skill_dirs(root, cfg)
 
     agent = None
     if agent_path:
-        p = root / agent_path
-        if p.exists():
-            agent = set(JUST_RECIPE.findall(COMMENT.sub('', p.read_text())))
-    real = ({p.name for p in skills_dir.iterdir() if p.is_dir()}
-            if skills_dir.exists() else set())
+        agent_file = root / agent_path
+        if agent_file.exists():
+            agent = justfile_recipes(agent_file)
     pages = cfg.scope('pages')
-    skill_path = re.compile(
-        re.escape(skills_dirs[0].rstrip('/')) + r'/([A-Za-z][\w-]*)')
+    # With no skills dir configured there is no skill to resolve a name
+    # against, so skill mentions are not checked; an empty alternation
+    # would also match every `/word`.
+    skill_patterns = ()
+    if skills_dirs:
+        skill_path = re.compile(
+            '(?:' + '|'.join(re.escape(name.rstrip('/'))
+                             for name in skills_dirs)
+            + r')/([A-Za-z][\w-]*)')
+        skill_patterns = (skill_path, SKILL_PLAIN)
 
     findings = []
     for path in cfg.scope('docs') + [
             p for d in skills_dirs
             for p in (sorted((root / d).rglob('*.md'))
                       if (root / d).is_dir() else [])]:
-        text = path.read_text()
+        text = read_text(path)
         rel = (path.relative_to(root).as_posix()
                if path.is_relative_to(root) else str(path))
 
@@ -151,18 +159,18 @@ def check_docrefs(root, cfg):
                         f"`just {m.group(1)}` -- '{helper}' is not a recipe "
                         f"in {agent_path}", see=SEE))
 
-        for rx in (skill_path, SKILL_PLAIN):
-            for m in rx.finditer(text):
-                name = m.group(1)
-                line = text[text.rfind('\n', 0, m.start()) + 1:
-                            text.find('\n', m.end())]
+        for pattern in skill_patterns:
+            for mention in pattern.finditer(text):
+                name = mention.group(1)
+                line = text[text.rfind('\n', 0, mention.start()) + 1:
+                            text.find('\n', mention.end())]
                 if 'git log' in line:
                     continue  # `git log -- <path>` finds a REMOVED skill
                 if name not in real:
                     findings.append(Finding(
                         'UNKNOWN SKILL', rel,
-                        f"'{name}' has no {skills_dirs[0]}/{name}/ "
-                        f"directory", see=SEE))
+                        f"'{name}' {unknown_skill_where(name, skills_dirs)}",
+                        see=SEE))
 
         for old, new in moved.items():
             for m in re.finditer(
@@ -200,12 +208,12 @@ def check_docrefs(root, cfg):
                     continue
                 q = qm.group(1) or qm.group(2)
                 want = _norm_heading(q)
-                heads = [_norm_heading(h)
-                         for _, h in iter_headings(target.read_text())]
+                heads = [_norm_heading(heading)
+                         for _, heading in iter_headings(read_text(target))]
                 if want and not any(
-                        any(h[i:i + len(want)] == want
-                            for i in range(len(h) - len(want) + 1))
-                        for h in heads):
+                        any(heading[offset:offset + len(want)] == want
+                            for offset in range(len(heading) - len(want) + 1))
+                        for heading in heads):
                     findings.append(Finding(
                         'UNKNOWN SECTION', rel,
                         f'heading "{q}" is not in '

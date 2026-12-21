@@ -39,6 +39,7 @@ from ..findings import Finding
 from ..gitfiles import NotAGitCheckout, tracked_files
 from ..mdcore import fences
 from ..registry import check
+from ..textfile import read_text
 
 DEFAULT_EXTS = ['.nix', '.py', '.sh', '.md', '.yaml', '.yml', '.json',
                 '.toml']
@@ -101,7 +102,7 @@ def check_paths(root, cfg):
     findings = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
-        for n, line, kind in fences.scan_lines(path.read_text()):
+        for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT or PATH_OK.search(line):
                 continue
             for m in rx.finditer(line):
@@ -110,7 +111,7 @@ def check_paths(root, cfg):
                     continue
                 if not resolves(tok, tracked, suffixes):
                     findings.append(Finding(
-                        'STALE PATH', f'{rel}:{n}',
+                        'STALE PATH', f'{rel}:{lineno}',
                         f"`{tok}` names no tracked file", review=True,
                         see=SEE))
     return findings
