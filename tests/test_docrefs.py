@@ -51,6 +51,11 @@ class DocRefs(Tree):
         self.assertIn("'nope-x' names no directory under .agents/skills, "
                       "extra/skills", found[0].message)
 
+    def test_no_skills_dir_checks_no_skill_mentions(self):
+        self.write('docs/guide.md',
+                   'files live in /usr/bin; see skill nope-x.\n')
+        self.assertEqual(self.findings({'skills': {'dirs': []}}), [])
+
     def test_plain_skill_requires_hyphen(self):
         self.write('docs/guide.md', 'that skill set is large.\n')
         self.assertEqual(self.findings(), [])

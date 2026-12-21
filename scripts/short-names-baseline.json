@@ -12,7 +12,7 @@
   "factcheck/bundled/siblings.py": 11,
   "factcheck/checks/commands.py": 36,
   "factcheck/checks/counts.py": 25,
-  "factcheck/checks/docrefs.py": 35,
+  "factcheck/checks/docrefs.py": 31,
   "factcheck/checks/drift.py": 54,
   "factcheck/checks/fixrefs.py": 69,
   "factcheck/checks/generated.py": 7,

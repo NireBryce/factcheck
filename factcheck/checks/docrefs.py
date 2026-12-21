@@ -125,9 +125,16 @@ def check_docrefs(root, cfg):
         if agent_file.exists():
             agent = justfile_recipes(agent_file)
     pages = cfg.scope('pages')
-    skill_path = re.compile(
-        '(?:' + '|'.join(re.escape(name.rstrip('/')) for name in skills_dirs)
-        + r')/([A-Za-z][\w-]*)')
+    # With no skills dir configured there is no skill to resolve a name
+    # against, so skill mentions are not checked; an empty alternation
+    # would also match every `/word`.
+    skill_patterns = ()
+    if skills_dirs:
+        skill_path = re.compile(
+            '(?:' + '|'.join(re.escape(name.rstrip('/'))
+                             for name in skills_dirs)
+            + r')/([A-Za-z][\w-]*)')
+        skill_patterns = (skill_path, SKILL_PLAIN)
 
     findings = []
     for path in cfg.scope('docs') + [
@@ -152,11 +159,11 @@ def check_docrefs(root, cfg):
                         f"`just {m.group(1)}` -- '{helper}' is not a recipe "
                         f"in {agent_path}", see=SEE))
 
-        for rx in (skill_path, SKILL_PLAIN):
-            for m in rx.finditer(text):
-                name = m.group(1)
-                line = text[text.rfind('\n', 0, m.start()) + 1:
-                            text.find('\n', m.end())]
+        for pattern in skill_patterns:
+            for mention in pattern.finditer(text):
+                name = mention.group(1)
+                line = text[text.rfind('\n', 0, mention.start()) + 1:
+                            text.find('\n', mention.end())]
                 if 'git log' in line:
                     continue  # `git log -- <path>` finds a REMOVED skill
                 if name not in real:
