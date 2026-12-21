@@ -31,7 +31,7 @@ point to.
 | Turn factcheck on in an existing repository | [guides/rolling-out-factcheck.md](guides/rolling-out-factcheck.md) |
 | Write a check for your own repository | [guides/writing-a-plugin.md](guides/writing-a-plugin.md) |
 | Keep text that appears in several files the same | [guides/keeping-copies-in-step.md](guides/keeping-copies-in-step.md), then the book's [chapter](../book/src/keeping-copies-in-step.md) |
-| Move a check between factcheck and a consumer | [internals/extraction.md](internals/extraction.md) |
+| Move a plugin of yours into factcheck | [guides/moving-a-plugin-into-factcheck.md](guides/moving-a-plugin-into-factcheck.md) |
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
 | Change or build the book | [internals/maintaining-the-book.md](internals/maintaining-the-book.md) |
@@ -46,10 +46,11 @@ point to.
 
 - [guides/](guides/00-INDEX.md) holds the guides for a maintainer who
   runs factcheck on their own repository: rolling it out, writing a
-  plugin, and keeping copied text in step.
+  plugin, moving a plugin into factcheck, and keeping copied text in
+  step.
 - [internals/](internals/00-INDEX.md) holds the pages for a contributor
   changing factcheck: how a run moves through the code, adding a check,
-  maintaining the book, and moving checks in or out of factcheck.
+  and maintaining the book.
 - [meta/styleguide.md](meta/styleguide.md) and its condensed sibling
   [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md) explain
   where a page goes, what every page must contain, the two-audiences
