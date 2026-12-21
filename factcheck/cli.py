@@ -275,37 +275,41 @@ def main(argv=None, out=None):
     i = 0
     want_help = False
     while i < len(argv):
-        a = argv[i]
-        if a in ('-h', '--help'):
+        arg = argv[i]
+        if arg in ('--root', '--config') and i + 1 >= len(argv):
+            out.write(f"{arg} needs a value\n" + USAGE)
+            return 2
+        if arg in ('-h', '--help'):
             want_help = True
             i += 1
-        elif a == '--root':
+        elif arg == '--root':
             root_override = argv[i + 1]
             i += 2
-        elif a.startswith('--root='):
-            root_override = a[len('--root='):]
+        elif arg.startswith('--root='):
+            root_override = arg[len('--root='):]
             i += 1
-        elif a == '--config':
+        elif arg == '--config':
             config_override = argv[i + 1]
             i += 2
-        elif a.startswith('--config='):
-            config_override = a[len('--config='):]
+        elif arg.startswith('--config='):
+            config_override = arg[len('--config='):]
             i += 1
-        elif a.startswith('--skip='):
-            skip |= {s for s in a[len('--skip='):].split(',') if s}
+        elif arg.startswith('--skip='):
+            skip |= {name for name in arg[len('--skip='):].split(',')
+                     if name}
             i += 1
-        elif a.startswith('-'):
+        elif arg.startswith('-'):
             # After a pin tool's command word, unknown --flags are the
             # tool's own (--id, --heading, ...), parsed there; anywhere
             # else an unknown flag is an error, as it always was.
             if positional and positional[0] in PIN_TOOLS:
-                positional.append(a)
+                positional.append(arg)
                 i += 1
             else:
-                out.write(f"unknown flag {a}\n" + USAGE)
+                out.write(f"unknown flag {arg}\n" + USAGE)
                 return 2
         else:
-            positional.append(a)
+            positional.append(arg)
             i += 1
 
     if want_help:
@@ -335,7 +339,11 @@ def main(argv=None, out=None):
                                            *fixers.FIXERS, *PIN_TOOLS):
         out.write(f"unexpected argument {positional[1]!r} for {cmd!r}\n")
         return 2
-    cfg = config.load(root, config_override)
+    try:
+        cfg = config.load(root, config_override)
+    except config.ConfigError as error:
+        out.write(f"{error}\n")
+        return 2
 
     # Fixers rewrite files, so they take explicit paths and never join
     # `check`'s aggregate; a fixer name never collides with a check name.

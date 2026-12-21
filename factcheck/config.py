@@ -88,13 +88,28 @@ class Config:
         return set(self.section('checks').get('disabled', []))
 
 
+class ConfigError(ValueError):
+    """The config file cannot be used: an explicit path that names no
+    file, or text that is not valid TOML. The CLI prints it and exits 2."""
+
+
 def load(root, path=None):
     """Config for `root`: `path` if given, else `<root>/.agents/factcheck`,
-    else the legacy root-level `factcheck.toml`. A missing file is not an
-    error -- everything has a default."""
+    else the legacy root-level `factcheck.toml`. With no `path`, a missing
+    file is not an error, because everything has a default. A `path` that
+    names no file is a ConfigError: running on defaults would check the
+    repository against settings nobody chose. A file that is not valid
+    TOML is a ConfigError naming the file and the parser's message."""
+    if path and not Path(path).is_file():
+        raise ConfigError(f"--config {path}: no such file")
     candidates = ([Path(path)] if path else
                   [root / CONFIG_FILE, root / LEGACY_CONFIG_FILE])
-    for p in candidates:
-        if p.is_file():
-            return Config(root, tomllib.loads(p.read_text()), source=p)
+    for candidate in candidates:
+        if candidate.is_file():
+            try:
+                data = tomllib.loads(candidate.read_text(encoding='utf-8'))
+            except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+                raise ConfigError(
+                    f"{candidate}: not valid TOML: {error}") from None
+            return Config(root, data, source=candidate)
     return Config(root)

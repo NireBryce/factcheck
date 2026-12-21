@@ -417,6 +417,23 @@ def check_shared(root, cfg):
         plugins.load(cfg)
         self.assertEqual(sys.path.count(absolute), 1)
 
+    def test_a_missing_plugin_file_is_a_config_error(self):
+        from factcheck import config, plugins
+        cfg = config.Config(self.root, {'plugins': {
+            'load': ['plugins/no_such_plugin.py']}})
+        with self.assertRaisesRegex(
+                plugins.PluginConfigError,
+                "'plugins/no_such_plugin.py' is not a file"):
+            plugins.load(cfg)
+
+    def test_load_must_be_a_list_of_strings(self):
+        from factcheck import config, plugins
+        for value in ('plugins/zz_user.py', [1]):
+            cfg = config.Config(self.root, {'plugins': {'load': value}})
+            with self.assertRaisesRegex(plugins.PluginConfigError,
+                                        'load must be a list of strings'):
+                plugins.load(cfg)
+
     def test_fix_generated_reports_a_config_error_and_exits_2(self):
         conf = self.root / 'factcheck.toml'
         conf.write_text('[plugins]\npaths = ["nope"]\n')

@@ -109,8 +109,16 @@ def load(cfg):
     modules."""
     check_bundled(cfg)
     add_paths(cfg)
-    for rel in cfg.section('plugins').get('load', []):
+    listed = cfg.section('plugins').get('load', [])
+    if not (isinstance(listed, list)
+            and all(isinstance(rel, str) for rel in listed)):
+        raise PluginConfigError(
+            f"[plugins] load must be a list of strings, got {listed!r}")
+    for rel in listed:
         path = (cfg.root / rel).resolve()
+        if not path.is_file():
+            raise PluginConfigError(
+                f"[plugins] load: {rel!r} is not a file under {cfg.root}")
         sys.path.insert(0, str(path.parent))
         name = 'factcheck_plugin_' + path.stem.replace('-', '_')
         spec = importlib.util.spec_from_file_location(name, path)

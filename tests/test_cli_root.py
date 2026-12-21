@@ -40,6 +40,25 @@ class CheckRoot(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn('not a directory', out)
 
+    def test_a_flag_without_its_value_is_a_usage_error(self):
+        for flag in ('--root', '--config'):
+            rc, out = run('check', flag)
+            self.assertEqual(rc, 2, flag)
+            self.assertIn(f'{flag} needs a value', out)
+
+    def test_a_config_path_that_names_no_file_is_a_usage_error(self):
+        rc, out = run('--root', str(self.root), '--config',
+                      str(self.root / 'nope.toml'), 'check')
+        self.assertEqual(rc, 2)
+        self.assertIn('nope.toml: no such file', out)
+        self.assertNotIn('no findings', out)
+
+    def test_a_config_that_is_not_toml_is_a_usage_error(self):
+        (self.root / 'factcheck.toml').write_text('[scopes\n')
+        rc, out = run('--root', str(self.root), 'check')
+        self.assertEqual(rc, 2)
+        self.assertIn('factcheck.toml: not valid TOML', out)
+
     def test_outside_git_each_git_check_says_so_and_the_run_fails(self):
         rc, out = run('check', str(self.root))
         self.assertEqual(rc, 2)
