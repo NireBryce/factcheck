@@ -33,6 +33,7 @@ import subprocess
 from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
+from ..textfile import read_text
 
 ISSUE_OK = re.compile(r'<!--\s*issue-ok:[^>]*-->')
 REF = re.compile(
@@ -114,7 +115,7 @@ def check_issue_refs(root, cfg):
     findings = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
-        for n, line, kind in fences.scan_lines(path.read_text()):
+        for n, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT or ISSUE_OK.search(line):
                 continue
             for m in REF.finditer(line):

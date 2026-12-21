@@ -30,6 +30,7 @@ import re
 
 from . import markers
 from .mdcore import fences
+from .textfile import NotText, read_text
 
 HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*$')
 
@@ -106,12 +107,12 @@ def resolve(root, pin):
     never masquerades as the heading a pin names."""
     path = root / pin['file']
     try:
-        text = path.read_text(encoding='utf-8')
+        text = read_text(path)
     except OSError as e:
         raise PinError(f"{pin['file']}: {e.strerror or e}",
                        'UNKNOWN PIN FILE')
-    except UnicodeDecodeError:
-        raise PinError(f"{pin['file']}: not UTF-8 text")
+    except NotText:
+        raise PinError(f"{pin['file']}: not UTF-8 text") from None
     lines = text.splitlines()
 
     if 'line' in pin:

@@ -20,6 +20,7 @@ import re
 from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
+from ..textfile import read_text
 
 OPEN = re.compile(r'^<{7}(?: |$)')
 BASE = re.compile(r'^\|{7}(?: |$)')
@@ -40,7 +41,7 @@ def check_conflicts(root, cfg):
         inside = False      # between a <<<<<<< and its >>>>>>>
         example = False     # in a fence marked conflict-ok
         previous = ''
-        for n, line, kind in fences.scan_lines(path.read_text()):
+        for n, line, kind in fences.scan_lines(read_text(path)):
             if kind == fences.OPENER:
                 example = bool(CONFLICT_OK.search(previous))
             previous = line

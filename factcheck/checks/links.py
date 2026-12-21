@@ -8,6 +8,7 @@ import urllib.parse
 from ..findings import Finding
 from ..mdcore.links import destination, link_targets
 from ..registry import check
+from ..textfile import read_text
 
 SEE = "a rename left a reference behind: fix the link or restore the target"
 
@@ -23,7 +24,7 @@ def check_links(root, cfg):
     actually works."""
     findings = []
     for path in cfg.scope('docs'):
-        for link in link_targets(path.read_text()):
+        for link in link_targets(read_text(path)):
             target = destination(link.group(1))
             if target.startswith(('http://', 'https://', 'mailto:')):
                 continue

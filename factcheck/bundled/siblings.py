@@ -25,6 +25,7 @@ import re
 
 from ..findings import Finding
 from ..registry import check
+from ..textfile import read_text
 
 SYNC_SEE = ("the source was edited without its condensed sibling following; "
             "follow the edit or land a dated reviewed-line -- don't bump "
@@ -111,7 +112,7 @@ def check_siblings(root, cfg):
                 f"no {rel_src} for it to condense", see=SYNC_SEE))
             continue
         have_sibling.add(source)
-        src_text, sib_text = source.read_text(), sib.read_text()
+        src_text, sib_text = read_text(source), read_text(sib)
 
         src_date = last_modified(src_text, rx)
         sib_date = last_modified(sib_text, rx)
@@ -174,7 +175,7 @@ def check_siblings(root, cfg):
             continue
         if any(rx.search(rel) for rx in st['exempt']):
             continue
-        text = path.read_text()
+        text = read_text(path)
         words = _words(text)
         if words >= st['required_words']:
             if first_section(text) == st['fold']:

@@ -6,6 +6,7 @@ import re
 
 from ..findings import Finding
 from ..registry import check
+from ..textfile import read_text
 
 COMMENT = re.compile(r'#[^\n]*')
 # A recipe header, read from just's grammar (GRAMMAR.md in the just
@@ -61,7 +62,7 @@ def find_justfile(root):
 
 def justfile_recipes(path):
     """Recipe, alias and module names from a justfile."""
-    text = COMMENT.sub('', path.read_text())
+    text = COMMENT.sub('', read_text(path))
     return (set(JUST_RECIPE.findall(text)) | set(JUST_ALIAS.findall(text))
             | set(JUST_MOD.findall(text)))
 
@@ -133,7 +134,7 @@ def check_recipes(root, cfg):
 
     findings = []
     for path in cfg.scope('docs'):
-        for m in JUST_MENTION.finditer(path.read_text()):
+        for m in JUST_MENTION.finditer(read_text(path)):
             if '<' in m.group(1):
                 continue
             name = mention_recipe(m.group(1))

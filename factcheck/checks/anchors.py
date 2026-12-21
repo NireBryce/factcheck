@@ -10,6 +10,7 @@ from ..markers import is_markdown
 from ..mdcore.links import destination, link_targets
 from ..mdcore.slugs import github_slug
 from ..registry import check
+from ..textfile import read_text
 
 SEE = "a rename left a reference behind: fix the link or restore the target"
 
@@ -19,7 +20,7 @@ def _page_anchors(path):
     a set of slugs."""
     from ..mdcore.headings import iter_headings
     seen = {}
-    return {github_slug(text, seen) for _, text in iter_headings(path.read_text())}
+    return {github_slug(text, seen) for _, text in iter_headings(read_text(path))}
 
 
 @check('anchors', order=90)
@@ -32,7 +33,7 @@ def check_anchors(root, cfg):
     cache = {}
     findings = []
     for path in cfg.scope('docs'):
-        for link in link_targets(path.read_text()):
+        for link in link_targets(read_text(path)):
             target = destination(link.group(1))
             if target.startswith(('http://', 'https://', 'mailto:')):
                 continue

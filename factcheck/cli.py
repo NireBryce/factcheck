@@ -18,6 +18,7 @@ from pathlib import Path
 
 from . import capabilities, checks, config, fixers, gitfiles, plugins, registry
 from .findings import Finding, see_lines
+from .textfile import NotText, read_text
 
 # Commands the ancestor tool had under another name. A user (or a doc)
 # reaching for the old verb gets the new one, not "unknown command".
@@ -111,6 +112,16 @@ def _findings_of(name, c, result):
     return items
 
 
+def _not_text_line(name, error, root):
+    """The could-not-run line for a NotText: the check or command, then
+    the file relative to `root` when it is under it."""
+    try:
+        shown = error.path.relative_to(root).as_posix()
+    except ValueError:
+        shown = error.path
+    return f"{name}: could not run -- {error.describe(shown)}\n"
+
+
 def _repo_relative(finding, root):
     """`finding` with the files it names written relative to `root`, so a
     finding's line is the same in every checkout (issue 106). Checks build
@@ -199,6 +210,17 @@ def _run_checks(cmd, root, cfg, skip, out):
             no_git.append(name)
         except _BadCheckResult as e:
             out.write(f"{e}\n")
+            return 2
+        except NotText as error:
+            out.write(_not_text_line(name, error, root))
+            return 2
+        except UnicodeDecodeError as error:
+            # A plugin that reads with Path.read_text(): the error does not
+            # carry the file, so say how to get it named.
+            out.write(f"{name}: could not run -- a file it read is not "
+                      f"UTF-8 text ({error.reason} at byte {error.start}); "
+                      f"read files with factcheck.textfile.read_text to "
+                      f"have the file named\n")
             return 2
 
     if cmd == 'check' and skip:
@@ -352,12 +374,20 @@ def main(argv=None, out=None):
             out.write(fixers.USAGE.get(
                 cmd, f"usage: factcheck {cmd} <file.md> [file.md ...]\n"))
             return 2
-        return fixers.FIXERS[cmd](root, cfg, positional[1:]) or 0
+        try:
+            return fixers.FIXERS[cmd](root, cfg, positional[1:]) or 0
+        except NotText as error:
+            out.write(_not_text_line(cmd, error, root))
+            return 2
 
     # The pin tools read config and prose and print; they need no plugin
     # registrations, so they dispatch before plugins load.
     if cmd in PIN_TOOLS:
-        return _pin_tool(cmd, root, cfg, positional[1:], out)
+        try:
+            return _pin_tool(cmd, root, cfg, positional[1:], out)
+        except NotText as error:
+            out.write(_not_text_line(cmd, error, root))
+            return 2
 
     try:
         plugins.load(cfg)
@@ -454,7 +484,7 @@ def _pin_tool(cmd, root, cfg, args, out):
                   else root / config.CONFIG_FILE)
         target.parent.mkdir(parents=True, exist_ok=True)
         sep = '' if not target.exists() or \
-            target.read_text().endswith('\n') else '\n'
+            read_text(target).endswith('\n') else '\n'
         with open(target, 'a') as f:
             f.write(sep + text)
         out.write(f"wrote {target}:\n{text}")

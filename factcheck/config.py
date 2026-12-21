@@ -40,6 +40,7 @@ import tomllib
 from pathlib import Path, PurePosixPath
 
 from .globs import glob_regex
+from .textfile import NotText, read_text
 
 CONFIG_FILE = '.agents/factcheck'
 LEGACY_CONFIG_FILE = 'factcheck.toml'
@@ -121,8 +122,10 @@ def load(root, path=None):
     for candidate in candidates:
         if candidate.is_file():
             try:
-                data = tomllib.loads(candidate.read_text(encoding='utf-8'))
-            except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+                data = tomllib.loads(read_text(candidate))
+            except NotText as error:
+                raise ConfigError(str(error)) from None
+            except tomllib.TOMLDecodeError as error:
                 raise ConfigError(
                     f"{candidate}: not valid TOML: {error}") from None
             return Config(root, data, source=candidate)

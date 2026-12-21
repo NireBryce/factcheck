@@ -13,6 +13,7 @@ import re
 
 from ..findings import Finding
 from ..registry import check
+from ..textfile import read_text
 
 NUM = r'(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)'
 NUMWORD = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6,
@@ -90,7 +91,7 @@ def check_counts(root, cfg):
 
     findings = []
     for path in cfg.scope('docs'):
-        text = path.read_text()
+        text = read_text(path)
         for rx, kind in _claim_patterns(noun, classes):
             for m in rx.finditer(text):
                 words = [g for g in m.groups() if g is not None]

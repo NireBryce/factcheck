@@ -12,6 +12,7 @@ from ..findings import Finding
 from ..globs import glob_regex
 from ..gitfiles import tracked_files
 from ..registry import check
+from ..textfile import read_text
 
 # A rule's frontmatter: `---\n...\n---\n` opening the file, strict on
 # purpose.
@@ -36,7 +37,7 @@ def rule_globs(root, rules_dir):
     out = {}
     base = root / rules_dir
     for path in rule_files(root, rules_dir):
-        m = RULE_FRONTMATTER.match(path.read_text())
+        m = RULE_FRONTMATTER.match(read_text(path))
         lines = m.group(1).splitlines() if m else []
         out[path.relative_to(base).as_posix()] = [
             i.group(1) for i in map(RULE_PATH_ITEM.match, lines) if i]
@@ -53,7 +54,7 @@ def check_rules(root, cfg):
     if not rules:
         return findings
     tracked = tracked_files(root)
-    pointer_text = (root / pointer).read_text()
+    pointer_text = read_text(root / pointer)
     for path in rules:
         rel = path.relative_to(root).as_posix()
         if rel not in pointer_text:
@@ -61,7 +62,7 @@ def check_rules(root, cfg):
                 'UNLISTED RULE', rel,
                 f"{pointer} does not name it -- harnesses without rule "
                 f"support would never see it", see=SEE))
-        m = RULE_FRONTMATTER.match(path.read_text())
+        m = RULE_FRONTMATTER.match(read_text(path))
         if not m:
             findings.append(Finding(
                 'RULE FRONTMATTER', rel,

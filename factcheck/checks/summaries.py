@@ -11,6 +11,7 @@ import re
 from ..findings import Finding
 from ..gitfiles import tracked_files
 from ..registry import check
+from ..textfile import read_text
 
 DEFAULT_MARKER = r'(?m)^\s*# package summary:'
 SEE = "add the marker line the convention requires"
@@ -38,6 +39,6 @@ def check_summaries(root, cfg):
             continue
         if exclude_underscore and any(p.startswith('_') for p in parts):
             continue
-        if not marker.search((root / rel).read_text()):
+        if not marker.search(read_text(root / rel)):
             findings.append(Finding(tag, rel, message, see=SEE))
     return findings

@@ -20,6 +20,7 @@ from ..mdcore import fences
 from ..registry import check
 from .recipes import find_justfile, justfile_recipes, mention_recipe
 from .skills import SKILL_MENTION
+from ..textfile import read_text
 
 FRONTMATTER_NAME = re.compile(r'^name: (.+)$', re.M)
 FRONTMATTER_DESC = re.compile(r'^description: (.+)$', re.M)
@@ -459,7 +460,7 @@ def check_skill_files(root, cfg):
     findings = []
     for path in sorted(skills_dir.rglob('*.md')):
         rel = path.relative_to(root)
-        text = path.read_text()
+        text = read_text(path)
 
         # Relative links (a narrower shape than links': no percent-decoding
         # yet no fragment checking -- the file half only).

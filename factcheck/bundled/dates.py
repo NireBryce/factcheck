@@ -19,6 +19,7 @@ import re
 
 from ..findings import Finding
 from ..registry import check
+from ..textfile import read_text
 
 DEFAULT_LINE = '_Last modified: {date}_'
 DATE = r'(\d{4}-\d{2}-\d{2})'
@@ -126,7 +127,7 @@ def _check_one(root, path, position, rx, exempt, today):
     rel = path.relative_to(root).as_posix()
     if any(pattern.search(rel) for pattern in exempt):
         return []
-    lines = path.read_text().splitlines()
+    lines = read_text(path).splitlines()
     line = _top_line(lines) if position == 'top' else _bottom_line(lines)
     if line is False:
         return []

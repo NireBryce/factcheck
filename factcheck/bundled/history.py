@@ -27,6 +27,7 @@ import subprocess
 from .. import gitfiles
 from ..findings import Finding
 from ..registry import check
+from ..textfile import read_text
 
 ENTRY_NUM = re.compile(r'\*\*§(\d+)\*\*')
 SECTION_NUM = re.compile(r'^#{1,6}\s+(\d+)\.\s', re.M)
@@ -85,7 +86,7 @@ def check_history(root, cfg):
     if not page_rel:
         return []
     tracked = set(gitfiles.tracked_files(root))
-    head = page_numbers((root / page_rel).read_text())
+    head = page_numbers(read_text(root / page_rel))
     ghosts = {n: s for n, s in removed_numbers(root, page_rel).items()
               if n not in head}
     findings = []
@@ -93,7 +94,7 @@ def check_history(root, cfg):
         rel = path.relative_to(root).as_posix()
         if rel == page_rel:
             continue  # the index is the source of the numbers, not a cite
-        for m in CITED.finditer(path.read_text()):
+        for m in CITED.finditer(read_text(path)):
             n = int(m.group(1))
             if n in ghosts:
                 findings.append(Finding(

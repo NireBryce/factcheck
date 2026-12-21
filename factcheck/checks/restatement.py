@@ -37,6 +37,7 @@ import re
 from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
+from ..textfile import read_text
 
 NGRAM = 8
 HEADING = re.compile(r"^#+\s")
@@ -132,7 +133,7 @@ def check_restatement(root, cfg):
                         str(cfg.source) if cfg.source else 'config',
                         f"[restatement] exempt-pairs must be a list of "
                         f"[regex, regex] pairs: {e}")]
-    files = {p.relative_to(root).as_posix(): words_of(p.read_text())
+    files = {p.relative_to(root).as_posix(): words_of(read_text(p))
              for p in cfg.scope('docs')}
 
     def held_back(a, b):

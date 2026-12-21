@@ -51,6 +51,7 @@ import re
 import subprocess
 
 from ..fixers import fixer
+from ..textfile import read_text
 
 USAGE = "usage: factcheck fix-refs apply|dry-run [OLD=NEW ...]\n"
 
@@ -249,7 +250,7 @@ def _fix_refs(root, exclude, pairs, dry_run):
         if os.path.islink(full) or not os.path.isfile(full):
             continue
         try:
-            text = pathlib.Path(full).read_text(encoding="utf-8")
+            text = read_text(pathlib.Path(full))
         except UnicodeDecodeError:
             continue
         old_f = rev.get(f, f)

@@ -8,6 +8,7 @@ import re
 
 from ..findings import Finding
 from ..registry import check
+from ..textfile import read_text
 
 SKILL_MENTION = re.compile(r'[Ss]kill `([a-zA-Z][\w-]*)`|`([a-zA-Z][\w-]*)` skill\b')
 
@@ -33,7 +34,7 @@ def check_skills(root, cfg):
 
     findings = []
     for path in cfg.scope('docs'):
-        for m in SKILL_MENTION.finditer(path.read_text()):
+        for m in SKILL_MENTION.finditer(read_text(path)):
             name = m.group(1) or m.group(2)
             if name not in real:
                 if len(dirs) == 1:

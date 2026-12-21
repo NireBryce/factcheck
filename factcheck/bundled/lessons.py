@@ -63,6 +63,7 @@ from ..mdcore import fences
 from ..registry import check
 from ..checks.paths import DEFAULT_EXTS, all_suffixes, mention_rx, resolves
 from ..checks.skills import SKILL_MENTION, skill_dirs
+from ..textfile import read_text
 
 ARTICLE = re.compile(r'^(\d+)-[a-z0-9-]+\.md$')
 # The entry separator: an em dash, or `--` where the page avoids one.
@@ -109,7 +110,7 @@ def check_lessons_index(root, cfg):
 
     findings = []
     entries = {}
-    for line in page.read_text().splitlines():
+    for line in read_text(page).splitlines():
         if not line.startswith(start):
             continue
         m = rx.match(line)
@@ -149,7 +150,7 @@ def check_lessons_index(root, cfg):
                 'DUPLICATE ARTICLE', rel,
                 f"{marker}{n} already has {articles[n].name}"))
         articles[n] = p
-        if not p.read_text().startswith(f'# {n}. '):
+        if not read_text(p).startswith(f'# {n}. '):
             findings.append(Finding(
                 'LESSON ARTICLE TITLE', rel, f"title isn't `# {n}. ...`"))
 
@@ -228,7 +229,7 @@ def table_findings(root, cfg, page_rel):
                         f'[lessons] columns lacks "{rule_col}" or '
                         f'"{home_col}"')]
     ri, hi = columns.index(rule_col), columns.index(home_col)
-    rows = find_table((root / page_rel).read_text(), columns)
+    rows = find_table(read_text(root / page_rel), columns)
     if rows is None:
         return [Finding('LESSON TABLE', page_rel,
                         f'no table with the header | {" | ".join(columns)} |')]
@@ -277,7 +278,7 @@ def table_findings(root, cfg, page_rel):
                 for rel in (t for t in tracked
                             if t == name or t.endswith('/' + name)):
                     try:
-                        bodies.append((root / rel).read_text())
+                        bodies.append(read_text(root / rel))
                     except (OSError, UnicodeDecodeError):
                         pass
         rule_terms = terms(rule)

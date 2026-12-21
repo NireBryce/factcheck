@@ -27,6 +27,7 @@ import re
 from ..findings import Finding
 from ..registry import check
 from ..fixers import fixer
+from ..textfile import read_text
 
 CONTENTS_HEADING = re.compile(r'^##\s+Contents\s*$', re.M)
 CONTENTS_ITEM = re.compile(r'^-\s+\[(?P<text>.+)\]\(#(?P<slug>[^)]+)\)\s*$',
@@ -90,7 +91,7 @@ def check_contents(root, cfg):
     min_headings = max(1, int(section.get('min-headings', 1)))
     for path in cfg.scope('pages'):
         rel = path.relative_to(root).as_posix()
-        text = path.read_text()
+        text = read_text(path)
         actual = actual_contents_items(text)
         expected = expected_contents_items(text)
         if actual is None:
@@ -123,7 +124,7 @@ def _regenerate(root, cfg, file_arg):
     path = Path(file_arg)
     if not path.is_absolute():
         path = Path.cwd() / path
-    text = path.read_text()
+    text = read_text(path)
     items = expected_contents_items(text)
     if not items and not CONTENTS_HEADING.search(text):
         # Nothing to list and no block to rewrite: inserting an empty

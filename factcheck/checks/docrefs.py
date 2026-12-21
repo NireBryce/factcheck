@@ -25,6 +25,7 @@ from ..mdcore import fences
 from ..mdcore.headings import iter_headings
 from ..registry import check
 from .recipes import JUST_MENTION, justfile_recipes
+from ..textfile import read_text
 
 SEE = ("a reference the repo stopped agreeing with: fix the doc or find "
        "where the thing went")
@@ -133,7 +134,7 @@ def check_docrefs(root, cfg):
             p for d in skills_dirs
             for p in (sorted((root / d).rglob('*.md'))
                       if (root / d).is_dir() else [])]:
-        text = path.read_text()
+        text = read_text(path)
         rel = (path.relative_to(root).as_posix()
                if path.is_relative_to(root) else str(path))
 
@@ -201,7 +202,7 @@ def check_docrefs(root, cfg):
                 q = qm.group(1) or qm.group(2)
                 want = _norm_heading(q)
                 heads = [_norm_heading(h)
-                         for _, h in iter_headings(target.read_text())]
+                         for _, h in iter_headings(read_text(target))]
                 if want and not any(
                         any(h[i:i + len(want)] == want
                             for i in range(len(h) - len(want) + 1))
