@@ -26,7 +26,7 @@ from . import contents, dates, history, lessons, no_faces, siblings  # noqa: F40
 # required-words`, which a `caps` limit can name) or listed in SHARED.
 OWN_KEYS = {
     'contents': ('contents', ('exempt', 'min-headings')),
-    'dates': ('dates', ('exempt',)),
+    'dates': ('dates', ('exempt', 'scopes')),
     'siblings': ('siblings', ('budget', 'fold-heading', 'exempt')),
     'lessons-index': ('lessons', ('dir', 'exempt', 'fields', 'marker',
                                   'shape', 'columns', 'rule-column',
