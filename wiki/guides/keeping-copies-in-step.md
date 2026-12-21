@@ -39,6 +39,8 @@ sections list every setting.
   check `pins`, tools `pin-gen`, `pin-show`).
 - A required copy on every page of a scope needs a check of its own; this
   repository's is `plugins/required_blocks.py`.
+- `restatement` skips marked blocks and generated regions, because the
+  checks above own them.
 
 ## Choosing a mechanism
 
