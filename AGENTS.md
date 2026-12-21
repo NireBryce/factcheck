@@ -344,9 +344,12 @@ change to a message a chapter quotes updates the chapter in the same
 commit. `wiki/internals/maintaining-the-book.md` says how the book is
 checked and built.
 
-Every wiki page, every book chapter and the README open with the notice
-that an LLM wrote them, kept in `.agents/blocks/llm-notice.md`. A new
-page copies the block's markers and text under its title and date line;
+Every wiki page and every book chapter opens with a one-line notice
+that an LLM wrote it, kept in `.agents/blocks/llm-notice.md`. The
+README opens with the full notice, `.agents/blocks/llm-notice-full.md`,
+which says who wrote the repository's text and how it is checked. A new
+page copies the one-line block's markers and text under its title and
+date line;
 the `required-blocks` check fails a page without it, and the `blocks`
 check fails a copy that differs from the library file. To change the
 notice, edit the library file and run `python3 -m factcheck fix-blocks`

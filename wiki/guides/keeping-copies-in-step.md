@@ -4,12 +4,7 @@ _Last modified: 2026-12-21_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
-**An LLM wrote this page.** Claude wrote it, through the maintainer's
-use of Claude Code, as it wrote the rest of the text in this
-repository: the README, `AGENTS.md`, the skills, the wiki and the book.
-The maintainer checks that it is factually correct and works to make it
-more readable than most LLM-written text, but mistakes still slip
-through, especially when the underlying model changes.
+_An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it, but mistakes can slip through._
 
 <!-- /block:llm-notice -->
 
@@ -113,9 +108,10 @@ Python, shell or TOML, `// block:name` in C. In markdown only the
 
 ## How this repository uses them
 
-- The LLM notice at the top of every wiki page, book chapter and the
-  README is the library block `.agents/blocks/llm-notice.md`, and
-  `plugins/required_blocks.py` fails a page that lacks it.
+- The one-line LLM notice at the top of every wiki page and book
+  chapter is the library block `.agents/blocks/llm-notice.md`; the
+  README carries the full notice, `.agents/blocks/llm-notice-full.md`.
+  `plugins/required_blocks.py` fails a page that lacks its notice.
 - The README's checks tables, the wiki's skills index and its
   recent-pages tables are generated regions, rendered by the plugins
   under `plugins/`.

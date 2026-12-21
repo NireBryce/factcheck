@@ -1,6 +1,6 @@
 # factcheck
 
-<!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
+<!-- block:llm-notice-full -- from .agents/blocks/llm-notice-full.md; edit it there -->
 
 **An LLM wrote this page.** Claude wrote it, through the maintainer's
 use of Claude Code, as it wrote the rest of the text in this
@@ -9,7 +9,7 @@ The maintainer checks that it is factually correct and works to make it
 more readable than most LLM-written text, but mistakes still slip
 through, especially when the underlying model changes.
 
-<!-- /block:llm-notice -->
+<!-- /block:llm-notice-full -->
 
 factcheck checks that a project's documentation still matches the
 repository it describes.
