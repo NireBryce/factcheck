@@ -25,6 +25,33 @@ class Restatement(Tree):
                          [('AGENTS.md:3', True)])
         self.assertIn('docs/guide.md:3', f[0].message)
 
+    def test_text_inside_marked_blocks_is_not_matched(self):
+        block = f'<!-- block:notice -->\n{FACT}.\n<!-- /block:notice -->\n'
+        self.write('a.md', f'# A\n\n{block}\nOwn words for page a.\n')
+        self.write('b.md', f'# B\n\n{block}\nDifferent prose in page b.\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_same_text_outside_a_block_is_still_matched(self):
+        block = f'<!-- block:notice -->\n{FACT}.\n<!-- /block:notice -->\n'
+        self.write('a.md', f'# A\n\n{block}')
+        self.write('b.md', f'# B\n\nCopied by hand: {FACT}.\n')
+        self.write('c.md', f'# C\n\nAnd again: {FACT}.\n')
+        found = self.findings()
+        self.assertEqual([item.path for item in found], ['b.md:3'])
+        self.assertIn('c.md:3', found[0].message)
+
+    def test_text_inside_a_generated_region_is_not_matched(self):
+        region = (f'<!-- generated:table -- from a source -->\n\n{FACT}.\n\n'
+                  f'<!-- /generated -->\n')
+        self.write('a.md', f'# A\n\n{region}\nOwn words for page a.\n')
+        self.write('b.md', f'# B\n\nThe source says {FACT}.\n')
+        self.assertEqual(self.findings(), [])
+
+    def test_malformed_markers_leave_the_page_matched(self):
+        self.write('a.md', f'# A\n\n<!-- block:notice -->\n{FACT}.\n')
+        self.write('b.md', f'# B\n\n{FACT}.\n')
+        self.assertEqual(len(self.findings()), 1)
+
     def test_under_the_floor_is_not_reported(self):
         short = 'one two three four five six seven eight nine'
         self.write('a.md', f'{short}\n')

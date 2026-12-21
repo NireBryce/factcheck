@@ -12,7 +12,13 @@ Every finding is REVIEW. Some overlap is by design (a one-line index
 entry and the article it summarises, a quoted command whose one true home
 is a table), and only a reader can say which copy should go. Excluded from
 matching: fenced code (commands legitimately repeat), H1 lines (titles
-repeat their index entries), and `## Contents` blocks (navigation).
+repeat their index entries), `## Contents` blocks (navigation), and
+copies kept on purpose: marked blocks (`<!-- block:name -->` to
+`<!-- /block:name -->`, see factcheck/markers.py), which the `blocks` or
+`mirrors` check compares with their source, and generated regions
+(factcheck/genregions.py), which the `generated` check compares with
+theirs. A page whose block markers are malformed is matched whole; the
+`blocks` check reports the markers.
 
 A `<page>.md` / `<page><suffix>.md` sibling pair (the `siblings` check's
 convention) restates its source densely on purpose, so it is held back
@@ -35,6 +41,8 @@ import collections
 import re
 
 from ..findings import Finding
+from ..genregions import REGION
+from ..markers import MarkerError, scan
 from ..mdcore import fences
 from ..registry import check
 from ..textfile import read_text
@@ -47,13 +55,32 @@ SEE = ("the same prose in two docs: keep the fact in one place and point "
        "to it from the other, unless the overlap is by design")
 
 
+def copy_lines(text):
+    """Line numbers inside marked blocks and generated regions, their
+    marker lines included. Malformed block markers count no block lines."""
+    try:
+        blocks = scan(text)
+    except MarkerError:
+        blocks = {}
+    lines = {number for first, last in blocks.values()
+             for number in range(first - 1, last + 2)}
+    unfenced = fences.blank_fences(text)
+    for region in REGION.finditer(unfenced):
+        first = unfenced.count('\n', 0, region.start()) + 1
+        last = unfenced.count('\n', 0, region.end()) + 1
+        lines.update(range(first, last + 1))
+    return lines
+
+
 def words_of(text):
-    """[(word, lineno)], with fenced lines, H1 lines and the Contents block
-    dropped, so by-design repeats don't register."""
+    """[(word, lineno)], with fenced lines, H1 lines, the Contents block,
+    marked blocks and generated regions dropped, so by-design repeats
+    don't register."""
     tagged = []
     in_contents = False
+    in_copy = copy_lines(text)
     for lineno, line, in_fence in fences.iter_lines(text):
-        if in_fence:
+        if in_fence or lineno in in_copy:
             continue
         if CONTENTS.match(line):
             in_contents = True
