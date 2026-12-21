@@ -44,8 +44,6 @@ sections list every setting.
   check `pins`, tools `pin-gen`, `pin-show`).
 - A required copy on every page of a scope needs a check of its own; this
   repository's is `plugins/required_blocks.py`.
-- `restatement` skips marked blocks and generated regions, because the
-  checks above own them.
 
 ## Choosing a mechanism
 
@@ -67,51 +65,19 @@ two mirrors pointing at the same source.
 ## Writing a generated region
 
 A generated region is rendered by a plugin from facts it reads in the
-repository, so the copy has no hand-written original. This plugin keeps
-a table of the scripts under `scripts/` on the README, with a
-hand-written description column:
-
-```python
-"""A generated table of the scripts under scripts/, one row per script."""
-from factcheck import genregions
-from factcheck.genregions import GenError, Region
-
-
-def script_rows(root):
-    scripts = sorted((root / 'scripts').glob('*.sh'))
-    if not scripts:
-        raise GenError('no scripts under scripts/')
-    for script in scripts:
-        key = f'`scripts/{script.name}`'
-        yield key, {'Script': key}
-
-
-genregions.register(Region(
-    'scripts-table', 'README.md', 'the files under scripts/',
-    ['Script', 'What it does'], 'Script', ['What it does'], script_rows))
-```
-
-List the plugin under `[plugins] load`, put the two marker lines on the
-page, and run `fix-generated`:
-
-```md
-<!-- generated:scripts-table -->
-<!-- /generated -->
-```
-
-The fixer fills the region, and the `generated` check then fails until
-every hand-written cell is filled in (`EMPTY HAND CELL`). When a script
-is added, the check reports `STALE GENERATED`; `fix-generated` adds
-the row and keeps the other rows' descriptions.
+repository, so the copy has no hand-written original. The book chapter
+[Generating a table](../../book/src/generating-a-table.md) writes such a
+plugin, a table of the scripts under `scripts/` with a hand-written
+description column, and shows each finding the `generated` check and
+the `fix-generated` fixer print. The chapter does not
+cover these points:
 
 - **Use the key cell's text as the row id.** A hand cell is carried over
   when the old row's key cell equals the row id, or contains it as a
   whole word of letters, digits, `_` and `-`. A row id such as
-  `build.sh` matches neither `` `scripts/build.sh` ``, so every <!-- path-ok: example names from the plugin above -->
+  `build.sh` matches neither `` `scripts/build.sh` ``, so every <!-- path-ok: example names from the book chapter's plugin -->
   regeneration drops that row's description; `fix-generated` prints a
   `dropped` line for each.
-- **Raise `GenError` when the source is missing.** The check reports it,
-  where an empty table would pass.
 - `factcheck.genregions` is used by this repository's plugins and by
   consumers', but `AGENTS.md` does not list it among the public API
   modules, so its signatures may change without notice.

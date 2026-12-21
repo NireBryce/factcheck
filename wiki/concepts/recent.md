@@ -63,13 +63,14 @@ Anchor: `BLOCK POSITION`
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
 A book chapter that holds `walkthrough:` comments is run by the test
-suite; the walk-through and Keeping copies in step chapters are. An HTML
+suite; the walk-through, Keeping copies in step and Generating a
+table chapters are. An HTML
 comment before a fenced block marks it as commands to run, with their
 expected output, or as the content of a file to write. The test fails
 when a command prints something other than what the chapter shows.
 
 Where: `tests/test_book_walkthrough.py`, `book/src/walkthrough.md`,
-`book/src/keeping-copies-in-step.md`
+`book/src/keeping-copies-in-step.md`, `book/src/generating-a-table.md`
 Anchor: `walkthrough: run`
 
 ### Unlisted chapter

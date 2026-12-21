@@ -34,7 +34,9 @@ This chapter lists where each topic the book touched is covered in full.
 - [Pins](../../README.md#pins) and
   [Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
   in the README are the reference for the checks the
-  [Keeping copies in step](keeping-copies-in-step.md) chapter uses. The
+  [Keeping copies in step](keeping-copies-in-step.md) chapter uses.
+  The docstring of `factcheck/genregions.py` describes generated
+  regions, which [Generating a table](generating-a-table.md) uses. The
   wiki's [guide](../../wiki/guides/keeping-copies-in-step.md) to them
   covers generated regions and the mistakes each check reports.
 

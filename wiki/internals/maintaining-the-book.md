@@ -60,7 +60,8 @@ rest.
 
 ## Changing an executable chapter
 
-The walk-through and Keeping copies in step chapters are executable.
+The walk-through, Keeping copies in step and Generating a table
+chapters are executable.
 The test finds them by the HTML comment before a fenced block, which
 tells the test what the block is:
 

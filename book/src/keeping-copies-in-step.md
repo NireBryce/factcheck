@@ -20,9 +20,8 @@ their source.
 
 This chapter builds a small repository and uses three of the ways
 factcheck does this: a block library, a mirror and a pin. The fourth, a
-generated region, is a table rendered by a plugin; the wiki's guide to
-[keeping copies in step](../../wiki/guides/keeping-copies-in-step.md)
-shows how to write one and how to choose between all four. Like the
+generated region, is a table rendered by a plugin; the next chapter,
+[Generating a table](generating-a-table.md), builds one. Like the
 walk-through, this chapter is run by the test suite, so the output shown
 is what factcheck prints.
 
@@ -239,7 +238,8 @@ The pin fails instead of pointing at the wrong text. Update the pin's
 - Use a **mirror** for a passage with one natural home and one copy.
 - Use a **pin** when something outside the docs needs to find a region.
 - Use a **generated region** for text derived from the repository, such
-  as a table of every check; it needs a plugin.
+  as a table of every check; it needs a plugin
+  ([Generating a table](generating-a-table.md)).
 
 The README's sections
 [Pins](../../README.md#pins) and

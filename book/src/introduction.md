@@ -37,6 +37,9 @@ that writes a plugin.
 - [Keeping copies in step](keeping-copies-in-step.md) shows the three
   ways factcheck keeps text that appears in several files the same:
   marked blocks, mirrors and pins.
+- [Generating a table](generating-a-table.md) writes a plugin that
+  renders a table from the repository's files, and shows how factcheck
+  keeps the hand-written column of that table.
 - [How a run works](how-it-works.md) explains the terms the output uses:
   scopes, checks, findings, hard and REVIEW, fixers and plugins.
 - [Going further](going-further.md) says where each topic is covered in

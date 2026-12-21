@@ -141,6 +141,7 @@ class Walkthrough(unittest.TestCase):
         names = [chapter.name for chapter in self.executable_chapters()]
         self.assertIn('walkthrough.md', names)
         self.assertIn('keeping-copies-in-step.md', names)
+        self.assertIn('generating-a-table.md', names)
 
     def test_wrong_output_is_reported(self):
         text = ('<!-- walkthrough: file a.md -->\n```md\n# A\n\n[b](b.md)\n```\n\n'
