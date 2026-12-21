@@ -64,9 +64,10 @@ point to.
     [concepts/glossary.md](concepts/glossary.md) define the repository's
   terms, conventions and mechanisms, each with the files that contain
   it.
-- `wiki/meta/scripts/` holds the wiki's scripts. `recent_pages.py` and
-  `concepts.py` produce the generated tables and support the concept
-  checks; `history_candidates.py` and `wiki_churn.py` only print
+- `wiki/meta/scripts/` holds the wiki's scripts. `recent_pages.py`
+  computes the recent-pages tables, and `concepts.py` parses, rotates
+  and briefs the concept pages for the `concepts` check;
+  `history_candidates.py` and `wiki_churn.py` only print
   reports.
 
 The lessons index that `AGENTS.md` refers to with "§N" is in the wiki

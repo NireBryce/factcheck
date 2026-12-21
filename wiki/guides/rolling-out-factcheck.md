@@ -53,8 +53,9 @@ Create `.agents/factcheck` and set the two scopes most checks read:
 - `docs`: the files whose claims should hold today. Leave out files that
   record the past, such as a changelog or release notes, because they
   name files and commands that no longer exist on purpose.
-- `pages`: the files that follow one page layout, if any do. Only the
-  bundled page checks read this scope.
+- `pages`: the files that follow one page layout, if any do. The
+  bundled page checks read this scope, and so do the core `generated`,
+  `docrefs`, `review-age` and `caps` checks.
 
 Exclude generated and vendored markdown with `[scopes] exclude`. The
 [README's Quickstart](../../README.md#quickstart) shows the syntax.
@@ -94,8 +95,9 @@ disabled` with a comment that says why:
 
 ```toml
 [checks]
-# Our docs quote other projects' file names in backticks.
-disabled = ["paths"]
+# Our docs are published by a renderer whose heading anchors
+# differ from GitHub's.
+disabled = ["anchors"]
 ```
 
 The comment is the record of the decision. A name in `disabled` that

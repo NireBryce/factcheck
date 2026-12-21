@@ -8,9 +8,10 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 <!-- /block:llm-notice -->
 
-This page helps choose among factcheck's four ways of keeping a passage
-identical in several places, and covers what the book does not: writing
-a generated region, blocks in code files, and the mistakes each
+This page helps choose among factcheck's four ways of keeping text in
+several places consistent: three keep copies identical, and pins keep
+a reference to a region valid. It also covers what the book does not:
+writing a generated region, blocks in code files, and the mistakes each
 mechanism invites. The book's chapter
 [Keeping copies in step](../../book/src/keeping-copies-in-step.md) runs
 a block library, a mirror and a pin on a small repository; read it
@@ -72,7 +73,7 @@ cover these points:
 - **Use the key cell's text as the row id.** A hand cell is carried over
   when the old row's key cell equals the row id, or contains it as a
   whole word of letters, digits, `_` and `-`. A row id such as
-  `build.sh` matches neither `` `scripts/build.sh` ``, so every <!-- path-ok: example names from the book chapter's plugin -->
+  `build.sh` does not match `` `scripts/build.sh` ``, so every <!-- path-ok: example names from the book chapter's plugin -->
   regeneration drops that row's description; `fix-generated` prints a
   `dropped` line for each.
 - `factcheck.genregions` is used by this repository's plugins and by

@@ -100,9 +100,9 @@ nix run nixpkgs#mdbook -- serve book
 Links into the repository work in a checkout and on GitHub, but not on
 the local preview; the published site rewrites them.
 
-The workflow publishes to GitHub Pages only after the repository's
-Pages source is set to "GitHub Actions" (Settings, Pages). Until then the
-deploy job fails and the build job still checks the book.
+The workflow publishes to GitHub Pages because the repository's Pages
+source is set to "GitHub Actions" (Settings, Pages). Without that
+setting the deploy job fails and the build job still checks the book.
 
 ## Writing rules for the book
 

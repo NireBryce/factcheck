@@ -44,8 +44,9 @@ there share its code. A copy in factcheck would let the two disagree.
 ## Core check or bundled plugin
 
 - **A core check** tests a fact every repository shares, such as a link,
-  an anchor or a backticked path. It runs in every repository with no
-  config.
+  an anchor or a backticked path. It is on in every repository without
+  being listed in the config, though some core checks need config keys
+  before they report anything.
 - **A bundled plugin** enforces one way of keeping docs, such as a date
   line under every title. It ships with factcheck but runs only where a
   config lists it under `[plugins] bundled`.
@@ -80,9 +81,9 @@ checks were moved from core to bundled plugins for that reason.
 ## Where factcheck's own checks came from
 
 factcheck's first checks were moved this way out of nixos-configs, the
-repository it was extracted from. A check's docstring names where it
-came from ("Generalized from", "Adapted from", "Ported from"), and the
-README's [Provenance](../../README.md#provenance-parity-with-check_docspy)
+repository it was extracted from. Some checks' docstrings name where
+they came from ("Generalized from", "Adapted from", "Ported from"), and
+the README's [Provenance](../../README.md#provenance-parity-with-check_docspy)
 section records how the parity of the first move was verified.
 `examples/nixos-plugins/` keeps the plugin versions that stayed in
 nixos-configs at that time, as worked examples of plugins that read a

@@ -21,7 +21,7 @@ no longer has; git history keeps it.
 ### Concept entry
 _Introduced: 2026-12-08 · Checked: 2026-12-08_
 
-A concept entry is an entry on this page or the glossary. It contains a term, a one-paragraph
+A concept entry is an entry on the recent-concepts page or the glossary. It contains a term, a one-paragraph
 definition, the files that carry it (`Where`) and literal text that must
 stay in one of them (`Anchor`). The `concepts` check fails an entry whose
 anchor text no longer appears in any `Where` file, so renaming a
