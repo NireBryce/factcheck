@@ -7,7 +7,9 @@ explicit "only REVIEW findings" note rather than passing silently).
 
 Rendering is one line per finding, `TAG<pad> path: message`, REVIEW
 findings rendered as `REVIEW   path: message` so `grep -v '^REVIEW'`
-separates hard from soft in downstream tooling.
+separates hard from soft in downstream tooling. The CLI rewrites the
+files a finding names relative to the repository root before it
+prints (`cli._repo_relative`).
 """
 from dataclasses import dataclass
 

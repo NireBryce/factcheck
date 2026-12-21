@@ -12,6 +12,7 @@ than report a findings-less pass.
 Exit codes: 0 = clean or only REVIEW findings (stated in the output), 1 =
 any hard finding, 2 = usage error.
 """
+import dataclasses
 import sys
 from pathlib import Path
 
@@ -110,6 +111,25 @@ def _findings_of(name, c, result):
     return items
 
 
+def _repo_relative(finding, root):
+    """`finding` with the files it names written relative to `root`, so a
+    finding's line is the same in every checkout (issue 106). Checks build
+    paths either way, and some put a resolved path in the message as well
+    as in the path field. A path field that is absolute and inside the
+    root becomes relative, and `<root>/` is dropped wherever it appears in
+    the message. A path outside the root, such as a --config file kept
+    elsewhere, is left as given. Only the printed copy changes: a check's
+    own Finding objects, which plugin tests compare, keep what the check
+    gave."""
+    path, message = finding.path, finding.message
+    if Path(path).is_absolute() and Path(path).is_relative_to(root):
+        path = Path(path).relative_to(root).as_posix()
+    message = message.replace(f"{root.as_posix()}/", '')
+    if (path, message) == (finding.path, finding.message):
+        return finding
+    return dataclasses.replace(finding, path=path, message=message)
+
+
 def _bundled_hint(name):
     return (f"`{name}` is a bundled plugin, off unless the config turns it "
             f"on: [plugins] bundled = [\"{name}\"]")
@@ -171,7 +191,8 @@ def _run_checks(cmd, root, cfg, skip, out):
                       f"unavailable here)\n")
             continue
         try:
-            all_findings += _findings_of(name, c, c.fn(root, cfg))
+            all_findings += [_repo_relative(finding, root) for finding
+                             in _findings_of(name, c, c.fn(root, cfg))]
         except gitfiles.NotAGitCheckout as e:
             out.write(f"{name}: skipped -- {e}; it reads git-tracked "
                       f"files\n")
