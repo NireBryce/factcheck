@@ -3,6 +3,7 @@ import io
 import unittest
 
 from factcheck import cli
+from factcheck.testing import Tree
 
 
 def run(*argv):
@@ -41,6 +42,41 @@ class Help(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn('<command> --help', out)
         self.assertEqual(run('nope', '--help')[0], 2)
+
+
+PLUGIN = """\
+\"\"\"help-plugin-check: a check a plugin registers, for the help test.\"\"\"
+from factcheck.registry import check
+
+
+@check('help-plugin-check')
+def check_help_plugin(root, cfg):
+    return []
+"""
+
+
+class PluginHelp(Tree):
+    def setUp(self):
+        super().setUp()
+        self.write('plugins/mine.py', PLUGIN)
+        self.write('.agents/factcheck', '[plugins]\nload = ["plugins/mine.py"]\n')
+
+    def test_plugin_check_help_uses_the_module_introduction(self):
+        rc, out = run('--root', str(self.root), 'help-plugin-check', '--help')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('help-plugin-check [repo-root]', out)
+        self.assertIn('help-plugin-check: a check a plugin registers', out)
+
+    def test_name_no_plugin_registers_is_still_unknown(self):
+        rc, out = run('--root', str(self.root), 'no-such-check', '--help')
+        self.assertEqual(rc, 2)
+        self.assertIn("unknown command 'no-such-check'", out)
+
+    def test_broken_config_is_reported(self):
+        self.write('.agents/factcheck', '[plugins\n')
+        rc, out = run('--root', str(self.root), 'other-plugin-check', '--help')
+        self.assertEqual(rc, 2)
+        self.assertIn('not valid TOML', out)
 
 
 if __name__ == '__main__':

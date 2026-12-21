@@ -35,7 +35,9 @@ chapter explains the same steps from the user's side.
 
 1. Parses the global flags (`--root`, `--config`, `--skip`, `--help`).
    An unknown flag, or a flag missing its value, returns exit status 2.
-   `--help` is answered here, before plugins load.
+   `--help` is answered here (`_help_after_plugins`): at once for a
+   built-in command, and after reading the config and loading its
+   plugins for any other name, which may be a plugin's check.
 2. Resolves the root: `--root`, the positional argument after a check
    name, or the current directory.
 3. Loads the config with `config.load` (`factcheck/config.py`). A
