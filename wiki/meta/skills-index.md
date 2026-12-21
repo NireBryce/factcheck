@@ -2,6 +2,17 @@
 
 _Last modified: 2026-12-08_
 
+<!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
+
+**An LLM wrote this page.** Claude wrote it, through the maintainer's
+use of Claude Code, as it wrote the rest of the text in this
+repository: the README, `AGENTS.md`, the skills, the wiki and the book.
+The maintainer checks that it is factually correct and works to make it
+more readable than most LLM-written text, but mistakes still slip
+through, especially when the underlying model changes.
+
+<!-- /block:llm-notice -->
+
 This page lists every skill in `.agents/skills/`, with what it does
 and when to use it.
 A skill is a written procedure for a recurring task, which an agent

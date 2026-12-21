@@ -338,6 +338,22 @@ you edit one page of a pair, edit the other in the same change, or the
 `siblings` check fails. The mechanics are in `.agents/rules/wiki.md`,
 which Claude Code loads when a file under `wiki/` is read.
 
+The book is an mdBook under `book/`: a short introduction with a
+walk-through, for a reader deciding whether to use factcheck.
+`wiki/internals/maintaining-the-book.md` says how it is checked and
+built. `tests/test_book_walkthrough.py` runs the walk-through chapter
+and fails when a command prints something other than what the chapter
+shows, so a change to a message the chapter quotes updates the chapter
+in the same commit.
+
+Every wiki page, every book chapter and the README open with the notice
+that an LLM wrote them, kept in `.agents/blocks/llm-notice.md`. A new
+page copies the block's markers and text under its title and date line;
+the `required-blocks` check fails a page without it, and the `blocks`
+check fails a copy that differs from the library file. To change the
+notice, edit the library file and run `python3 -m factcheck fix-blocks`
+on every page that carries it.
+
 A change that makes a wiki page stale corrects it in the same change
 (skill `wiki-sync`). To add a page, follow skill `new-wiki-page`. A new
 term, convention or mechanism gets an entry on `wiki/concepts/recent.md`
@@ -396,6 +412,8 @@ python3 -m factcheck <check> --root <repo> --config <file>   # with a config kep
 scripts/worktree.py new <branch>     # worktree based on origin/main (skill use-a-worktree); prune cleans up
 scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the script's header says what each checks
 python3 -m factcheck fix-generated <page>   # rewrite a page's generated regions
+python3 -m unittest tests.test_book_walkthrough   # run the book's walk-through chapter
+nix run nixpkgs#mdbook -- serve book         # preview the book
 wiki/meta/scripts/concepts.py rotate|brief|review|checked|suggest|swept   # skill wiki-concepts
 wiki/meta/scripts/history_candidates.py | wiki_churn.py   # wiki reports; these never fail
 ```

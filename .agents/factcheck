@@ -7,12 +7,23 @@
 [scopes]
 docs = ["README.md", "AGENTS.md", "plugins/example/*.py",
         ".agents/skills/*/SKILL.md", ".agents/rules/**/*.md",
-        ".github/pull_request_template.md", "wiki/**/*.md"]
+        ".github/pull_request_template.md", "wiki/**/*.md",
+        "book/src/**/*.md"]
+# The book's chapters are in `docs` only: they carry no date line or
+# Contents block (mdBook draws the table of contents from SUMMARY.md).
 # The pages that carry page conventions or generated regions: the wiki,
 # the README (its checks table is generated) and the agent docs, so
 # docrefs' page-section references resolve against them too.
 pages = ["README.md", "AGENTS.md", ".agents/skills/*/SKILL.md",
          "wiki/**/*.md"]
+
+# The pages that open with the LLM notice, the block
+# .agents/blocks/llm-notice.md (required-blocks below). The blocks check
+# reads the same files: the default, every markdown file under the root,
+# would include other worktrees under .claude/worktrees/.
+llm-notice = ["README.md", "wiki/**/*.md", "book/src/**/*.md"]
+llm-notice-exclude = ["book/src/SUMMARY.md"]
+blocks = ["README.md", "wiki/**/*.md", "book/src/**/*.md"]
 
 # Only wiki pages carry the date line and the Contents block.
 [dates]
@@ -56,11 +67,28 @@ exempt = ["factcheck/bundled/no_faces.py", "tests/test_no_faces.py",
 # The bundled plugins this repo follows: the wiki's page conventions
 # (Contents blocks, last-modified lines, sibling pairs) and no-faces.
 # This repo's own regions and checks: the README checks table, rendered
-# from the registry; the wiki's skills index and recent-pages tables; and
-# the concept pages' check (wiki/meta/styleguide.md).
+# from the registry; the wiki's skills index and recent-pages tables; the
+# concept pages' check (wiki/meta/styleguide.md); and the book's check.
 [plugins]
 bundled = ["contents", "dates", "siblings", "no-faces"]
 load = ["plugins/readme_checks_table.py",
         "plugins/wiki_skills_index.py",
         "plugins/wiki_recent_regions.py",
-        "plugins/wiki_concepts.py"]
+        "plugins/wiki_concepts.py",
+        "plugins/book_summary.py",
+        "plugins/required_blocks.py"]
+
+# The book (book/): every chapter linked from SUMMARY.md, and no dates in
+# chapter prose (plugins/book_summary.py).
+[book-summary]
+src = "book/src"
+
+# The block library: one file per passage that several pages repeat.
+[blocks]
+dir = ".agents/blocks"
+
+# Every page of the llm-notice scope opens with the LLM notice, under its
+# title and date line (plugins/required_blocks.py).
+[required-blocks.llm-notice]
+scope = "llm-notice"
+above = ['^_Last modified: ']
