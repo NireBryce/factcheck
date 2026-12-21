@@ -70,9 +70,10 @@ pipx install git+https://github.com/NireBryce/factcheck
 # or: pip install --user git+https://github.com/NireBryce/factcheck
 ```
 
-The examples in this README run the installed `factcheck` command. In a
-clone of this repository, `./bin/factcheck` runs the same command with
-no install step.
+With nix, `nix run github:NireBryce/factcheck -- check` runs it without
+installing. The examples in this README run the installed `factcheck`
+command. In a clone of this repository, `./bin/factcheck` runs the same
+command with no install step.
 
 Common commands:
 
@@ -137,7 +138,9 @@ bundled = ["contents", "dates"]   # bundled plugins to turn on
 load = ["plugins/my-checks.py"]
 ```
 
-The config file is `<root>/.agents/factcheck`, written in TOML. TOML
+The config file is `<root>/.agents/factcheck`, written in TOML.
+`--config PATH` reads a config kept somewhere else instead, such as one
+kept outside the repository being checked. TOML
 can be edited by hand, allows comments, and is the only config format
 Python's standard library can read (#21). The older location,
 `factcheck.toml` at the repository root, is still read when the new <!-- path-ok: the legacy name, the sentence is about it -->
@@ -514,12 +517,14 @@ class RosterTest(Tree):
         self.write('docs/hosts.md', '# Hosts\n')
         found = run_check('my-roster', self.root,
                           {'plugins': {'load': [str(PLUGIN)]}})
-        self.assertEqual([f.tag for f in found], ['MY TAG'])
+        self.assertEqual([item.tag for item in found], ['MY TAG'])
 ```
 
 The temp tree holds only what the test writes, so the example loads the
 plugin by absolute path from its real place in the consuming repo; a
-relative path resolves against the temp tree. `run_check` lets a
+relative path resolves against the temp tree. `run_check` returns each
+finding's path as the check made it, usually absolute; only the command
+line rewrites paths relative to the root. `run_check` lets a
 check's exceptions reach the test, including the not-a-git-checkout
 error a real run reports as skipped. A test that runs git should
 call `strip_inherited_git_env()` and `isolate_git_config()` once before
@@ -578,8 +583,14 @@ Each of these notes records a decision made after a bug.
 ## Development
 
 ```sh
-scripts/check   # the tests, the short-names check, the registry listing, and the self-check
+scripts/check                 # the tests, the short-names check, the registry listing, and the self-check
+python3 tests/run_parallel.py # the tests alone, one process per test file (TEST_JOBS sets how many at once)
+nix develop                   # a shell with Python 3.11, the oldest supported version, plus git, gh and jq
 ```
+
+The flake also installs `factcheck-test`, which runs this test suite
+from the installed package, so a repository that pins factcheck as a
+flake input can run factcheck's tests against its own environment.
 
 The short-names check (`scripts/short_names.py check`) fails on a
 one-character variable name in a Python file the baseline does not list,
@@ -591,9 +602,11 @@ base. In a clone without the base ref it says it skipped that rule and
 checks only the counts. A name that has to stay one character takes a
 trailing `# short-name: ok` comment.
 
-CI runs exactly that script on Python 3.11, 3.13 and 3.14, and also
-checks that a PR's commits carry the standard agent trailer. There are
-no dependencies and nothing to install.
+CI runs exactly that script on Python 3.11, 3.13 and 3.14. It also
+installs the package with `pip install .` and runs the installed
+command over this repository, so a subpackage left out of the build
+fails in CI; and it checks that a PR's commits carry the standard agent
+trailer. There are no dependencies and nothing to install.
 `git config core.hooksPath .githooks` enables the local git hooks: they
 fix the commit trailer when you commit, regenerate the wiki's
 recent-pages tables when a wiki page is staged, and run `scripts/check`
