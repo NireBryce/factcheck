@@ -26,7 +26,7 @@
   "factcheck/checks/skillfiles.py": 24,
   "factcheck/checks/skills.py": 5,
   "factcheck/checks/summaries.py": 9,
-  "factcheck/cli.py": 63,
+  "factcheck/cli.py": 49,
   "factcheck/config.py": 5,
   "factcheck/findings.py": 5,
   "factcheck/genregions.py": 33,

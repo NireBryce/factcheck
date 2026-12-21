@@ -272,45 +272,45 @@ def main(argv=None, out=None):
     root_override = config_override = None
     skip = set()
     positional = []
-    i = 0
+    index = 0
     want_help = False
-    while i < len(argv):
-        arg = argv[i]
-        if arg in ('--root', '--config') and i + 1 >= len(argv):
+    while index < len(argv):
+        arg = argv[index]
+        if arg in ('--root', '--config') and index + 1 >= len(argv):
             out.write(f"{arg} needs a value\n" + USAGE)
             return 2
         if arg in ('-h', '--help'):
             want_help = True
-            i += 1
+            index += 1
         elif arg == '--root':
-            root_override = argv[i + 1]
-            i += 2
+            root_override = argv[index + 1]
+            index += 2
         elif arg.startswith('--root='):
             root_override = arg[len('--root='):]
-            i += 1
+            index += 1
         elif arg == '--config':
-            config_override = argv[i + 1]
-            i += 2
+            config_override = argv[index + 1]
+            index += 2
         elif arg.startswith('--config='):
             config_override = arg[len('--config='):]
-            i += 1
+            index += 1
         elif arg.startswith('--skip='):
             skip |= {name for name in arg[len('--skip='):].split(',')
                      if name}
-            i += 1
+            index += 1
         elif arg.startswith('-'):
             # After a pin tool's command word, unknown --flags are the
             # tool's own (--id, --heading, ...), parsed there; anywhere
             # else an unknown flag is an error, as it always was.
             if positional and positional[0] in PIN_TOOLS:
                 positional.append(arg)
-                i += 1
+                index += 1
             else:
                 out.write(f"unknown flag {arg}\n" + USAGE)
                 return 2
         else:
             positional.append(arg)
-            i += 1
+            index += 1
 
     if want_help:
         return _help(positional[0] if positional else None, out)
