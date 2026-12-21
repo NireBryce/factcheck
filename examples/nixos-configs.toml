@@ -3,16 +3,21 @@
 #
 #     factcheck check --root ~/nixos --config examples/nixos-configs.toml
 #
-# This file is the dogfood harness until that repo adopts factcheck (its
-# own copy of this config would then live at its root, with the plugin
-# paths in-repo). Sections left out fall back to the tool's defaults,
-# which are this repo's conventions; the page-convention checks among
-# them run only because [plugins] bundled turns them on.
+# This file is the config factcheck ran against nixos-configs before
+# that repository adopted it. nixos-configs now keeps its own config,
+# `factcheck.toml` at its root, and its plugins under `tools/docchecks/`;
+# those are the live versions. This file and `examples/nixos-plugins/`
+# are kept as worked examples and are not kept in step with them.
 #
-# Paths below follow nixos-configs@experimental as of 2026-11-05: the
-# wiki was restructured (config-structure/categories -> categories),
-# the homelab-config module area folded into general-config, and the
-# lessons tree renamed agent-lessons-learned -> lessons-learned.
+# Sections left out fall back to the tool's defaults; the
+# page-convention checks run only because [plugins] bundled turns them
+# on. Several paths below assume a restructure of nixos-configs that
+# its `experimental` branch does not have (checked 2026-12-21): the
+# category pages are under `wiki/config-structure/categories/`, not
+# `wiki/categories/`; `flake/modules/homelab-config/` was not folded
+# into general-config; and the lessons index is still
+# `wiki/agent-lessons-learned.md`. Copy the live `factcheck.toml`
+# rather than this file to run factcheck on nixos-configs today.
 
 [scopes]
 docs = ["wiki/**/*.md", "AGENTS.md", ".agents/rules/**/*.md"]
@@ -45,8 +50,9 @@ exempt = ['^wiki/lessons-learned', '-history\.md$']
 
 # The fleet's plugins: the static tree reader, the membership checks
 # built on it, the two set-claim checks, and the
-# generated regions. Absolute paths because these live in this repo
-# until the flip; they move into nixos-configs' own plugins/ then.
+# generated regions. Absolute paths, because these example copies live
+# in this repository; nixos-configs loads its live versions from its own
+# tools/docchecks/.
 # Everything fleet-specific in their OUTPUT (host names, routes) comes
 # from the configured sources at runtime. The wiki's page conventions
 # are bundled plugins, turned on by name.
