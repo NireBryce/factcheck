@@ -23,6 +23,18 @@ of any entry that has not been checked recently. Delete an entry whose concept t
 no longer has; git history keeps it.
 
 ## Entries
+### Concept entry
+_Introduced: 2026-12-08 · Checked: 2026-12-08_
+
+A concept entry is an entry on this page or the glossary. It contains a term, a one-paragraph
+definition, the files that carry it (`Where`) and literal text that must
+stay in one of them (`Anchor`). The `concepts` check fails an entry whose
+anchor text no longer appears in any `Where` file, so renaming a
+concept in the code forces the wiki entry to be updated too.
+
+Where: `wiki/meta/scripts/concepts.py`, `plugins/wiki_concepts.py`
+Anchor: `Last swept for new concepts`
+
 ### Generated region
 _Introduced: 2026-10-30 · Checked: 2026-12-08_
 
@@ -64,6 +76,17 @@ contrast, claims to be correct and fails the run.
 
 Where: `factcheck/findings.py`
 Anchor: `review: bool`
+
+### Rung
+_Introduced: 2026-10-30 · Checked: 2026-12-08_
+
+A rung is a level of verification for a change. From lowest to highest: tests
+pass, self-check passes, parity on a consumer, used. A report names the
+highest rung reached and claims nothing above it. Each rung catches
+problems the ones below it cannot.
+
+Where: `AGENTS.md`
+Anchor: `Say which rung you reached`
 
 ### Scope
 _Introduced: 2026-10-30 · Checked: 2026-12-08_

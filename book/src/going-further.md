@@ -33,8 +33,10 @@ This chapter lists where each topic the book touched is covered in full.
 - `factcheck <check-name> --help` prints one check's usage and summary.
 - [Pins](../../README.md#pins) and
   [Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
-  in the README cover the checks that keep one region of a file in step
-  with another.
+  in the README are the reference for the checks the
+  [Keeping copies in step](keeping-copies-in-step.md) chapter uses. The
+  wiki's [guide](../../wiki/guides/keeping-copies-in-step.md) to them
+  covers generated regions and the mistakes each check reports.
 
 ## To write a check of your own
 
@@ -51,4 +53,6 @@ This chapter lists where each topic the book touched is covered in full.
   load it automatically, and its rules apply to human contributors too.
 - The wiki's [internals](../../wiki/internals/00-INDEX.md) pages follow a
   run through the code and give the steps for adding a check.
+- [Extraction](../../wiki/internals/extraction.md) in the wiki says how
+  a check moves between factcheck and a repository that uses it.
 - The wiki's [index](../../wiki/00-INDEX.md) lists every page by task.

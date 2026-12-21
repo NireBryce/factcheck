@@ -30,5 +30,8 @@ common changes.
   core check or a bundled plugin, from the module to the README row.
 - [maintaining-the-book.md](maintaining-the-book.md) says where the
   book lives, what checks it, and how to build and change it.
+- [extraction.md](extraction.md) says how a check or a convention moves
+  between factcheck and the repositories that use it, and how a move is
+  verified.
 
 See also: [../00-INDEX.md](../00-INDEX.md)

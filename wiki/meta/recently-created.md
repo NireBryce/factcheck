@@ -31,11 +31,11 @@ listed separately. Pages edited recently:
 
 | Page | Path | Created |
 |---|---|---|
+| [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-21 |
+| [Extraction: how checks and tooling move between repositories](../internals/extraction.md) | `wiki/internals/extraction.md` | 2026-12-21 |
 | [Guides for using factcheck](../guides/00-INDEX.md) | `wiki/guides/00-INDEX.md` | 2026-12-21 |
 | [Rolling out factcheck](../guides/rolling-out-factcheck.md) | `wiki/guides/rolling-out-factcheck.md` | 2026-12-21 |
 | [Writing a plugin](../guides/writing-a-plugin.md) | `wiki/guides/writing-a-plugin.md` | 2026-12-21 |
-| [factcheck internals](../internals/00-INDEX.md) | `wiki/internals/00-INDEX.md` | 2026-12-21 |
-| [Adding a check to factcheck](../internals/adding-a-check.md) | `wiki/internals/adding-a-check.md` | 2026-12-21 |
 
 <!-- /generated -->
 

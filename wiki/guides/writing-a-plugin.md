@@ -78,24 +78,11 @@ line is exempt.
 ## Write the check
 
 Register a function with `@check('name')`. It receives the repository
-root and the config, and returns a list of `Finding` objects:
-
-```python
-from factcheck.findings import Finding
-from factcheck.registry import check
-from factcheck.textfile import read_text
-
-
-@check('todo')
-def check_todo(root, cfg):
-    findings = []
-    for path in cfg.scope('docs'):
-        for number, line in enumerate(read_text(path).splitlines(), 1):
-            if 'TODO' in line:
-                findings.append(Finding('TODO', f'{path}:{number}',
-                                        'an unfinished sentence was committed'))
-    return findings
-```
+root and the config, and returns a list of `Finding` objects. The
+book's walk-through builds a complete example, a `todo` check that
+reports a line containing `TODO`, in
+[Write a plugin](../../book/src/walkthrough.md#write-a-plugin). The
+test below is written for that plugin. The rest of the plugin API is:
 
 - Read files with `factcheck.textfile.read_text`. For a file that is not
   UTF-8 it stops the run with a message that names the file.

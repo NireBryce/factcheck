@@ -23,7 +23,7 @@ rest.
 
 - [Files](#files)
 - [What checks the book](#what-checks-the-book)
-- [Changing the walk-through](#changing-the-walk-through)
+- [Changing an executable chapter](#changing-an-executable-chapter)
 - [Building and publishing](#building-and-publishing)
 - [Writing rules for the book](#writing-rules-for-the-book)
 
@@ -52,16 +52,17 @@ rest.
 - **The `book-summary` check** (`plugins/book_summary.py`) fails on a
   chapter file `SUMMARY.md` does not link, and on a `YYYY-MM-DD` date in
   chapter prose.
-- **The walk-through test** (`tests/test_book_walkthrough.py`) runs the
-  walk-through chapter and fails when a command prints something other
-  than what the chapter shows.
+- **The walk-through test** (`tests/test_book_walkthrough.py`) runs
+  every chapter that holds a `walkthrough:` directive, and fails when a
+  command prints something other than what the chapter shows.
 - **The book workflow** runs `mdbook build`, which fails on a
   `SUMMARY.md` entry whose file is missing.
 
-## Changing the walk-through
+## Changing an executable chapter
 
-The walk-through chapter is executable. An HTML comment before a fenced
-block tells the test what the block is:
+The walk-through and Keeping copies in step chapters are executable.
+The test finds them by the HTML comment before a fenced block, which
+tells the test what the block is:
 
 - `<!-- walkthrough: run -->` before a `console` block: each line that
   starts with `$ ` is a command, and the lines under it are its
@@ -69,7 +70,8 @@ block tells the test what the block is:
 - `<!-- walkthrough: file PATH -->` before a block: the block is the
   whole content of PATH.
 
-A block with no comment is not run. The test's docstring gives the
+A block with no comment is not run. Each chapter runs in its own
+temporary directory, so a chapter cannot depend on another's files. The test's docstring gives the
 rest: the commands run under bash, `factcheck` is this checkout's
 `bin/factcheck`, and `cd` and `echo $?` are handled by the runner.
 
