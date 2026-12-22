@@ -117,9 +117,50 @@ $ factcheck check
 check: no findings
 ```
 
-To change the policy later, edit the library file and run `fix-blocks`
-on every file that carries the block. A library suits a passage that
-appears in many files, because each copy is compared with one file.
+`fix-blocks` replaces only the lines between the two markers. The
+markers stay as they are, including any note written on the opening
+one, so there is no need to delete the old text first.
+
+To add the passage to another file, write the two markers with nothing
+between them, and `fix-blocks` fills in the text:
+
+<!-- walkthrough: file docs/faq.md -->
+```md
+# FAQ
+
+## Where do I report a bug?
+
+<!-- block:bug-reports -->
+<!-- /block:bug-reports -->
+```
+
+<!-- walkthrough: run -->
+```console
+$ factcheck fix-blocks docs/faq.md
+updated  docs/faq.md (bug-reports)
+$ cat docs/faq.md
+# FAQ
+
+## Where do I report a bug?
+
+<!-- block:bug-reports -->
+
+Report a bug by opening an issue. Paste the command you ran and
+everything it printed.
+
+<!-- /block:bug-reports -->
+$ git add docs/faq.md
+$ factcheck check
+check: no findings
+```
+
+The `blocks` check only reads files, and factcheck never runs
+`fix-blocks` by itself. A hook or a CI job that runs `factcheck check`
+fails on a stale copy, and you run the fixer. To change the policy
+later, edit the library file, run `factcheck check` to list each file
+whose copy is now stale, and run `fix-blocks` on those files. A library
+suits a passage that appears in many files, because each copy is
+compared with one file.
 
 ## A mirror
 
