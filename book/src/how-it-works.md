@@ -47,10 +47,10 @@ three groups:
   `conflicts` run with no config at all, and `recipes` and `skills` run
   with no config when the repository has a `justfile` or an
   `.agents/skills` directory. Others report nothing until the
-  config gives them what they need: `paths` waits for `enable = true`,
-  because some repositories keep old file names in their docs on
-  purpose, and `counts` waits for the counters that say how many of
-  each thing the repository has.
+  config gives them what they need: `paths` runs only with
+  `enable = true`, because some repositories keep old file names in
+  their docs on purpose, and `counts` needs counters that say how many
+  of each thing the repository has.
 - **Bundled plugins** ship with factcheck but enforce one way of keeping
   docs, such as a date line under every title (`dates`) or a Contents
   list on every page (`contents`). They run only where `[plugins]
@@ -66,7 +66,7 @@ check with what it tests and the settings it reads.
 
 A scope is a named list of glob patterns that selects the files a check
 reads. Checks ask for a scope by name, so one setting changes the files
-for every check that reads that scope. Two scopes matter most:
+for every check that reads that scope. Most checks read one of two scopes:
 
 - `docs` holds the files whose claims are checked: links, anchors,
   paths, recipe and skill mentions.
@@ -87,13 +87,13 @@ A finding is one line: a tag in capitals, the file that makes the claim
 (with a line number when the check has one), and a message. A finding is
 one of two kinds:
 
-- A **hard finding** is a claim factcheck is confident is wrong, such as
-  a link to a file that does not exist. Any hard finding makes the run
+- A **hard finding** reports a claim the check has found to be wrong,
+  such as a link to a file that does not exist. Any hard finding makes the run
   exit with status 1.
-- A **REVIEW finding** comes from a heuristic that cannot be sure, such
+- A **REVIEW finding** comes from a heuristic that can be wrong, such
   as a backticked name that might be a file a build creates. It prints
-  `REVIEW` in place of its tag and never fails a run by itself. When a run has only
-  REVIEW findings, the last line of output says so.
+  `REVIEW` in place of its tag and never fails a run by itself. When a
+  run has only REVIEW findings, the last line of output says so.
 
 Exit status 0 means no hard findings. Status 1 means at least one hard
 finding. Status 2 means factcheck could not run as asked: an unknown

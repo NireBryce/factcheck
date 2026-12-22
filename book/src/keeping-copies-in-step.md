@@ -13,10 +13,11 @@ its original the first time someone changes one and forgets the other.
 factcheck reports a copy that differs from its source, and its fixers
 rewrite the copy from the source when you run them.
 
-This chapter builds a small repository and uses two ways of keeping
-copies identical, a block library and a mirror, plus a pin, which keeps
-a reference to a region valid. The third way of keeping copies identical, a
-generated region, is a table rendered by a plugin; the next chapter,
+This chapter builds a small repository and keeps copies identical in
+two ways, with a block library and with a mirror. It also adds a pin,
+which lets a script find a region without line numbers. A third way of
+keeping copies identical, a generated region, is a table rendered by a
+plugin; the next chapter,
 [Generating a table](generating-a-table.md), builds one. Like the
 [walk-through](walkthrough.md), this chapter is run by the test suite,
 so the output shown is what factcheck prints.
@@ -75,8 +76,8 @@ Report a bug by email.
 <!-- /block:bug-reports -->
 ```
 
-The two copies already disagree. Nothing reports it yet, because
-factcheck does not know which text is the original.
+The two copies already differ. Nothing reports it yet, because no
+config says which text is the original.
 
 ## A block library
 
@@ -259,7 +260,7 @@ $ factcheck pin-show
 bugs README.md:9-14  ## Bugs
 ```
 
-Rename the heading in the README, as an edit for another reason would:
+Rename the heading in the README, as an unrelated edit might:
 
 <!-- walkthrough: run -->
 ```console

@@ -49,10 +49,10 @@ still changing: config keys, the plugin registry and the format of
 findings may all change. In practice this means:
 
 - **Read a finding before acting on it.** The checks are heuristics that
-  read prose. A hard finding (one that fails the run) is a strong hint
-  that something is wrong, not a proven fact. A REVIEW finding never
-  fails the run and makes no claim at all; it only points at something
-  worth a look.
+  read prose. A hard finding (one that fails the run) usually means
+  something is wrong, but the check can be mistaken. A REVIEW finding
+  never fails the run; it marks a line for a person to read and decide
+  about.
 - **Review what a check enforces before making anything depend on it.**
   The defaults follow the conventions of the repository factcheck came
   from. The checks for its page conventions (Contents blocks, date
@@ -60,10 +60,10 @@ findings may all change. In practice this means:
   off until a config turns them on; the defaults of the rest still come
   from that repository. A check whose defaults don't fit your layout may
   find nothing to compare and pass, so read each check's row in
-  [The checks](#the-checks) and set its config keys. The repository
-  factcheck was extracted from keeps each check specific to it as a
-  plugin in its own repository, where its own reviews cover it; do the
-  same for checks that only fit yours.
+  [The checks](#the-checks) and set its config keys. Write a check
+  that fits only your repository as a plugin kept in that repository,
+  so it is reviewed with that repository's changes. The repository
+  factcheck was extracted from keeps its own checks this way.
 - **Pin a revision or vendor a copy if you adopt it.** If a CI gate runs
   whatever is currently on `main`, every change promoted to it reaches
   your CI immediately. Decide whether you want that.
@@ -89,8 +89,9 @@ the promoted, known-good versions. Keep the branch in the URL: without
 it, you get `experimental`, the default branch, where new work lands
 first.
 
-The examples in this README run the installed `factcheck` command. In a clone of this repository, `./bin/factcheck` runs the same
-command with no install step.
+The examples in this README run the installed `factcheck` command. In
+a clone of this repository, `./bin/factcheck` runs the same command
+with no install step.
 
 Common commands:
 
@@ -135,9 +136,9 @@ $ echo $?
 mentions, counts and the like), and `pages` is the set of files that
 follow a page layout (Contents blocks, date lines, siblings); each
 check's row in the tables below names the scope it reads. Without a
-config file, the `docs` and `pages` scopes include every markdown file under the root, skipping
-symlinks, files inside symlinked directories, and `.git`. Most real repositories need explicit
-scopes:
+config file, the `docs` and `pages` scopes include every markdown file
+under the root, skipping symlinks, files inside symlinked directories,
+and `.git`. Most real repositories need explicit scopes:
 
 ```toml
 # .agents/factcheck
@@ -162,9 +163,9 @@ load = ["plugins/my-checks.py"]
 
 The config file is `<root>/.agents/factcheck`, written in TOML.
 `--config PATH` reads a config kept somewhere else instead, such as one
-kept outside the repository being checked. TOML
-can be edited by hand, allows comments, and is read by Python's
-standard library (`tomllib`), so it adds no dependency
+kept outside the repository being checked. TOML can be edited by hand
+and allows comments, and Python's standard library reads it
+(`tomllib`), so it adds no dependency
 ([issue #21](https://github.com/NireBryce/factcheck/issues/21)). The older location,
 `factcheck.toml` at the repository root, is still read when the new <!-- path-ok: the legacy name, the sentence is about it -->
 location has no file, so a repository can update its pinned factcheck
@@ -287,10 +288,9 @@ counters configured the check reports nothing. If some counters are
 configured but one it needs is missing, it reports a `NO COUNTER`
 finding naming the missing one.
 
-Most conventions a check relies on are configurable. The defaults are
-the conventions of the repository factcheck was extracted from, and
-each configurable one can be overridden. Some shapes are fixed in the
-code, such as the `## Contents` heading and the `_Sibling reviewed:`
+Most conventions a check relies on can be set in the config, and the
+defaults are those of the repository factcheck was extracted from. Some
+shapes are fixed in the code, such as the `## Contents` heading and the `_Sibling reviewed:`
 line. A check that enforces one way of keeping docs, rather
 than a fact every repository shares, is a bundled plugin instead, off
 until a config turns it on.
@@ -321,9 +321,9 @@ Two config mistakes also stop the run with exit status 2:
   lists the bundled checks);
 - a setting that only an off bundled plugin reads, such as
   `[contents] exempt` while `contents` is not in `[plugins] bundled`
-  (the message names the `bundled` line to add). Without this error, a
-  config that lost its `bundled` line would stop checking what it
-  describes and still pass.
+  (the message names the `bundled` line to add). Without this error,
+  deleting the `bundled` line would turn the plugin off while its
+  settings stayed in the config, and the run would still pass.
 
 A setting another check also reads is accepted while that check is on:
 `[dates] line` while `contents` or `siblings` is on, `drift` is enabled
@@ -363,8 +363,7 @@ by itself; the output says when REVIEW findings were present, so they
 are not missed. Every other finding is a hard finding and makes the run
 exit with status 1.
 
-Exit status 2 means factcheck could not run properly. The causes
-include:
+Exit status 2 means factcheck could not run. The causes include:
 
 - a usage error: an unknown flag or command, a flag missing its value,
   an unexpected extra argument, a fixer or pin tool given arguments it
@@ -404,8 +403,8 @@ so.
 ## Pins
 
 Tests and tools outside the docs sometimes need to refer to a specific
-region of a document. Referring to it by line numbers breaks on any
-edit. A pin identifies the region by its structure instead, with one
+region of a document. A line number stops pointing at the region after
+any edit above it. A pin identifies the region by its structure instead, with one
 `[[pins]]` entry per region in the config file:
 
 ```toml
@@ -427,8 +426,8 @@ markdown renderer nests headings; a heading inside a fenced code block
 is never matched. `block` selects the lines between two marker comments,
 described under [Marked blocks and mirrors](#marked-blocks-and-mirrors). The `pins` check reports a hard finding when a pin no
 longer resolves, when it matches more than one place, or when its
-`contains` text is gone. That way a reference that would otherwise point
-at the wrong text fails visibly. You can generate pins from the current
+`contains` text is gone, so a pin whose region was moved or rewritten
+fails the run instead of pointing at the wrong text. You can generate pins from the current
 file (`--write` adds them to the config) and show where existing pins
 resolve:
 
@@ -464,11 +463,12 @@ or `--`), so the same syntax works in markdown, Python, shell, TOML, Nix,
 C and SQL: `# block:name` and `# /block:name` in a shell script. In a
 markdown file only the `<!--` form counts, because `# block:name` there is
 a heading. Text after the name is a note for readers. A name appears once
-per file. In a markdown file a marker inside a fenced code block is not a
-marker, which is how the example above stays an example. A pin's `block = "name"`
-selector resolves to the lines between the markers.
+per file. In a markdown file, a marker inside a fenced code block is not read as
+a marker, so the example above is not a real block. A pin's
+`block = "name"` selector resolves to the lines between the markers.
 
-A mirror keeps a copy of one region identical to its original. Each
+A mirror declares that one region of a file is a copy of another, and
+the `mirrors` check reports the copy when it differs from the original. Each
 `[[mirrors]]` entry names a `source` and a `target`, each a file plus one
 pin selector:
 
@@ -492,8 +492,9 @@ Use `block` selectors on both sides where you can. A heading or a
 `start`/`end` pair includes its own boundary lines, so the source's
 heading would have to match the target's too.
 
-A block library keeps one passage in a file of its own and checks every
-copy of it. Name the directory, and mark the passage wherever it should
+A block library is a directory that holds one shared passage per file,
+and the `blocks` check compares every marked copy with its file. Name
+the directory, and mark the passage wherever it should
 appear:
 
 ```toml
@@ -543,13 +544,14 @@ paths = ["scripts/lib"]   # optional: directories plugins import from
 ```
 
 A plugin's own directory is put first on `sys.path` before it loads,
-so a plugin can be split across files. `paths` adds more repository directories to
-`sys.path`, once each and before any plugin loads, for code a plugin
-shares with the rest of the repository, such as a parser that both a
-check and a script import. Entries resolve against the
-root; an absolute one is used as given. A module beside a plugin therefore
-shadows a same-named one in `paths`. A value that isn't a list of strings, or an entry that
-isn't a directory, stops the run with exit 2 and names it.
+so a plugin can be split across files. `paths` adds more repository
+directories to `sys.path`, once each and before any plugin loads, for
+code a plugin shares with the rest of the repository, such as a parser
+that both a check and a script import. Entries resolve against the
+root; an absolute one is used as given. A module beside a plugin
+therefore shadows a same-named one in `paths`. A value that isn't a
+list of strings, or an entry that isn't a directory, stops the run with
+exit 2 and names it.
 
 ```python
 # plugins/my-checks.py -- a complete minimal plugin
@@ -565,8 +567,8 @@ def check_my_roster(root, cfg):
 
 `reads` declares the config keys the check reads, as
 `{section: (key, ...)}`. The `config-keys` check reports any section or
-key in the config that no check declares, so a misspelled key does not
-silently fall back to the default. A key may be an `fnmatch` pattern,
+key in the config that no check declares, so a misspelled key is
+reported instead of being ignored while the check uses its default. A key may be an `fnmatch` pattern,
 such as `'*-counter'`, or `'*'` for a section whose keys are names the
 user picks. A check that leaves `reads` out declares nothing, and
 `config-keys` then accepts any key in the section named after the check.
@@ -579,9 +581,9 @@ locale, and for a file that is not UTF-8 text it raises `NotText`, so the
 run stops with exit status 2 and a message naming the file. `NotText` is
 a `UnicodeDecodeError`, so a plugin that catches that to skip binary
 files still works. A plugin that uses `Path.read_text()` gets the same
-exit status, but the message cannot name the file. Returning a plain string, or `None`
-because of a forgotten `return`, stops the run with exit status 2 and a
-message naming the check. If a helper must run where factcheck is not
+exit status, but the message cannot name the file. Returning a plain
+string, or `None` because of a forgotten `return`, stops the run with
+exit status 2 and a message naming the check. If a helper must run where factcheck is not
 importable, such as a git hook module, have it return its own tuples or
 strings, and convert them to `Finding` objects in the plugin.
 
@@ -597,10 +599,9 @@ a signature change in them is announced in the PR. Other modules, such
 as `factcheck.genregions` and `factcheck.checks.counts`, may change
 without notice.
 
-Registering a check is the only step needed: the check gets its own
-subcommand with `--help`, a place in the output order of `check`, and
-`--skip` support. Loading a
-plugin module a second time replaces its checks rather than registering
+A registered check gets a subcommand with `--help`, a place in the
+output order of `check`, and `--skip` support, with no step beyond
+registering it. Loading a plugin module a second time replaces its checks rather than registering
 them twice, so a caller can re-run the tool in the same process.
 `plugins/example/pending-decisions.py` is the smallest real example.
 Fixers register through `factcheck.fixers` and are never run by
@@ -620,8 +621,9 @@ uses: `Tree` (a unittest case with a temporary directory, not a git
 repository, and a `write` helper),
 `make_config(root, data)`, and `run_check(name, root, config)`, which
 loads the plugins the config lists, runs one check and validates its
-result as a real run does. Stdlib only, so the test runs under a bare
-`python3` with factcheck on `PYTHONPATH`:
+result as a real run does. The helpers use only the standard library,
+so the test runs under a bare `python3` with factcheck on
+`PYTHONPATH`:
 
 ```python
 import pathlib
@@ -642,8 +644,8 @@ The temp tree holds only what the test writes, so the example loads the
 plugin by absolute path from its real place in the consuming repo; a
 relative path resolves against the temp tree. `run_check` returns each
 finding's path as the check built it, relative or absolute; only the
-command line rewrites absolute paths relative to the root. `run_check` lets a
-check's exceptions reach the test, including the not-a-git-checkout
+command line rewrites absolute paths relative to the root. `run_check`
+lets a check's exceptions reach the test, including the not-a-git-checkout
 error a real run reports as skipped. A test that runs git should
 call `strip_inherited_git_env()` and `isolate_git_config()` once before
 it starts, as factcheck's own suite does: the first stops it reaching the
@@ -663,13 +665,13 @@ assigned a new home, so that none would be lost:
 | contents, dates, siblings | **bundled plugins** in factcheck, which that repository turns on in its config (in the core until 2026-12-12) |
 | lessons (the index half) | **a bundled plugin** in factcheck as `lessons-index`, once it no longer depended on that repository (an example plugin at first, then in the core until 2026-12-12) |
 | imports/table (and its static tree reading), secrets, routes, the instances of generated regions | **plugins in that repository** since the switch (its `tools/docchecks/`, loaded by its own `factcheck.toml`). <!-- path-ok: that repo's own file, not ours --> `examples/nixos-plugins/` keeps the versions they started from, as worked examples, and may be behind the live ones |
-| lessons (the lessons-map half) | **kept in that repository on purpose**: three tools there import a single shared module for the map's glob rules, so that they cannot disagree. A copy here would be the kind of duplicate that arrangement exists to prevent |
+| lessons (the lessons-map half) | **kept in that repository**: three tools there import one shared module for the map's glob rules, so all three apply the same rules. A copy in factcheck would be a second set of those rules, free to differ from the first |
 
 To verify the switch, factcheck and check_docs.py were both run on a
 copy of that repository. They produced identical findings for every
 check in the table above except the lessons-map half, both on the
-unmodified tree and on a copy with defects added on purpose, and the generated regions
-rendered byte-for-byte the same (same marker lines, same tables). The
+unmodified tree and on a copy with defects added on purpose, and the
+generated regions rendered byte-for-byte the same (same marker lines, same tables). The
 example plugins contain no facts about that repository's machines in
 their code: names, routes and paths in their output come from the
 configured sources at run time. The example config does contain that
@@ -681,7 +683,7 @@ Each of these notes records a decision made after a bug.
 
 - **Scopes never include symlinks.** Symlinked files, such as a
   `README.md` that points at an index page, would otherwise be counted
-  twice and could look like page pairs nobody wrote. One function
+  twice and could be taken for a page and its sibling. One function
   (`Config.scope`) walks the document tree and makes this decision for
   every scope, and a check that globs a directory itself, such as the
   skills or rules directory, filters the result through
@@ -691,15 +693,15 @@ Each of these notes records a decision made after a bug.
   whether a line is inside a fence uses it, so no two checks disagree
   about that; the scripts
   factcheck replaced had six definitions.
-- **Heading slugs follow GitHub's renderer**, worked out by
-  testing the renderer rather than assumed. Punctuation is removed
+- **Heading slugs follow GitHub's renderer**, as observed by testing
+  the renderer. Punctuation is removed
   without a replacement character, so a heading like
   `` `VMs/_lib/x.nix` `` becomes a slug shaped like `vms_libxnix`. <!-- path-ok: a slug example -->
   Repeated headings get `-1`, `-2` suffixes counted over every heading
   in the document in order, not only the ones a link points at.
-- **A passing run does not show that a check works.** A check is
-  added together with a fixture test of the case it exists to catch, in
-  the same change.
+- **Each check is added with a test of the case it catches.** A check
+  that can detect nothing also passes every run, so the test, in the
+  same change, shows that the check reports its case.
 
 ## Development
 
@@ -728,16 +730,16 @@ installs the package with `pip install .` and runs the installed
 command over this repository, so a subpackage left out of the build
 fails in CI; and it checks that a PR's commits carry the standard agent
 trailer. A separate workflow builds the book with mdBook and publishes
-it from `main`. There are no dependencies and nothing to install.
+it from `main`. CI installs no dependencies, because there are none.
 `git config core.hooksPath .githooks` enables the local git hooks: they
 fix the commit trailer and reject a commit message containing a text
 face when you commit, regenerate the wiki's
 recent-pages tables when a wiki page is staged, and run `scripts/check`
 before a push.
 
-Coding agents working here should start at [AGENTS.md](AGENTS.md)
-(`CLAUDE.md` is a symlink to it), which human contributors may find
-useful too. The procedures for landing a change, reviewing one, and
+Coding agents working here start at [AGENTS.md](AGENTS.md)
+(`CLAUDE.md` is a symlink to it). Human contributors can read it for
+the rules the agents follow. The procedures for landing a change, reviewing one, and
 writing docs that stay accurate are skills under `.agents/skills/`.
 Longer notes, the wiki's style guide and a glossary of terms used in
 this repository are in [wiki/00-INDEX.md](wiki/00-INDEX.md); the
