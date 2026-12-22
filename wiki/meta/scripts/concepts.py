@@ -94,11 +94,11 @@ BILLING_ENV = ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN',
 # a claude.ai (subscription) login on Anthropic's own API.
 SUBSCRIPTION_AUTH = {'loggedIn': True, 'authMethod': 'claude.ai',
                      'apiProvider': 'firstParty'}
-# Where new concepts get introduced, for `suggest`: the README (check
-# names and config keys land there) and the agent docs. Left out: the
-# concept pages, since an entry is not a new concept.
-ADDED_PATHS = ['README.md', 'AGENTS.md', '.agents/rules', '.agents/skills',
-               'wiki', ':(exclude)wiki/concepts']
+# Where new concepts get introduced, for `suggest`: the book (check
+# names and config keys land there), the README and the agent docs.
+# Left out: the concept pages, since an entry is not a new concept.
+ADDED_PATHS = ['README.md', 'book/src', 'AGENTS.md', '.agents/rules',
+               '.agents/skills', 'wiki', ':(exclude)wiki/concepts']
 # Caps `suggest`'s input. Commits are read newest first, so a long gap
 # between sweeps drops the oldest additions; the output says when it did.
 ADDED_MAX_WORDS = 8000

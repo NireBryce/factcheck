@@ -9,8 +9,8 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 <!-- /block:llm-notice -->
 
 This folder holds guides for a maintainer who runs factcheck on their
-own repository. The [README](../../README.md) is the reference for
-every check and config key; these pages give the order to do things in
+own repository. The book's [checks table](../../book/src/checks.md) is the
+reference for every check and config key; these pages give the order to do things in
 and the reasons. Read the book's
 [walk-through](../../book/src/walkthrough.md) first for a hands-on
 introduction.

@@ -1,9 +1,10 @@
-"""factcheck's own README checks tables, as generated regions.
+"""The checks tables in factcheck's book, as generated regions.
 
-The rows are the registry, in run order. `checks-table` lists the checks
-every run includes, then the fixers; `bundled-table` lists the bundled
-plugins (`factcheck.bundled`), which run only where a config turns them
-on. Checks registered by a plugin (this repo's own, such as the wiki's
+The rows are the registry, in run order. `checks-table`, in
+`book/src/checks.md`, lists the checks every run includes, then the
+fixers; `bundled-table`, in `book/src/bundled-plugins.md`, lists the
+bundled plugins (`factcheck.bundled`), which run only where a config
+turns them on. Checks registered by a plugin (this repo's own, such as the wiki's
 `concepts`) are left out: the tables document what factcheck ships, and
 plugins.load names each plugin's module `factcheck_plugin_<stem>`. A
 check that registers without a row gets one with empty hand-written
@@ -12,17 +13,14 @@ check that is removed loses its row. The two prose columns, a one-sentence
 summary and the settings the check reads, are hand-written and kept per
 row.
 
-Each name links to `#<name>`, the anchor of the check's `###`
-subsection (headed with the backticked name), so the `anchors` check
-fails until a new check has one.
-`pins` has no subsection: its link lands on the README's own `## Pins`,
-which comes first with that anchor. A future check named after another
-README heading would link to that heading in the same way, and
-`anchors` would not notice.
+Each name links to `#<name>`, the anchor of the check's `##` section on
+the same page (headed with the backticked name), so the `anchors` check
+fails until a new check has one. A check whose section is on another
+page, such as `pins`, is listed in `ELSEWHERE`.
 
 Loaded through .agents/factcheck's `[plugins]`, so it applies to this repo
 only: a consumer's run never sees it. Regenerate with
-`factcheck fix-generated README.md`.
+`factcheck fix-generated book/src/checks.md book/src/bundled-plugins.md`.
 """
 from factcheck import fixers, genregions, registry
 
@@ -31,11 +29,13 @@ HAND = ['what it checks', 'settings it reads']
 
 
 PLUGIN_MODULE = 'factcheck_plugin_'
+# {check: link target}, for a check described outside its table's page.
+ELSEWHERE = {'pins': 'blocks-mirrors-pins.md#pins'}
 
 
 def cell(name):
-    """The key cell: the check's name, linked to its subsection."""
-    return f'[`{name}`](#{name})'
+    """The key cell: the check's name, linked to its section."""
+    return f"[`{name}`]({ELSEWHERE.get(name, '#' + name)})"
 
 
 def shipped():
@@ -59,10 +59,10 @@ def bundled_rows(root):
 
 
 genregions.register(genregions.Region(
-    name='checks-table', page='README.md',
+    name='checks-table', page='book/src/checks.md',
     source='the check and fixer registries',
     headers=[KEY, *HAND], key=KEY, hand=HAND, rows_fn=core_rows))
 genregions.register(genregions.Region(
-    name='bundled-table', page='README.md',
+    name='bundled-table', page='book/src/bundled-plugins.md',
     source='the check registry',
     headers=[KEY, *HAND], key=KEY, hand=HAND, rows_fn=bundled_rows))

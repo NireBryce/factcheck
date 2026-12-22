@@ -57,7 +57,7 @@ Reading the diff alone is not enough.
   that would fail someone's CI.
 - **Check that a new default can be overridden in config.** A default
   often reflects one repository's conventions, so it must be
-  configurable, and the README's checks table must name the config
+  configurable, and the book's checks table must name the config
   key.
 - **Check that the change uses only the standard library and Python
   3.11 syntax.** It must add no import from outside the standard
@@ -73,9 +73,9 @@ Reading the diff alone is not enough.
   `config.without_symlinks` for a check that globs a directory itself),
   and there is one definition of a code fence (`mdcore.fences`). A check that globs files or detects fences on
   its own brings back the bugs those shared pieces exist to prevent.
-- **Check the README.** Did the change make its checks table, config keys or
-  examples out of date (AGENTS.md, "A change that makes the README
-  stale")?
+- **Check the README and the book.** Did the change make a checks table, a
+  config key or an example out of date (AGENTS.md, "A change that makes
+  the README or the book stale")?
 
 ## Conventions to point out
 

@@ -1,6 +1,6 @@
 # How a run works in the code
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -59,7 +59,7 @@ chapter explains the same steps from the user's side.
    `NotAGitCheckout` prints a `skipped` line, and the run exits 2.
 8. Prints every finding, then the advice lines (`see_lines` in
    `factcheck/findings.py`), then a status line, and returns 0, 1 or 2
-   (the README's [Findings](../../README.md#findings) says what each
+   (the book's [Findings](../../book/src/findings.md) says what each
    means).
 
 Findings print after every check has run, in the registry's order;
@@ -98,8 +98,8 @@ checks share:
   into the anchor GitHub gives it.
 
 A check that reads markdown goes through these modules instead of
-writing its own regular expression for a fence or a link. The README's
-"Design notes worth keeping" says why: the tool factcheck replaced had
+writing its own regular expression for a fence or a link. The
+[design notes](design-notes.md#design-notes-worth-keeping) say why: the tool factcheck replaced had
 several definitions of a fence that disagreed.
 
 ## Reading the repository

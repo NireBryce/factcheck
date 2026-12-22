@@ -9,13 +9,15 @@ docs = ["README.md", "AGENTS.md", "plugins/example/*.py",
         ".agents/skills/*/SKILL.md", ".agents/rules/**/*.md",
         ".github/pull_request_template.md", "wiki/**/*.md",
         "book/src/**/*.md"]
-# The book's chapters are in `docs` only: they carry no date line or
-# Contents block (mdBook draws the table of contents from SUMMARY.md).
 # The pages that carry page conventions or generated regions: the wiki,
-# the README (its checks table is generated) and the agent docs, so
-# docrefs' page-section references resolve against them too.
+# the two book chapters with a generated checks table, the README and the
+# agent docs, so docrefs' page-section references resolve against them
+# too. The other chapters are in `docs` only. No chapter carries a date
+# line or Contents block (mdBook draws the table of contents from
+# SUMMARY.md).
 pages = ["README.md", "AGENTS.md", ".agents/skills/*/SKILL.md",
-         "wiki/**/*.md"]
+         "wiki/**/*.md", "book/src/checks.md",
+         "book/src/bundled-plugins.md"]
 
 # The pages that open with the one-line LLM notice, the block
 # .agents/blocks/llm-notice.md, and the README, which opens with the full
@@ -29,18 +31,18 @@ blocks = ["README.md", "wiki/**/*.md", "book/src/**/*.md"]
 
 # Only wiki pages carry the date line and the Contents block.
 [dates]
-exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/']
+exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/', '^book/']
 
 # -for-agents siblings and the concept pages (one `## Entries` section)
 # carry no Contents block.
 [contents]
-exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/',
+exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/', '^book/',
           '-for-agents\.md$', '^wiki/concepts/']
 
 # The glossary is a lookup list that grows without bound (recent.md, its
 # feeder, is capped instead by the concepts check).
 [siblings]
-exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/',
+exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/', '^book/',
           '-history\.md$', '^wiki/concepts/glossary\.md$']
 
 [skills]
@@ -68,12 +70,12 @@ exempt = ["factcheck/bundled/no_faces.py", "tests/test_no_faces.py",
 
 # The bundled plugins this repo follows: the wiki's page conventions
 # (Contents blocks, last-modified lines, sibling pairs) and no-faces.
-# This repo's own regions and checks: the README checks table, rendered
+# This repo's own regions and checks: the book's checks tables, rendered
 # from the registry; the wiki's skills index and recent-pages tables; the
 # concept pages' check (wiki/meta/styleguide.md); and the book's check.
 [plugins]
 bundled = ["contents", "dates", "siblings", "no-faces"]
-load = ["plugins/readme_checks_table.py",
+load = ["plugins/checks_tables.py",
         "plugins/wiki_skills_index.py",
         "plugins/wiki_recent_regions.py",
         "plugins/wiki_concepts.py",
@@ -115,20 +117,20 @@ paraphrase-min = 0.5
 exempt-pairs = [
   # A concept entry summarises a term that another page defines in full.
   ["^wiki/concepts/", "."],
-  # The book teaches by example what the README lists as reference.
+  # The README summarises the book, which is the manual.
   ["^README\\.md$", "^book/src/"],
+  # The book's first chapters teach by example what its reference chapters
+  # list in full.
+  ["^book/src/(introduction|walkthrough|keeping-copies-in-step|generating-a-table|how-it-works|going-further)\\.md$",
+   "^book/src/(setting-up|checks|bundled-plugins|findings|blocks-mirrors-pins|plugin-api)\\.md$"],
   # A wiki guide continues a book chapter for someone already using
-  # factcheck, so it restates the chapter's setup.
+  # factcheck, so it restates the chapter's setup, and it puts the book's
+  # reference in task order. The style guide states the page conventions
+  # that the checks described in the book enforce.
   ["^book/src/", "^wiki/"],
-  # A wiki guide puts the README's reference in task order and links
-  # back to it.
-  ["^README\\.md$", "^wiki/guides/"],
-  # The README says what each check enforces; the style guide states the
-  # page conventions those checks enforce.
-  ["^README\\.md$", "^wiki/meta/styleguide(-for-agents)?\\.md$"],
-  # AGENTS.md restates, as rules for agents, the development rules the
-  # README gives contributors (bundled plugins, short names, git hooks).
-  ["^AGENTS\\.md$", "^README\\.md$"],
+  # AGENTS.md restates, as rules for agents, the development rules this
+  # page gives contributors (short names, git hooks).
+  ["^AGENTS\\.md$", "^wiki/internals/developing\\.md$"],
   # A skill or rule is the procedure for a rule that AGENTS.md or the
   # style guide states, and skills share a template.
   ["^\\.agents/(skills|rules)/", "^(AGENTS\\.md|wiki/meta/styleguide(-for-agents)?\\.md|\\.agents/(skills|rules)/)"],

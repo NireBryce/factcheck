@@ -1,6 +1,6 @@
 # factcheck internals
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -22,9 +22,13 @@ common changes.
 - [how-a-run-works.md](how-a-run-works.md) follows one
   `factcheck check` through the modules that run it.
 - [adding-a-check.md](adding-a-check.md) gives the steps for adding a
-  core check or a bundled plugin, from the module to the README row.
+  core check or a bundled plugin, from the module to its row in the book.
 - [maintaining-the-book.md](maintaining-the-book.md) says where the
   book lives, what checks it, and how to build and change it.
+- [developing.md](developing.md) lists the commands for working on
+  factcheck, and what CI and the git hooks run.
+- [design-notes.md](design-notes.md) records decisions made after a bug,
+  and where factcheck came from.
 - [known-limits.md](known-limits.md) lists limits in the checks that
   are accepted for now, with the fix considered and when to revisit it.
 

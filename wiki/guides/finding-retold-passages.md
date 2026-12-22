@@ -11,8 +11,8 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 This page explains the paraphrase comparison of the `restatement` check,
 which reports two sections that explain the same thing in different
 sentences. When a fact is written in two places, a later change can update
-one and miss the other. The README's
-[`restatement`](../../README.md#restatement) section lists every setting of
+one and miss the other. The book's
+[`restatement`](../../book/src/checks.md#restatement) section lists every setting of
 the check.
 
 ## Quick facts
