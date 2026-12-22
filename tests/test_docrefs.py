@@ -1,5 +1,7 @@
 """docrefs: helper lookup, skill paths and plain mentions, moved paths,
 the bare-count rule with its opt-outs, and quoted-section lookup."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import docrefs

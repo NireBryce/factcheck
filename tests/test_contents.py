@@ -1,6 +1,8 @@
 """contents + the fix-contents fixer: a stale block, a missing block,
 exemptions, and what the fixer replaces (entries at any indentation) and
 keeps (prose)."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.bundled.contents import (

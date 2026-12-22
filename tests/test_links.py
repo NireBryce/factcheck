@@ -1,4 +1,6 @@
 """links: each test breaks one link and asserts the finding."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import links
@@ -62,10 +64,6 @@ class Links(Tree):
         self.assertIn('c page.md', found[0].message)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class LinksOutsideCodeOnly(Tree):
     """A link-shaped string in code is literal text on GitHub, not a link:
     it isn't checked, and a real link next to it still is."""
@@ -101,3 +99,7 @@ class LinksOutsideCodeOnly(Tree):
         # span and the link between them is real.
         self.assertEqual(len(self.findings('a `\n\n[t](gone.md)\n\nb `\n')),
                          1)
+
+
+if __name__ == '__main__':
+    unittest.main()

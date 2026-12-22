@@ -1,5 +1,7 @@
 """recipes: mention-vs-justfile, the override form, templates, and the
 configured-but-missing justfile case."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import recipes
