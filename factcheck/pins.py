@@ -26,13 +26,10 @@ AMBIGUOUS PIN rather than resolved to the first match. If it took the
 first match, a duplicate line added above the pinned one would move the
 pin without any finding.
 """
-import re
-
 from . import markers
 from .mdcore import fences
+from .mdcore.headings import HEADING
 from .textfile import NotText, read_text
-
-HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*$')
 
 SELECTOR_KEYS = ('line', 'start', 'heading', 'block')
 PIN_KEYS = {'id', 'file', 'contains', 'level', 'end', *SELECTOR_KEYS}

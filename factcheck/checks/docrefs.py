@@ -46,16 +46,15 @@ SENTENCE_SPLIT = re.compile(r'(?<=[.!?])\s+(?=[A-Z])|\n\s*\n')
 # Number words for a bare count. "two" is listed only so that a word's
 # value is its index + 2; the pattern uses COUNT_WORDS[1:], because "two
 # files" is usually the pair idiom, not a tally that goes stale.
-# BARE_COUNT: a count of 3 or more, at most one other word, then a
+# A bare count is a count of 3 or more, at most one other word, then a
 # countable noun ("five files", "12 NixOS hosts"). `(?<!\bof )` skips
 # the M in "N of M modules", which is a measurement.
 COUNT_WORDS = ('two three four five six seven eight nine ten eleven twelve '
                'thirteen fourteen fifteen sixteen seventeen eighteen '
                'nineteen twenty').split()
-BARE_COUNT = re.compile(
-    r'(?<!\bof )\b(?P<n>[3-9]|[1-9]\d+|' + '|'.join(COUNT_WORDS[1:]) + r')'
-    r'(?:\s+[A-Za-z][\w-]*)?\s+'
-    r'(?:files|modules|subdirectories|hosts|recipes|skills)\b', re.I)
+# The nouns counted when `[docrefs] count-nouns` names none.
+COUNT_NOUNS = ['files', 'modules', 'subdirectories', 'hosts', 'recipes',
+               'skills']
 COUNT_OK = re.compile(r'<!--\s*count-ok:[^>]*-->')
 DATED = re.compile(r'\d{4}-\d{2}-\d{2}|\bas of\b|\bat the time\b', re.I)
 NAMED = re.compile(r'`[^`\n]+`|\]\([^)]+\)')
@@ -72,15 +71,16 @@ def _count_value(tok):
     return int(tok) if tok.isdigit() else COUNT_WORDS.index(tok) + 2
 
 
+def _bare_count_rx(nouns):
+    return re.compile(
+        r'(?<!\bof )\b(?P<n>[3-9]|[1-9]\d+|' + '|'.join(COUNT_WORDS[1:]) + r')'
+        r'(?:\s+[A-Za-z][\w-]*)?\s+(?:' + '|'.join(map(re.escape, nouns))
+        + r')\b', re.I)
+
+
 def bare_counts(text, nouns=None):
     """Yield (count_token, sentence) for each unaccompanied bare count."""
-    if nouns:
-        rx = re.compile(
-            r'(?<!\bof )\b(?P<n>[3-9]|[1-9]\d+|' + '|'.join(COUNT_WORDS[1:])
-            + r')(?:\s+[A-Za-z][\w-]*)?\s+(?:' + '|'.join(map(re.escape, nouns))
-            + r')\b', re.I)
-    else:
-        rx = BARE_COUNT
+    rx = _bare_count_rx(nouns or COUNT_NOUNS)
     text = fences.blank_fences(GEN_REGION.sub('', text))
     for para in re.split(r'\n\s*\n', text):
         if COUNT_OK.search(para):
@@ -117,15 +117,13 @@ def _resolve_md(root, doc, ref, pages):
                           'exempt'),
               'skills': ('dirs',)})
 def check_docrefs(root, cfg):
-    s = cfg.section('docrefs')
-    agent_path = s.get('agent-module', '.agents/scripts/agent.just')
-    moved = s.get('moved-dirs', {})
-    nouns = s.get('count-nouns',
-                  ['files', 'modules', 'subdirectories', 'hosts', 'recipes',
-                   'skills'])
+    settings = cfg.section('docrefs')
+    agent_path = settings.get('agent-module', '.agents/scripts/agent.just')
+    moved = settings.get('moved-dirs', {})
+    nouns = settings.get('count-nouns', COUNT_NOUNS)
     # `exempt`: regexes over repo-relative paths whose BARE COUNT findings
     # are skipped. Empty by default.
-    exempt = [re.compile(rx) for rx in s.get('exempt', ())]
+    exempt = [re.compile(rx) for rx in settings.get('exempt', ())]
     # Every configured skills dir, as `skills` reads them.
     real, skills_dirs = skill_dirs(root, cfg)
 
