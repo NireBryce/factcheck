@@ -320,7 +320,12 @@ def paraphrase_overlaps(files, min_similarity):
     return out
 
 
-@check('restatement', order=170)
+@check('restatement', order=170,
+       reads={'restatement': ('enable', 'exempt-pairs', 'siblings', 'code',
+                              'paraphrase', 'min-words', 'top',
+                              'code-min-lines', 'code-ratio',
+                              'paraphrase-min'),
+              'siblings': ('suffix',)})
 def check_restatement(root, cfg):
     settings = cfg.section('restatement')
     if not settings.get('enable'):

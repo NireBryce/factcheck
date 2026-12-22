@@ -60,7 +60,8 @@ checks were moved from core to bundled plugins for that reason.
 
 1. **Make every value from your repository a config key.** Your
    repository's value can stay as the default, provided a config can
-   override it. Say in the docstring where the check came from.
+   override it, and the check declares the keys it reads with `reads=`.
+   Say in the docstring where the check came from.
 2. **Copy the fixture inputs from your real docs.** Port each case your
    plugin's tests covered to a fixture test in factcheck, plus one test
    showing the check reports the case it was written for.

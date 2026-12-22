@@ -116,7 +116,8 @@ def mention_recipe(mention):
     return None
 
 
-@check('recipes', order=30)
+@check('recipes', order=30,
+       reads={'recipes': ('justfile',)})
 def check_recipes(root, cfg):
     """Checks the recipe-naming token of every backtick `just ...` mention
     (see mention_recipe for the forms it steps over); skips `<template>`

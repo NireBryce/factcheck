@@ -56,6 +56,11 @@ from.
 2. Register the function with `@check('<name>', order=N)`. `order` sets
    where its findings print in `check`'s output; look at the `order`
    values of the existing checks in `factcheck/checks/` and pick a gap.
+   Declare every config key the check reads with
+   `reads={'<section>': ('<key>', ...)}`, `{}` when it reads none: the
+   test in `tests/test_config_keys.py` fails on a `cfg.section` read
+   that no `reads` declares, and the `config-keys` check reports a key
+   in a config that none declares.
 3. Import the module in `factcheck/checks/__init__.py`, or in
    `factcheck/bundled/__init__.py` for a bundled plugin.
 4. Read files through `cfg.scope(...)` and `read_text`, and markdown

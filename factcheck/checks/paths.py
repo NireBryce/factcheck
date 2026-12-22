@@ -85,7 +85,8 @@ def all_suffixes(tracked):
     return out
 
 
-@check('paths', order=95)
+@check('paths', order=95,
+       reads={'paths': ('enable', 'exts', 'ignore')})
 def check_paths(root, cfg):
     s = cfg.section('paths')
     if not s.get('enable'):

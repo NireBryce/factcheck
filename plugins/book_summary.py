@@ -49,7 +49,7 @@ def _listed(summary):
     return listed
 
 
-@check('book-summary')
+@check('book-summary', reads={'book-summary': ('src',)})
 def check_book_summary(root, cfg):
     src_setting = cfg.section('book-summary').get('src')
     if not src_setting:

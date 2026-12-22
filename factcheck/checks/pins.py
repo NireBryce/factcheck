@@ -7,7 +7,8 @@ from ..pins import PinError, parse, resolve, span_text
 from ..registry import check
 
 
-@check('pins', order=105)
+@check('pins', order=105,
+       reads={'pins': ('*',)})
 def check_pins(root, cfg):
     """Vacuous with no pins configured."""
     try:

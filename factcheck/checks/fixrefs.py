@@ -185,7 +185,7 @@ def segment_review(text, name, segments):
 DEPTH = re.compile(r"parents\[\d+\]|\.parent\.parent|os\.path\.dirname|dirname\b|BASH_SOURCE|\$0\b|__file__|\.\./")
 
 
-@fixer('fix-refs', usage=USAGE)
+@fixer('fix-refs', usage=USAGE, reads={'fix-refs': ('exclude',)})
 def fix_refs(root, cfg, args):
     """Returns 0 on success, 2 on a usage error or when there is nothing to
     map (no staged renames and no OLD=NEW): a silent success there would

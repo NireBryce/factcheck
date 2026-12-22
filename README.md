@@ -234,6 +234,7 @@ a config turns them on, have their own table under
 
 | check | claims it checks | bindings (config) |
 |---|---|---|
+| `config-keys` | every section in the config, and every key of a section that is a table or an array of tables, is one a check or fixer declares it reads (`reads=` on `@check` and `@fixer`), or one factcheck reads itself (`[plugins]`, `[checks]`, `[scopes]`). A key a `[caps]` value names as `section.key` counts as read. A section named after a check or fixer that declares nothing is skipped. REVIEW only, with the closest declared name as a hint | the whole config |
 | `conflicts` | a merge left its conflict markers in a doc: a `<<<<<<<` or `>>>>>>>` line, and a bare `=======` or diff3 base marker between them (alone `=======` is a heading underline). Hard in prose, REVIEW inside fenced code; a fence that shows a conflict on purpose takes `<!-- conflict-ok: reason -->` on the line before it | scope `docs` |
 | `recipes` | every backtick `` `just <recipe>` `` mention names a real recipe (handles `just key=value <recipe>` overrides, `mod` module names, `alias` names, `@` and variadic or exported-parameter recipe headers, and just's flags and their values) | scope `docs`, `[recipes] justfile` |
 | `commands` | a program's own subcommand mentions name a real path in its command tree: each backtick span starting with the configured program name, and the first backtick span in the first cell of each table row under a configured heading, walked down a tree read from a static source (never by running the program). A word that is no subcommand where it stands is a hard finding; one that exists under another parent is a REVIEW naming where. A tree source that yields nothing is itself a finding. Opt-in; a line with `<!-- command-ok: reason -->` is skipped | scope `docs`, `[commands] prog` (required), `tree` (`{ file, pattern }` or `{ plugin }` registered with `register_tree`), `table-headings` |
@@ -522,11 +523,21 @@ isn't a directory, stops the run with exit 2 and names it.
 from factcheck.findings import Finding
 from factcheck.registry import check
 
-@check('my-roster', needs=())          # needs=("nix",) if it runs nix
+@check('my-roster', needs=(),          # needs=("nix",) if it runs nix
+       reads={'my-roster': ('file',)})  # the config keys it reads
 def check_my_roster(root, cfg):
     ...
     return [Finding('MY TAG', rel_path, "what's wrong")]
 ```
+
+`reads` declares the config keys the check reads, as
+`{section: (key, ...)}`. The `config-keys` check reports any section or
+key in the config that no check declares, so a misspelled key does not
+silently fall back to the default. A key may be an `fnmatch` pattern,
+such as `'*-counter'`, or `'*'` for a section whose keys are names the
+user picks. A check that leaves `reads` out declares nothing, and
+`config-keys` then accepts any key in the section named after the check.
+`@fixer` takes the same `reads` argument.
 
 A check must return an iterable of `Finding` objects, which is empty
 when there is nothing to report. Read files with

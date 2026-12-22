@@ -76,7 +76,8 @@ def removed_numbers(root, page_rel):
     return {n: s for n, s in ghosts.items() if n not in present}
 
 
-@check('history', order=180)
+@check('history', order=180,
+       reads={'history': ('enable',), 'lessons': ('page',)})
 def check_history(root, cfg):
     """Where today's docs still cite a lesson number that git history
     shows leaving the lessons index. Opt-in: [history] enable."""
