@@ -119,8 +119,9 @@ The parts of the plugin API most checks use are:
 `register_tree` in `factcheck.checks.commands` and `factcheck.genregions`
 are further extension points. `checks.*` and `genregions` are not public
 API modules, so their signatures may change. A `@fixer` registered by a
-plugin runs by name like a built-in fixer, with the plugins loaded from
-the current directory or `--root`.
+plugin runs by name like a built-in fixer. The book's
+[Plugin API](../../book/src/plugin-api.md) says which directory the
+command line loads the plugins from.
 
 A path in a finding may be absolute. The command line prints it relative
 to the repository root.
