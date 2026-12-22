@@ -41,7 +41,7 @@ class GitGuardStateChecked(GuardCase):
         return repo
 
     def test_clean_tree_allows_silently(self):
-        # Ship's `reset --hard origin/main` recovery has nothing to lose on
+        # Ship's `reset --hard origin/experimental` recovery has nothing to lose on
         # a clean tree.
         repo = self.repo()
         self.assertAllSilent(self.script, self.STATE_CHECKED, cwd=repo)
@@ -140,9 +140,9 @@ class GitGuardStateChecked(GuardCase):
     def test_plain_shapes_on_clean_tree_still_pass(self):
         repo = self.repo()
         self.assertAllSilent(self.script, (
-            'git reset --hard origin/main',
+            'git reset --hard origin/experimental',
             f'cd {repo} && git reset --hard',
-            'git fetch origin && git reset --hard origin/main',
+            'git fetch origin && git reset --hard origin/experimental',
             f'git -C {repo} checkout -- .',
             'git status --short\ngit reset --hard HEAD~0'), cwd=repo)
 
