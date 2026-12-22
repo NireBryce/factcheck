@@ -78,9 +78,16 @@ them twice, so a caller can re-run the tool in the same process.
 `plugins/example/pending-decisions.py` is the smallest real example.
 Fixers register through `factcheck.fixers` and are never run by
 `check`: fixers rewrite files, while checks only report. A fixer that a
-plugin registers runs by name like a built-in one: for a command name it
-does not know, the command line loads the plugins of the current
-directory, or of `--root`, before it looks the name up.
+plugin registers runs by name like a built-in one.
+
+For a command name it does not know, the command line loads plugins
+before it looks the name up. It loads them from `--root` if that is given,
+else from the argument after the name if that is a directory, else from
+the current directory. So `factcheck my-roster path/to/repo` runs a
+plugin's check on that repository, as it does for a built-in check. A
+fixer's arguments are files, so a directory given to a fixer is never its
+root.
+
 A plugin can also register a generated region with
 `factcheck.genregions`, which the `generated` check and the
 `fix-generated` fixer then keep current; the book's
