@@ -10,9 +10,10 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 This page lists the terms, conventions and mechanisms this repository
 introduced, newest first, so a reader who meets one without a definition can look it up.
-The page stays under the wiki's 1,000-word threshold for long pages;
-when it grows past that, `wiki/meta/scripts/concepts.py rotate` moves
-the oldest entries to the [glossary](glossary.md). Skill `wiki-concepts`
+The `concepts` check fails when this page passes the wiki's word count
+for long pages (`[siblings] required-words`, 1,000 here). Run
+`wiki/meta/scripts/concepts.py rotate` to move the oldest entries to
+the [glossary](glossary.md). Skill `wiki-concepts`
 describes the entry format, the checks, and the Haiku relevance pass.
 
 _Last swept for new concepts: 2026-12-08_

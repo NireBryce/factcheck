@@ -8,13 +8,14 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 <!-- /block:llm-notice -->
 
-This page holds concepts that have moved off
-[recently introduced concepts](recent.md) because they are older, in
-alphabetical order. Entries are moved here
-by `wiki/meta/scripts/concepts.py rotate`. They keep the same format and
+This page holds, in alphabetical order, the concept entries that are
+too old to stay on [recently introduced concepts](recent.md).
+`wiki/meta/scripts/concepts.py rotate` moves entries here when that
+page passes its length limit. They keep the same format and
 the same checks: the `concepts` check fails an entry whose anchor text
-is gone, and the Haiku pass in skill `wiki-concepts` reviews the meaning
-of any entry that has not been checked recently. Delete an entry whose concept the repo
+is gone, and the relevance pass in skill `wiki-concepts`, a call to the
+Haiku model through `claude -p`, rereads the meaning of any entry whose
+`Checked` date is old. Delete an entry whose concept the repo
 no longer has; git history keeps it.
 
 ## Entries
@@ -30,13 +31,47 @@ concept in the code forces the wiki entry to be updated too.
 Where: `wiki/meta/scripts/concepts.py`, `plugins/wiki_concepts.py`
 Anchor: `Last swept for new concepts`
 
+### Condensed sibling
+_Introduced: 2026-10-30 · Checked: 2026-12-21_
+
+A condensed sibling is a `<page>-for-agents.md` wiki page that restates
+a long page's facts, paths and commands without the explanation, for an
+agent to read mid-task. A page over the wiki's long-page word count
+needs a sibling or a `## Quick facts` first section. The bundled
+`siblings` check fails a sibling dated before its source.
+
+Where: `factcheck/bundled/siblings.py`, `wiki/meta/styleguide.md`
+Anchor: `-for-agents`
+
+### Consumer
+_Introduced: 2026-12-08 · Checked: 2026-12-21_
+
+A consumer, or consuming repository, is a repository that runs factcheck
+on its own docs, normally pinned to a revision on `main`. A change to the
+plugin API breaks consumers' plugins, which is why its signatures are
+announced in the PR.
+
+Where: `AGENTS.md`
+Anchor: `Consuming repositories pin`
+
+### Fixer
+_Introduced: 2026-10-30 · Checked: 2026-12-21_
+
+A fixer is a factcheck command that rewrites files instead of reporting
+findings, such as `fix-generated`, `fix-blocks` or `fix-refs`. `check`
+never runs a fixer; you run one by name. Fixers register with `@fixer`,
+in a table separate from the checks.
+
+Where: `factcheck/fixers.py`
+Anchor: `def fixer(`
+
 ### Generated region
 _Introduced: 2026-10-30 · Checked: 2026-12-08_
 
 A generated region is a table between two marker comments whose rows are rendered from a
 source in the repo. `fix-generated` rewrites it, and the `generated`
-check fails while it is out of date. A plugin registers a region to add
-one.
+check fails while it is out of date. To add a generated region, a
+plugin registers a `Region` for it.
 
 Where: `factcheck/genregions.py`
 Anchor: `class Region`
@@ -51,6 +86,18 @@ cell until it is written.
 
 Where: `factcheck/genregions.py`
 Anchor: `hand-written`
+
+### Pin
+_Introduced: 2026-11-05 · Checked: 2026-12-21_
+
+A pin is a `[[pins]]` config entry that names one region of a file by its
+structure: a `line`, a `start` text with an optional `end`, a `heading`,
+or a marked `block`. Tests and tools refer to the region by the pin's id
+instead of by line numbers, and the `pins` check fails when a pin no
+longer resolves to exactly one region.
+
+Where: `factcheck/pins.py`, `factcheck/checks/pins.py`
+Anchor: `class PinError`
 
 ### Plugin
 _Introduced: 2026-10-30 · Checked: 2026-12-08_
@@ -88,12 +135,24 @@ Anchor: `Say which rung you reached`
 ### Scope
 _Introduced: 2026-10-30 · Checked: 2026-12-08_
 
-A scope is a named set of files that a check reads, set in `[scopes]`: `docs` for the
-claim checks and `pages` for the page-shape checks. With no config both
-are every non-symlink markdown file.
+A scope is a named set of files that a check reads, set in `[scopes]`.
+The built-in names are `docs`, read by the checks that test claims in
+prose, and `pages`, read by the checks of page layout (dates, Contents,
+siblings); a config may define more, such as `blocks`. A scope the config
+does not define is every non-symlink markdown file.
 
 Where: `factcheck/config.py`
 Anchor: `def scope`
+
+### Self-check
+_Introduced: 2026-12-08 · Checked: 2026-12-21_
+
+The self-check is factcheck run over this repository's own docs, with
+the config in `.agents/factcheck`. `scripts/check` runs it after the
+tests, and "self-check passes" is the second rung of verification.
+
+Where: `AGENTS.md`
+Anchor: `*Self-check passes*`
 
 ### Sibling reviewed line
 _Introduced: 2026-10-30 · Checked: 2026-12-08_

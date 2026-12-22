@@ -102,6 +102,9 @@ class Siblings(Tree):
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['MISSING SIBLING'])
         self.assertIn('long.md', f[0].path)
+        # The advice is about creating the pair, not about a stale one.
+        self.assertEqual([finding.see for finding in self.findings()],
+                         [siblings.PAIR_SEE])
 
     def test_quick_facts_fold_passes(self):
         self.write('wiki/long.md',

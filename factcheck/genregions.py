@@ -40,11 +40,22 @@ CELL_SPLIT = re.compile(r'(?<!\\)\|')
 REGIONS = {}
 
 
+def _origin(region):
+    """The module and qualified name of the function that renders
+    `region`: what tells a plugin loaded again (the same function) from a
+    second plugin taking the name (a different one)."""
+    fn = getattr(region, 'body_fn', None) or region.rows_fn
+    return fn.__module__, fn.__qualname__
+
+
 def register(region):
-    """Registers a Region or Block under its name and returns it.
-    Re-registering a name replaces the old entry."""
+    """Registers a Region or Block under its name and returns it. A
+    region whose rendering function has the same module and qualified
+    name replaces the old entry, so a plugin loaded again updates it.
+    Raises AssertionError when a different function takes a name that is
+    already registered, as `registry.check` does for checks."""
     old = REGIONS.get(region.name)
-    if old is not None and old.source_file != region.source_file:
+    if old is not None and _origin(old) != _origin(region):
         raise AssertionError(f"region {region.name!r} registered twice")
     REGIONS[region.name] = region
     return region
@@ -117,8 +128,6 @@ class Region:
     as the regenerator; a plugin taking over regions another tool used to
     write passes that tool's name, so the existing marker lines do not
     change."""
-
-    source_file = '<region>'
 
     def __init__(self, name, page, source, headers, key, hand, rows_fn,
                  needs=(), tool_name='factcheck'):

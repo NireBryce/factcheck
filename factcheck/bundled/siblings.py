@@ -31,6 +31,13 @@ SYNC_SEE = ("the source was edited without its condensed sibling following; "
             "follow the edit or land a dated reviewed-line -- don't bump "
             "the sibling's date to clear it")
 
+# Advice for a pair whose pages are missing or don't name each other,
+# as opposed to SYNC_SEE's advice for a pair whose dates disagree.
+PAIR_SEE = ("a long page needs a condensed `<page>-for-agents.md` sibling or "
+            "a first section such as `## Quick facts`; each page of a pair "
+            "links the other, and a sibling without its source is renamed "
+            "or deleted")
+
 # The escape hatch: written on the sibling, under its last-modified line:
 #     _Sibling reviewed: 2026-09-11 -- header reorder, no facts moved_
 # It means someone read the source as of that date and confirmed nothing
@@ -112,7 +119,7 @@ def check_siblings(root, cfg):
         if not source.exists():
             findings.append(Finding(
                 'ORPHAN SIBLING', rel_sib,
-                f"no {rel_src} for it to condense", see=SYNC_SEE))
+                f"no {rel_src} for it to condense", see=PAIR_SEE))
             continue
         have_sibling.add(source)
         src_text, sib_text = read_text(source), read_text(sib)
@@ -166,11 +173,11 @@ def check_siblings(root, cfg):
         if sib.name not in src_text:
             findings.append(Finding(
                 'NO SIBLING LINK', rel_src,
-                f"doesn't link to {sib.name}", see=SYNC_SEE))
+                f"doesn't link to {sib.name}", see=PAIR_SEE))
         if source.name not in sib_text:
             findings.append(Finding(
                 'NO SOURCE LINK', rel_sib,
-                f"doesn't link back to {source.name}", see=SYNC_SEE))
+                f"doesn't link back to {source.name}", see=PAIR_SEE))
 
     for path in pages:
         rel = path.relative_to(root).as_posix()
@@ -187,5 +194,5 @@ def check_siblings(root, cfg):
                 'MISSING SIBLING', rel,
                 f"{words} words, over the {st['required_words']}-word line, "
                 f"but has neither a {path.stem}{st['suffix']}.md nor `## "
-                f"{st['fold']}` as its first section", see=SYNC_SEE))
+                f"{st['fold']}` as its first section", see=PAIR_SEE))
     return findings

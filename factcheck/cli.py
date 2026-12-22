@@ -369,6 +369,22 @@ def main(argv=None, out=None):
     if cmd in RENAMED:
         out.write(RENAMED[cmd] + '\n')
         return 2
+    # A fixer a plugin registers is known only once the plugins load, and
+    # its arguments are files, not the root. So for a name no built-in
+    # knows, whose first argument is not a directory (the root a plugin
+    # check may take), load the plugins from the root a fixer uses first.
+    plugins_loaded = False
+    if (cmd not in ('check', 'checks') and cmd not in registry.CHECKS
+            and cmd not in fixers.FIXERS and cmd not in PIN_TOOLS
+            and not (len(positional) > 1 and Path(positional[1]).is_dir())):
+        probe_root = Path(root_override or Path.cwd()).resolve()
+        if probe_root.is_dir():
+            try:
+                plugins.load(config.load(probe_root, config_override))
+            except (config.ConfigError, plugins.PluginConfigError) as error:
+                out.write(f"{error}\n")
+                return 2
+            plugins_loaded = True
     # A check command takes an optional positional repo-root --
     # `factcheck siblings /path/to/repo`, the shape hooks and scripts
     # call with. It must never be silently dropped: a root that stays
@@ -418,11 +434,12 @@ def main(argv=None, out=None):
             out.write(_not_text_line(cmd, error, root))
             return 2
 
-    try:
-        plugins.load(cfg)
-    except plugins.PluginConfigError as error:
-        out.write(f"{error}\n")
-        return 2
+    if not plugins_loaded:
+        try:
+            plugins.load(cfg)
+        except plugins.PluginConfigError as error:
+            out.write(f"{error}\n")
+            return 2
     return _run_checks(cmd, root, cfg, skip, out)
 
 

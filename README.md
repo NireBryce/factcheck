@@ -604,9 +604,10 @@ plugin module a second time replaces its checks rather than registering
 them twice, so a caller can re-run the tool in the same process.
 `plugins/example/pending-decisions.py` is the smallest real example.
 Fixers register through `factcheck.fixers` and are never run by
-`check`: fixers rewrite files, while checks only report. The command
-line looks fixers up before it loads plugins, so a fixer that a plugin
-registers cannot be run from it yet.
+`check`: fixers rewrite files, while checks only report. A fixer that a
+plugin registers runs by name like a built-in one: for a command name it
+does not know, the command line loads the plugins of the current
+directory, or of `--root`, before it looks the name up.
 A plugin can also register a generated region with
 `factcheck.genregions`, which the `generated` check and the
 `fix-generated` fixer then keep current; the book's
