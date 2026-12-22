@@ -41,13 +41,15 @@
 #    inherits them, so when any is set in the hook's environment a clean
 #    verdict is unverified -> ask.
 #
-# 2. MOVING MAIN -- `commit`, `merge` (not --ff-only, --squash or
-#    --no-commit), `cherry-pick`, `revert` and `am` (not -n/--no-commit, and
-#    not --abort/--quit/--skip) in a repo whose branch is `main` and which is
-#    this repo (the same git common dir as $CLAUDE_PROJECT_DIR, or the
-#    checkout this script lives in) -> DENY. AGENTS.md: `main` moves only by
-#    PR. `pull` and `merge --ff-only` are left alone: fast-forwarding local
-#    main to origin/main is routine. Other repos are left alone too.
+# 2. MOVING A PROTECTED BRANCH -- `commit`, `merge` (not --ff-only,
+#    --squash or --no-commit), `cherry-pick`, `revert` and `am` (not
+#    -n/--no-commit, and not --abort/--quit/--skip) in a repo whose branch is
+#    `experimental` or `main` and which is this repo (the same git common dir
+#    as $CLAUDE_PROJECT_DIR, or the checkout this script lives in) -> DENY.
+#    AGENTS.md: `experimental` moves only by PR, and `main` only by a
+#    promotion PR from `experimental`. `pull` and `merge --ff-only` are left
+#    alone: fast-forwarding a local branch to its origin copy is routine.
+#    Other repos are left alone too.
 #    The command line is tokenized with quotes respected, so only a git at
 #    command position counts (after assignments, `command`, `env`, `sudo`
 #    and git's global options), never "git commit" inside quoted text. The
@@ -704,10 +706,10 @@ main_segment() {
         br=$("${gitq[@]}" -C "$gdir" symbolic-ref -q --short HEAD 2>/dev/null || true)
     fi
     top=$("${gitq[@]}" -C "$gdir" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$gdir")
-    if [ "$br" = main ]; then
-        main_deny="'git $sub' here would move 'main' in $top"
+    if [ "$br" = main ] || [ "$br" = experimental ]; then
+        main_deny="'git $sub' here would move '$br' in $top"
     elif [ "$br" = '?' ] && [ -z "$main_ask" ]; then
-        main_ask="'git $sub' in $top may land on 'main': an earlier part of the line changes branch in a way the guard can't follow. In this repo main moves only by PR. Run 'git branch --show-current' first, or split the line."
+        main_ask="'git $sub' in $top may land on 'experimental' or 'main': an earlier part of the line changes branch in a way the guard can't follow. In this repo both move only by PR. Run 'git branch --show-current' first, or split the line."
     fi
 }
 
@@ -865,9 +867,9 @@ Denied rather than asked: an ask is a silent no-op under auto permission mode. D
 fi
 
 if [ -n "$main_deny" ]; then
-    reason="Denied: $main_deny. In this repo main moves only by PR (AGENTS.md; skill ship), so commit, merge (other than --ff-only), cherry-pick, revert and am are denied on it. Do not retry around this. Create a branch first, in the same command line if you like (git switch -c <type>/<name> && git commit ...), or do the work in a worktree (skill use-a-worktree). A commit already made on main moves the way skill ship's step 2 describes."
+    reason="Denied: $main_deny. In this repo experimental and main move only by PR: experimental by a PR from a branch, main by a promotion PR from experimental (AGENTS.md; skill ship). So commit, merge (other than --ff-only), cherry-pick, revert and am are denied on both. Do not retry around this. Create a branch first, in the same command line if you like (git switch -c <type>/<name> && git commit ...), or do the work in a worktree (skill use-a-worktree). A commit already made on either moves the way skill ship's step 2 describes."
     jq -n --arg reason "$reason" '{
-        systemMessage: "⛔ GIT COMMAND ON MAIN DENIED: main moves only by PR; the agent was told to branch first.",
+        systemMessage: "⛔ GIT COMMAND ON MAIN OR EXPERIMENTAL DENIED: both move only by PR; the agent was told to branch first.",
         hookSpecificOutput: {
             hookEventName: "PreToolUse",
             permissionDecision: "deny",

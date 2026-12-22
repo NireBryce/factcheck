@@ -1,7 +1,7 @@
 """scripts/worktree.py (new, prune) in throwaway repos with a bare
 `origin` and a fake `gh` on PATH that records no PR unless told to. prune
 is checked for what it removes AND what it must leave: dirty, unlanded,
-pushed-but-empty, too fresh, protected, outside the root, the main
+pushed-but-empty, too fresh, protected, outside the root, the experimental
 checkout, the worktree it runs in.
 
 Adapted from nixos-configs' .agents/scripts/test_worktree.py."""
@@ -65,12 +65,12 @@ class Base(unittest.TestCase):
         self.env = git_env(PATH=f"{bin_}:{os.environ['PATH']}")
         self.env.pop('AGENT_SCRATCH', None)
         self.origin = self.t / 'origin.git'
-        git(self.t, 'init', '-q', '--bare', '-b', 'main', str(self.origin))
+        git(self.t, 'init', '-q', '--bare', '-b', 'experimental', str(self.origin))
         self.repo = self.t / 'repo'
-        git(self.t, 'init', '-q', '-b', 'main', str(self.repo))
+        git(self.t, 'init', '-q', '-b', 'experimental', str(self.repo))
         commit(self.repo, 'base')
         git(self.repo, 'remote', 'add', 'origin', str(self.origin))
-        git(self.repo, 'push', '-qu', 'origin', 'main')
+        git(self.repo, 'push', '-qu', 'origin', 'experimental')
         self.root = self.t / 'scratch'
 
     def run_(self, *args, cwd=None, env=None):
@@ -100,17 +100,17 @@ class NewTest(Base):
         path = self.root / 'wt-a-b'
         self.assertEqual(git(path, 'branch', '--show-current'), 'feat/a-b')
         self.assertEqual(git(path, 'rev-parse', 'HEAD'),
-                         git(self.repo, 'rev-parse', 'origin/main'))
+                         git(self.repo, 'rev-parse', 'origin/experimental'))
 
     def test_env_root_and_base(self):
-        commit(self.repo, 'local-only')  # local main ahead of origin
+        commit(self.repo, 'local-only')  # local experimental ahead of origin
         env = dict(self.env, AGENT_SCRATCH=str(self.root))
-        result = self.run_('new', 'plain', 'main', env=env)
+        result = self.run_('new', 'plain', 'experimental', env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         path = self.root / 'wt-plain'
         self.assertEqual(result.stdout.strip(), str(path))
         self.assertEqual(git(path, 'rev-parse', 'HEAD'),
-                         git(self.repo, 'rev-parse', 'main'))
+                         git(self.repo, 'rev-parse', 'experimental'))
 
     def test_default_root_is_the_main_checkouts_claude_worktrees(self):
         # the same directory whether run from the main checkout or a
@@ -132,7 +132,7 @@ class NewTest(Base):
         self.assertEqual(result.returncode, 1)
         self.assertIn('wt-a already exists', result.stderr)
         self.assertNotIn('fix/a', self.branches())
-        git(self.repo, 'push', '-q', 'origin', 'main:refs/heads/feat/r')
+        git(self.repo, 'push', '-q', 'origin', 'experimental:refs/heads/feat/r')
         result = self.run_('new', 'feat/r', '--root', str(self.root))
         self.assertEqual(result.returncode, 1)
         self.assertIn('refs/remotes/origin/feat/r already exists',
@@ -147,13 +147,13 @@ class NewTest(Base):
 class PruneTest(Base):
     def setUp(self):
         super().setUp()
-        # landed: one commit, cherry-picked onto origin's main (new SHA)
+        # landed: one commit, cherry-picked onto origin's experimental (new SHA)
         self.landed = self.new('feat/landed')
         commit(self.landed, 'l')
         git(self.landed, 'push', '-q', 'origin', 'HEAD:refs/heads/feat/landed')
         git(self.repo, 'cherry-pick', '-x',
             git(self.landed, 'rev-parse', 'HEAD'))
-        git(self.repo, 'push', '-q', 'origin', 'main')
+        git(self.repo, 'push', '-q', 'origin', 'experimental')
         git(self.repo, 'push', '-q', 'origin', '--delete', 'feat/landed')
         # unlanded, pushed
         self.open_ = self.new('feat/open')
@@ -167,19 +167,19 @@ class PruneTest(Base):
         # pushed, nothing ahead
         self.pushed = self.new('feat/pushed')
         git(self.pushed, 'push', '-q', 'origin', 'HEAD:refs/heads/feat/pushed')
-        # detached at main: what ship.py land leaves
+        # detached at experimental: what ship.py land leaves
         self.detached = self.root / 'wt-detached'
         git(self.repo, 'worktree', 'add', '-q', '--detach',
-            str(self.detached), 'origin/main')
+            str(self.detached), 'origin/experimental')
         # under the root but not made by `new` (a harness's own worktree):
         # never touched, even though it's fresh
         self.foreign = self.root / 'agent-1234'
         git(self.repo, 'worktree', 'add', '-q', str(self.foreign), '-b',
-            'worktree-agent-1234', 'origin/main')
+            'worktree-agent-1234', 'origin/experimental')
         # outside the root: never touched, even though it's fresh
         self.outside = self.t / 'elsewhere'
         git(self.repo, 'worktree', 'add', '-q', str(self.outside), '-b',
-            'feat/outside', 'origin/main')
+            'feat/outside', 'origin/experimental')
 
     def prune(self, *more, env=None):
         return self.run_('prune', '--root', str(self.root), '--min-age', '0',
@@ -250,10 +250,10 @@ class PruneTest(Base):
 
     def test_merged_pr_of_an_old_same_named_branch_is_not_landed(self):
         # pushed, nothing ahead; the only merged PR from that name had
-        # another head (an ancestor of this tip, as main's history is)
+        # another head (an ancestor of this tip, as experimental's history is)
         self.age(self.pushed, 120)
         env = self.merged('feat/pushed', git(self.repo, 'rev-parse',
-                                             'origin/main~1'))
+                                             'origin/experimental~1'))
         line = self.line(self.prune(env=env).stdout, self.pushed)
         self.assertTrue(line.startswith('keep'), line)
         self.assertIn('pushed, nothing ahead', line)
@@ -272,16 +272,17 @@ class PruneTest(Base):
         self.assertIn('feat/fresh', self.branches())
 
     def test_never_removes_a_protected_branch(self):
-        # a clean worktree on main/master that otherwise reads as fresh or
-        # landed must keep its worktree AND its branch
-        git(self.repo, 'switch', '-q', '--detach')  # frees main
-        for name in ('main', 'master'):
+        # a clean worktree on experimental/main/master that otherwise reads
+        # as fresh or landed must keep its worktree AND its branch
+        git(self.repo, 'switch', '-q', '--detach')  # frees experimental
+        for name in ('experimental', 'main', 'master'):
             path = self.root / f'wt-prot-{name}'
-            if name == 'main':
-                git(self.repo, 'worktree', 'add', '-q', str(path), 'main')
+            if name == 'experimental':
+                git(self.repo, 'worktree', 'add', '-q', str(path),
+                    'experimental')
             else:
                 git(self.repo, 'worktree', 'add', '-q', str(path), '-b', name,
-                    'origin/main')
+                    'origin/experimental')
             env = self.merged(name, git(path, 'rev-parse', 'HEAD'))
             self.age(path, 120)
             result = self.prune('--yes', env=env)

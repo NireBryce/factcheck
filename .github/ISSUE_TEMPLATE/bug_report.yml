@@ -42,6 +42,6 @@ body:
     id: env
     attributes:
       label: factcheck revision and Python version
-      description: "The commit or installed version, and `python3 --version` -- e.g. \"main @ 5c4e557, Python 3.13\"."
+      description: "The commit or installed version, and `python3 --version` -- e.g. \"experimental @ 5c4e557, Python 3.13\"."
     validations:
       required: true

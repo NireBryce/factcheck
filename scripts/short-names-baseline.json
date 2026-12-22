@@ -65,7 +65,7 @@
   "tests/test_registry.py": 7,
   "tests/test_restatement.py": 12,
   "tests/test_rules.py": 21,
-  "tests/test_ship.py": 12,
+  "tests/test_ship.py": 11,
   "tests/test_siblings.py": 31,
   "tests/test_skillfiles.py": 25,
   "tests/test_skills.py": 6,

@@ -269,6 +269,15 @@ class SessionStart(unittest.TestCase):
         git(self.repo, 'switch', '-q', '-c', 'feat/x')
         self.assertNotIn('behind origin/main', self.context(self.repo))
 
+    def test_reports_behind_origin_experimental(self):
+        git(self.repo, 'switch', '-q', '-c', 'experimental')
+        git(self.repo, 'commit', '-q', '--allow-empty', '-m', 'second')
+        git(self.repo, 'update-ref', 'refs/remotes/origin/experimental',
+            'HEAD')
+        git(self.repo, 'reset', '-q', '--hard', 'HEAD~1')
+        self.assertIn('behind origin/experimental: 1 commit',
+                      self.context(self.repo))
+
     def test_no_behind_line_when_current_or_unfetched(self):
         self.assertNotIn('behind origin/main', self.context(self.repo))
         git(self.repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD')

@@ -38,7 +38,7 @@ shown by `git worktree list`.
 Agent tool. This requires `.claude/` to be a real directory rather than
 a symlink, which it is in this repository.
 
-**Create a worktree** based on `origin/main`:
+**Create a worktree** based on `origin/experimental`:
 
 ```sh
 scripts/worktree.py new <branch> [--root <dir>]
@@ -46,7 +46,7 @@ scripts/worktree.py new <branch> [--root <dir>]
 
 The script fetches from origin. It refuses if the branch already exists
 locally or on `origin`, or if the target path exists. It then runs
-`git worktree add <root>/wt-<name> -b <branch> origin/main`, where
+`git worktree add <root>/wt-<name> -b <branch> origin/experimental`, where
 `<name>` is the branch name without its type prefix (such as `feat/`),
 and prints only the new path. `<root>` defaults to `$AGENT_SCRATCH` if
 that is set, and otherwise to `.claude/worktrees/` inside the shared
@@ -56,7 +56,7 @@ same by hand:
 
 ```sh
 git -C <repo> fetch origin
-git -C <repo> worktree add <root>/wt-<name> -b <branch> origin/main
+git -C <repo> worktree add <root>/wt-<name> -b <branch> origin/experimental
 ```
 
 Before running anything that changes state, confirm you are in the
@@ -78,7 +78,7 @@ EnterWorktree path=<repo>/.claude/worktrees/wt-<name>
 After that, plain `git`, `scripts/check` and `gh` commands run in the
 worktree. Don't use `EnterWorktree name=...` for work you will ship: it
 creates a branch called `worktree-<name>` from the harness's own base,
-rather than your branch from `origin/main`. `ExitWorktree` does not
+rather than your branch from `origin/experimental`. `ExitWorktree` does not
 remove a worktree that was entered with `path`, so call it with
 `action: "keep"` and clean up as described below. In other harnesses,
 or with a shell tool that resets the working directory between calls,
@@ -129,14 +129,14 @@ root, so a subagent worktree the harness put in the same place is left
 alone. It removes a worktree only when the worktree has no uncommitted
 changes and either:
 
-- its work is on `origin/main`: matched by patch id, by a merged PR whose
+- its work is on `origin/experimental`: matched by patch id, by a merged PR whose
   head commit is the branch's tip, or because it is detached with no
-  commits ahead of `origin/main`; or
+  commits ahead of `origin/experimental`; or
 - it is fresh: no commits ahead, and never pushed.
 
 A branch with no commits ahead is also kept until it has been untouched
 for `--min-age` minutes (60 by default). `prune` never touches the shared
-checkout, the worktree it runs in, a locked worktree, or one on `main`
+checkout, the worktree it runs in, a locked worktree, or one on `experimental`, `main`
 or `master`. To clean up by hand:
 
 ```sh

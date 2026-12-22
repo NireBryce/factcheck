@@ -19,6 +19,18 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
+### Promotion
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+Every change lands on `experimental`, the default branch, through a PR.
+A promotion is a PR from `experimental` to `main` that the user merges,
+with a merge commit, once the work is verified; `main` moves no other
+way, and release tags go on it. `origin/main..origin/experimental` lists
+what the next promotion will carry.
+
+Where: `.agents/skills/ship/SKILL.md`, `scripts/ship.py`, `.agents/hooks/git-guard-pretooluse.sh`
+Anchor: `promotion PR`
+
 ### Mirror
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
