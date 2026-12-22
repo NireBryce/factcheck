@@ -56,7 +56,9 @@ In practice this means:
   factcheck was extracted from. A check whose defaults don't match your
   layout may find nothing to compare, and then passes without checking
   anything. Read a check's section in
-  [The checks](book/src/checks.md) and set its settings.
+  [The checks](book/src/checks.md) and set its settings. A check
+  that only makes sense for your repository belongs in a
+  [plugin](book/src/plugin-api.md) kept there.
 - **Install a fixed commit, or keep a copy in your repository.** If your
   CI installs whatever is on factcheck's `main` branch, every change to
   factcheck reaches your CI as soon as it is merged there.
@@ -108,24 +110,35 @@ such as `factcheck paths`, prints `no findings` and exits 0.
 | [`paths`](book/src/checks.md#paths) | a backticked file name that git does not track | `[paths] enable = true` |
 | [`symbol-refs`](book/src/checks.md#symbol-refs) | a function or setting named beside a file that no longer contains it | `[symbol-refs] enable = true` |
 | [`restatement`](book/src/checks.md#restatement) | the same prose or code in two docs | `[restatement] enable = true` |
-| `restatement`, [paraphrase comparison](wiki/guides/finding-retold-passages.md) | two sections that explain the same thing in different sentences | `[restatement] paraphrase = true` as well as `enable` |
+| `restatement`, [paraphrase comparison](wiki/guides/finding-retold-passages.md) | two sections that use mostly the same words in different sentences | `[restatement] paraphrase = true` as well as `enable` |
 | [`drift`](book/src/checks.md#drift) | the docs whose cited files changed most since the doc did | `[drift] enable = true` |
 | [`issue-refs`](book/src/checks.md#issue-refs) | a closed issue that a doc still describes as pending | `[issue-refs] enable = true`, and the `gh` program |
-| [`counts`](book/src/checks.md#counts) | a count such as "all five hosts" that is wrong | a counter under `[counts.counters]` or from a plugin |
+| [`counts`](book/src/checks.md#counts) | a count such as "all five hosts" that is wrong | a counter under `[counts.counters]` or from a plugin; `[counts] noun` if you count something other than hosts |
 | [`commands`](book/src/checks.md#commands) | a subcommand your program does not have | `[commands] prog` and `tree` |
 | [`review-age`](book/src/checks.md#review-age) | a dated review line that is too old | `[review-age] pattern` |
+
+The paraphrase comparison matches words, not meaning. It misses the same
+facts told in other words and sections with fewer than 15 distinct words,
+and it may report nothing in a very small set of docs.
+
+`blocks`, `mirrors`, `pins`, `caps` and `generated` check nothing until you
+configure them. Block markers alone are not enough: `blocks` also needs
+`[blocks] dir`. `skill-files` and `rules` check nothing when your skills
+and rules are not in `.agents/skills` and `.agents/rules`, unless
+`[skills] dirs` and `[rules] dir` name the folders. `summaries` needs
+`[summaries] dir`.
 
 [Bundled plugins](book/src/bundled-plugins.md), such as `dates` and
 `contents`, are off until `[plugins] bundled` names them. Running one by
 name while it is off exits with status 2. `history` also needs
-`[history] enable = true`.
+`[history] enable = true` and `[lessons] page`.
 
 **These runs pass although something needs attention:**
 
 - **REVIEW findings exit 0.** A hook or CI job passes with them, so
-  somebody has to read the output. `paths`, `restatement`, `drift` and
-  `issue-refs` report nothing but REVIEW findings, apart from config
-  errors.
+  somebody has to read the output. Apart from config errors, `paths`,
+  `restatement`, `drift`, `issue-refs` and `history` report only REVIEW
+  findings, and so does `review-age` for an overdue line.
 - **A misspelled config key is a REVIEW finding.** `[paths] enabel = true`
   leaves `paths` off, and the run still passes.
 - **A scope pattern that matches no file gives no finding.** With
@@ -133,13 +146,20 @@ name while it is off exits with status 2. `history` also needs
 - **factcheck does not search upward for the repository.** Run from a
   subfolder, it ignores your config and reads only the files below that
   folder. Run it at the top, or pass `--root`.
-- **`restatement` stops at `top` pairs** (15 by default) in each of its
-  comparisons, and does not say that it left any out.
+- **`restatement` and `drift` stop at `top` findings** and do not say that
+  they left any out. The default is 15 for each comparison in
+  `restatement`, and 10 for `drift`.
+- **`issue-refs` is skipped when `gh` is not installed.** The run prints a
+  line that says so, and passes.
 
 **These things are never checked:**
 
 - web links: factcheck does not request a URL;
-- links inside code;
+- links inside code, except in skill files;
+- reference links (`[text][ref]`) and HTML `href` and `src` attributes;
+- names that `paths` does not take for a file: it reads names ending in
+  `.nix`, `.py`, `.sh`, `.md`, `.yaml`, `.yml`, `.json` or `.toml`, and
+  `[paths] exts` replaces that list;
 - names without backticks: `recipes` checks `` `just build` `` but not
   "run just build".
 
@@ -147,8 +167,9 @@ name while it is off exits with status 2. `history` also needs
 
 - `paths` compares names with the files git tracks, so it reports a new
   file until you `git add` it.
-- `fix-refs` reads moves that `git mv` staged. After you commit the move,
-  pass it as `OLD=NEW`.
+- `fix-refs` reads moves that `git mv` staged, so run it before you commit
+  the move. Afterwards, `fix-refs apply OLD=NEW` rewrites paths written
+  from the repository root, but not a relative link such as `[x](x.md)`.
 - `check` never runs a fixer. After you edit a block, a mirror's source or
   the source of a generated table, run the fixer yourself.
 - Without a config, factcheck reads every markdown file under the root,

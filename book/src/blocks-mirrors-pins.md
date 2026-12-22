@@ -11,9 +11,8 @@ This chapter is the reference for the three features the
 
 ## Marked blocks and mirrors
 
-The book's [Keeping copies in step](keeping-copies-in-step.md)
-chapter runs these, and pins, on a small repository; the wiki's
-[guide](../../wiki/guides/keeping-copies-in-step.md) says when to use which.
+The wiki's [guide](../../wiki/guides/keeping-copies-in-step.md) says when
+to use which.
 
 Marked blocks and mirrors keep a passage that appears in more than one
 file identical: factcheck reports a copy that differs, and a fixer

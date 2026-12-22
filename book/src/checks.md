@@ -160,7 +160,9 @@ counters.
 
 Reports backticked filenames in the docs that name no git-tracked file.
 A name matches by suffix after `./` and `../` are dropped, so
-`checks/links.py` finds `factcheck/checks/links.py`. Every finding is a
+`checks/links.py` finds `factcheck/checks/links.py`. Only names ending in
+an extension that `exts` lists are read; the default is `.nix`, `.py`,
+`.sh`, `.md`, `.yaml`, `.yml`, `.json` and `.toml`. Every finding is a
 REVIEW finding, because a doc may keep an old name to explain a rename.
 The check runs only with `enable = true`, and skips a line with
 `<!-- path-ok: reason -->`.
@@ -186,14 +188,16 @@ The check runs only with `enable = true`, and skips a line with
 Checks that each configured mirror's target region holds the same text
 as its source region, ignoring blank lines at either end and trailing
 whitespace. A side that does not resolve, or a malformed `[[mirrors]]`
-table, is a finding of its own.
+table, is a finding of its own. [Blocks, mirrors and
+pins](blocks-mirrors-pins.md#marked-blocks-and-mirrors) shows the syntax.
 
 ## `blocks`
 
 Checks that every marked block named after a file in the block library
 holds that file's text, ignoring blank lines at either end and trailing
 whitespace. Broken markers are a finding, and a library file that no
-document marks is a REVIEW.
+document marks is a REVIEW. [Blocks, mirrors and
+pins](blocks-mirrors-pins.md#marked-blocks-and-mirrors) shows the syntax.
 
 ## `counts`
 

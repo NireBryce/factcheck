@@ -35,9 +35,9 @@ CORE = {
     'checks': ('disabled',),
     'scopes': ('*',),
 }
-SEE = ("the checks tables in factcheck's book (book/src/checks.md) list "
-       "each check's keys; a plugin declares the keys it reads "
-       "with @check(..., reads={section: (key, ...)})")
+SEE = ("the checks tables in factcheck's book (book/src/checks.md and "
+       "book/src/bundled-plugins.md) for each check's keys; a plugin "
+       "declares the keys it reads with @check(..., reads={section: (key, ...)})")
 
 
 def declared():

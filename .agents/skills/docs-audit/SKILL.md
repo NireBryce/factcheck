@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: Checks the claims in the README, AGENTS.md, skills and wiki against the code with read-only subagents, then verifies and applies the corrections.
+description: Checks the claims in the README, book, AGENTS.md, skills and wiki against the code with read-only subagents, then verifies and applies the corrections.
 when_to_use: Asked to audit, fact-check or verify the docs, a section of them, or find stale or wrong docs.
 ---
 

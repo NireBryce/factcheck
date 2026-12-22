@@ -37,7 +37,7 @@ Exit status 2 means factcheck could not run. The causes include:
 - a plugin check returning something other than `Finding` objects.
 
 The message names a file that is not UTF-8 when the check read it
-through `factcheck.textfile.read_text` (see [Plugins](plugin-api.md)). The
+through `factcheck.textfile.read_text` (see [Plugin API](plugin-api.md)). The
 message says which of these happened and names the check; it never
 prints a traceback. After the findings, factcheck prints one
 `-> TAG: see <advice>` line for each piece of fix advice the findings
