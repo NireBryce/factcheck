@@ -144,7 +144,8 @@ def judge(words, prog, paths, kids, where):
                    f"'{w}' is not a subcommand of `{here}`", see=SEE)
 
 
-@check('commands', order=35)
+@check('commands', order=35,
+       reads={'commands': ('tree', 'prog', 'table-headings')})
 def check_commands(root, cfg):
     s = cfg.section('commands')
     prog = s.get('prog')

@@ -58,7 +58,8 @@ def resolve_limit(cfg, value):
     return None, f'{value!r} is not a word count or a `section.key` name'
 
 
-@check('caps', order=145)
+@check('caps', order=145,
+       reads={'caps': ('*',)})
 def check_caps(root, cfg):
     findings = []
     pages = [(path.relative_to(root).as_posix(), path)

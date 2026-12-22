@@ -438,7 +438,9 @@ def _check_frontmatter_extras(rel, head, desc, st, unparsed=()):
     return findings
 
 
-@check('skill-files', order=50)
+@check('skill-files', order=50,
+       reads={'skill-files': (*DEFAULTS, 'frontmatter-keys'),
+              'recipes': ('justfile',), 'dates': ('line',)})
 def check_skill_files(root, cfg):
     s = cfg.section('skill-files')
     st = {**DEFAULTS, **s}

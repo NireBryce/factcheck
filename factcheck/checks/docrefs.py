@@ -111,7 +111,10 @@ def _resolve_md(root, doc, ref, pages):
     return cands.pop() if len(cands) == 1 else None
 
 
-@check('docrefs', order=170)
+@check('docrefs', order=170,
+       reads={'docrefs': ('agent-module', 'moved-dirs', 'count-nouns',
+                          'exempt'),
+              'skills': ('dirs',)})
 def check_docrefs(root, cfg):
     s = cfg.section('docrefs')
     agent_path = s.get('agent-module', '.agents/scripts/agent.just')

@@ -13,7 +13,8 @@ from ..textfile import read_text
 SEE = "a rename left a reference behind: fix the link or restore the target"
 
 
-@check('links', order=80)
+@check('links', order=80,
+       reads={})
 def check_links(root, cfg):
     """Skips `http(s)://`/`mailto:` targets (nothing on disk to check) and a
     pure in-page anchor (`(#see-also)`, no file component). A link title

@@ -99,7 +99,8 @@ def _drift(rel, text, texts):
     return findings, stale, set(found) & set(texts)
 
 
-@check('blocks', order=107)
+@check('blocks', order=107,
+       reads={'blocks': ('dir',)})
 def check_blocks(root, cfg):
     """Vacuous with no `[blocks] dir` configured."""
     try:

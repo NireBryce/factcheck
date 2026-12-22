@@ -98,7 +98,8 @@ def sentence_around(line, start):
     return line[lo:]
 
 
-@check('issue-refs', order=170, needs=('gh',))
+@check('issue-refs', order=170, needs=('gh',),
+       reads={'issue-refs': ('enable', 'repo', 'all', 'foreign')})
 def check_issue_refs(root, cfg):
     settings = cfg.section('issue-refs')
     if not settings.get('enable'):

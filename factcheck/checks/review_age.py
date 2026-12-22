@@ -110,7 +110,9 @@ def entries(text, regex):
             yield lineno, match.group('date'), heading
 
 
-@check('review-age', order=155)
+@check('review-age', order=155,
+       reads={'review-age': ('pattern', 'label', 'days', 'files',
+                             'action')})
 def check_review_age(root, cfg):
     findings = []
     now = today()

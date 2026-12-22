@@ -130,7 +130,9 @@ def contains(literal, text):
     return literal in ' '.join(text.split())
 
 
-@check('symbol-refs', order=96)
+@check('symbol-refs', order=96,
+       reads={'symbol-refs': ('enable', 'quoted'),
+              'paths': ('exts',)})
 def check_symbol_refs(root, cfg):
     if not cfg.section('symbol-refs').get('enable'):
         return []

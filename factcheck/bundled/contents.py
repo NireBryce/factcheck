@@ -74,7 +74,9 @@ def actual_contents_items(text):
             for mm in CONTENTS_ITEM.finditer(section)]
 
 
-@check('contents', order=100)
+@check('contents', order=100,
+       reads={'contents': ('exempt', 'min-headings'),
+              'dates': ('line',)})
 def check_contents(root, cfg):
     findings = []
     section = cfg.section('contents')

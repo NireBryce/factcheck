@@ -91,7 +91,10 @@ def _reviewed(text):
     return None, None
 
 
-@check('siblings', order=140)
+@check('siblings', order=140,
+       reads={'siblings': ('suffix', 'required-words', 'budget',
+                           'fold-heading', 'exempt'),
+              'dates': ('line',)})
 def check_siblings(root, cfg):
     from .dates import last_modified, line_regex
     from ..mdcore.headings import first_section

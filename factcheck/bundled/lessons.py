@@ -77,7 +77,10 @@ def entry_rx(marker):
         + SEPARATOR + r' .+$')
 
 
-@check('lessons-index', order=150)
+@check('lessons-index', order=150,
+       reads={'lessons': ('page', 'dir', 'exempt', 'fields', 'marker',
+                          'shape', 'columns', 'rule-column',
+                          'home-column', 'min-overlap')})
 def check_lessons_index(root, cfg):
     s = cfg.section('lessons')
     page_rel = s.get('page')
