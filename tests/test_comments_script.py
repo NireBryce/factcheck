@@ -85,6 +85,19 @@ class Main(unittest.TestCase):
     def test_grep_without_a_regex_is_a_usage_error(self):
         self.assertEqual(self.run_main(['--grep'])[0], 2)
 
+    def test_bad_regex_exits_2(self):
+        self.assertEqual(self.run_main(['--grep', '(', 'scripts'])[0], 2)
+
+    def test_missing_path_exits_2_instead_of_printing_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            missing = str(pathlib.Path(tmp) / 'no-such-file.py')
+            self.assertEqual(self.run_main([missing]), (2, ''))
+
+    def test_directory_outside_git_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                contextlib.chdir(tmp):
+            self.assertEqual(self.run_main(['.']), (2, ''))
+
 
 if __name__ == '__main__':
     unittest.main()

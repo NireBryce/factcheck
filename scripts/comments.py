@@ -11,7 +11,8 @@ With no PATH, it reads every git-tracked file that is Python (a `.py`
 name or a python shebang) or shell (a `.sh` or `.bash` name, or another
 shebang). A PATH that is a directory means its tracked files of those
 kinds. `--grep REGEX` prints only the lines the regex matches,
-ignoring case.
+ignoring case. A bad regex, a PATH that does not exist, or a directory
+outside a git checkout exits 2 with a message.
 
 In Python, a comment is a `#` token and a docstring is the first string
 statement of a module, class or function; other strings are code. In
@@ -98,17 +99,33 @@ def main(arguments):
         if index + 1 >= len(arguments):
             print(USAGE, file=sys.stderr)
             return 2
-        pattern = re.compile(arguments[index + 1], re.IGNORECASE)
+        try:
+            pattern = re.compile(arguments[index + 1], re.IGNORECASE)
+        except re.error as error:
+            print(f"bad --grep regex: {error}", file=sys.stderr)
+            return 2
         arguments = arguments[:index] + arguments[index + 2:]
     if any(argument.startswith('-') for argument in arguments):
         print(USAGE, file=sys.stderr)
+        return 2
+    missing = [argument for argument in arguments
+               if not Path(argument).exists()]
+    if missing:
+        # An empty listing must mean "no comments", never "wrong path".
+        print(f"no such file or directory: {', '.join(missing)}",
+              file=sys.stderr)
         return 2
     files = [Path(argument) for argument in arguments
              if Path(argument).is_file()]
     directories = [argument for argument in arguments
                    if not Path(argument).is_file()]
     if directories or not arguments:
-        files += tracked(directories)
+        try:
+            files += tracked(directories)
+        except (OSError, subprocess.CalledProcessError):
+            print("listing tracked files needs a git checkout; name the "
+                  "files to read instead", file=sys.stderr)
+            return 2
     for path in files:
         kind = kind_of(path)
         if kind is None:
