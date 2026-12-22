@@ -301,10 +301,15 @@ way. A bundled check that is off is still listed by `factcheck checks`
 `[checks] disabled` name. Run by name while off, it exits 2 with the
 line that turns it on, rather than report a pass. A name in
 `[plugins] bundled` that is no bundled check stops the run with exit 2,
-and so does a setting listed as read only by an off bundled plugin,
-such as `[contents] exempt` without `contents` in the list. The list is
-kept by hand in `factcheck/bundled/__init__.py` (`OWN_KEYS` and
-`SHARED`). The message names
+and so does a setting only an off bundled plugin reads, such as
+`[contents] exempt` without `contents` in the list. A setting another
+check also reads is accepted while that check is on: `[dates] line`
+while `contents` or `siblings` is on, `drift` is enabled or
+`[skill-files] last-modified` is set; `[siblings] suffix` while
+`restatement` is enabled; `[lessons] page` while `history` is on. These
+lists are kept in `factcheck/bundled/__init__.py` (`OWN_KEYS`,
+`ALSO_READ_BY`), and a test fails when a check reads a bundled plugin's
+section without being listed. The message names
 the `bundled` line to add, so a repository whose config was written
 before these checks became bundled plugins fails loudly instead of
 silently checking less. Listing a plugin in `[checks] disabled` keeps it
