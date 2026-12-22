@@ -123,8 +123,9 @@ A plugin check returns a list of `Finding` objects, and factcheck stops
 with status 2 if it returns anything else.
 
 The modules a plugin imports from (`factcheck.findings`,
-`factcheck.registry`, `factcheck.fixers`, `factcheck.mdcore` and, in
-tests, `factcheck.testing`) are factcheck's public API.
+`factcheck.registry`, `factcheck.fixers`, `factcheck.mdcore`,
+`factcheck.textfile` and, in tests, `factcheck.testing`) are factcheck's
+public API.
 [Plugins](../../README.md#plugins) in the README documents them, and the
 wiki's [plugin guide](../../wiki/guides/writing-a-plugin.md) walks
 through writing and testing one.

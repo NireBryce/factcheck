@@ -34,7 +34,8 @@ expected. Every change must still:
 
 - change no behaviour, no finding a check reports, and nothing in the
   plugin API (`factcheck.findings`, `factcheck.registry`,
-  `factcheck.fixers`, `factcheck.mdcore`, `factcheck.testing`);
+  `factcheck.fixers`, `factcheck.mdcore`, `factcheck.textfile`,
+  `factcheck.testing`);
 - create no new failure scenario;
 - avoid renames made only because you would have written it differently.
 

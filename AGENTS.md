@@ -241,8 +241,9 @@ incident-report framing is not.
   check can't be sure of its result, it reports a `REVIEW` finding, which never fails a run. A
   hard finding claims to be correct and fails the run.
 - **The plugin API is public.** Consumers' plugins import from
-  `factcheck.findings`, `factcheck.registry`, `factcheck.fixers` and
-  `factcheck.mdcore`, and their tests import `factcheck.testing`.
+  `factcheck.findings`, `factcheck.registry`, `factcheck.fixers`,
+  `factcheck.mdcore` and `factcheck.textfile`, and their tests import
+  `factcheck.testing`.
   Changing a signature in those modules breaks consumers, so say so in
   the commit body and the PR.
 - **Commit messages** start with a Conventional Commits prefix (`feat:`,
