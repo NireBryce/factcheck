@@ -625,8 +625,9 @@ Each of these notes records a decision made after a bug.
   `README.md` that points at an index page, would otherwise be counted
   twice and could look like page pairs nobody wrote. One function
   (`Config.scope`) walks the document tree and makes this decision for
-  every scope. A check that globs a directory itself does not get it:
-  `docrefs`, `rules`, `skill-files`, `lessons-index` and `counts` do.
+  every scope, and a check that globs a directory itself, such as the
+  skills or rules directory, filters the result through
+  `config.without_symlinks`, which applies the same rule.
 - **There is one definition of a code fence** (`mdcore.fences`,
   following CommonMark's line rules). The scripts factcheck replaced had
   six different ideas of what a fence is; one was defined twice in the

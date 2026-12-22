@@ -31,6 +31,13 @@ class Rules(Tree):
     def test_clean(self):
         self.assertEqual(self.findings(), [])
 
+    def test_symlinked_rule_file_is_not_read(self):
+        (self.root / '.agents/rules/link.md').symlink_to('good.md')
+        (self.root / '.agents/linked-rules').symlink_to('rules')
+        self.assertEqual([path.name for path in
+                          rules.rule_files(self.root, '.agents/rules')],
+                         ['good.md'])
+
     def test_dead_glob(self):
         self.write('.agents/rules/good.md',
                    GOOD.replace('src/**/*.nix', 'nope/**'))

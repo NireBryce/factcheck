@@ -20,6 +20,7 @@ bare-count rule.
   regions are never scanned."""
 import re
 
+from ..config import without_symlinks
 from ..findings import Finding
 from ..mdcore import fences
 from ..mdcore.headings import iter_headings
@@ -137,10 +138,14 @@ def check_docrefs(root, cfg):
         skill_patterns = (skill_path, SKILL_PLAIN)
 
     findings = []
-    for path in cfg.scope('docs') + [
-            p for d in skills_dirs
-            for p in (sorted((root / d).rglob('*.md'))
-                      if (root / d).is_dir() else [])]:
+    # The docs scope often covers the skills directories too (the default
+    # `**/*.md` does): each file is read once, or its findings print twice.
+    for path in dict.fromkeys(cfg.scope('docs') + [
+            skill_file for skills_dir in skills_dirs
+            for skill_file in (
+                without_symlinks((root / skills_dir).rglob('*.md'),
+                                 root / skills_dir)
+                if (root / skills_dir).is_dir() else [])]):
         text = read_text(path)
         rel = (path.relative_to(root).as_posix()
                if path.is_relative_to(root) else str(path))

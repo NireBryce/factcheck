@@ -69,8 +69,9 @@ Reading the diff alone is not enough.
   consumers' plugins, and one in `factcheck.testing` breaks their tests.
   Does the change say so?
 - **Check that symlinks and code fences are handled centrally.** Documents are found by one shared
-  function, which skips symlinks, and there is one definition of a code
-  fence (`mdcore.fences`). A check that globs files or detects fences on
+  function, which skips symlinks (`Config.scope`, or
+  `config.without_symlinks` for a check that globs a directory itself),
+  and there is one definition of a code fence (`mdcore.fences`). A check that globs files or detects fences on
   its own brings back the bugs those shared pieces exist to prevent.
 - **Check the README.** Did the change make its checks table, config keys or
   examples out of date (AGENTS.md, "A change that makes the README
