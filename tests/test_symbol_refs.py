@@ -32,10 +32,11 @@ class SymbolRefs(Tree):
             '`discover.py` (Finder.run, `_safe()`)\n'), [])
 
     def test_absent_name_is_a_hard_finding(self):
-        f = self.findings('`src/pkg/discover.py` (`_safe`, `_gone`)\n')
-        self.assertEqual([(x.path, x.review) for x in f],
+        findings = self.findings('`src/pkg/discover.py` (`_safe`, `_gone`)\n')
+        self.assertEqual([(finding.path, finding.review)
+                          for finding in findings],
                          [('README.md:1', False)])
-        self.assertIn('`_gone`', f[0].message)
+        self.assertIn('`_gone`', findings[0].message)
 
     def test_whole_word_only(self):
         # `_saf` is a prefix of `_safe`; `Find` a prefix of `Finder`.

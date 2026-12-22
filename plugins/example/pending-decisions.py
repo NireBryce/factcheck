@@ -28,9 +28,9 @@ def check_pending_decisions(root, cfg):
     rx = re.compile(pattern)
     findings = []
     for path in cfg.scope('docs'):
-        for m in rx.finditer(path.read_text()):
+        for match in rx.finditer(path.read_text()):
             findings.append(Finding(
                 'PENDING DECISION', str(path),
-                f"'{m.group(0)}' marks an undecided claim -- resolve it or "
-                f"drop the marker"))
+                f"'{match.group(0)}' marks an undecided claim -- resolve it "
+                f"or drop the marker"))
     return findings

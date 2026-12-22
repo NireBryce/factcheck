@@ -30,7 +30,8 @@ sys.exit("fake gh: unhandled " + " ".join(a))
 
 
 def git_env(**extra):
-    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith('GIT_')}
     env.update(GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
                GIT_COMMITTER_NAME='t',
                GIT_COMMITTER_EMAIL='t@example.invalid',

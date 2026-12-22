@@ -44,20 +44,20 @@ CLASS_ORDER = ['nixos', 'homeManager', 'darwin']
 
 def _settings(root):
     # The regions read the `[tree]` section as well as their own.
-    s = {**tree._settings(root), **tree.cfg(root, 'regions')}
+    merged = {**tree._settings(root), **tree.cfg(root, 'regions')}
     return {
-        'flake': s.get('flake', 'flake'),
-        'class_order': s.get('class-order', CLASS_ORDER),
-        'homelab': s.get('homelab', 'homelab-config/homelab'),
-        'nested_max': int(s.get('nested-named-max', 3)),
-        'pages': s.get('pages-dir', 'wiki/config-structure/categories'),
-        'tailnet': s.get('tailnet-template', 'ts-{short}'),
-        'wipes_import': s.get('wipes-import', 'impermanence'),
-        'wipes_darwin': s.get('wipes-darwin-label', 'n/a'),
-        'counts': s.get('module-counts', DEFAULT_COUNT_ROWS),
-        'prefix': s.get('name-prefix', 'nire-'),
-        'modules': s.get('modules', 'flake/modules'),
-        'host_dir': s.get('host-config-dir', 'flake/modules/host-config'),
+        'flake': merged.get('flake', 'flake'),
+        'class_order': merged.get('class-order', CLASS_ORDER),
+        'homelab': merged.get('homelab', 'homelab-config/homelab'),
+        'nested_max': int(merged.get('nested-named-max', 3)),
+        'pages': merged.get('pages-dir', 'wiki/config-structure/categories'),
+        'tailnet': merged.get('tailnet-template', 'ts-{short}'),
+        'wipes_import': merged.get('wipes-import', 'impermanence'),
+        'wipes_darwin': merged.get('wipes-darwin-label', 'n/a'),
+        'counts': merged.get('module-counts', DEFAULT_COUNT_ROWS),
+        'prefix': merged.get('name-prefix', 'nire-'),
+        'modules': merged.get('modules', 'flake/modules'),
+        'host_dir': merged.get('host-config-dir', 'flake/modules/host-config'),
     }
 
 
@@ -85,12 +85,13 @@ def host_rows(root):
     hosts = tree.actual_hosts(root)
     if not hosts:
         raise GenError('hosts file declares no hosts (or moved)')
-    shorts = [n.removeprefix(st['prefix']) if st['prefix'] else n
-              for n in hosts]
-    for s in shorts:
-        p = (root / st['host_dir'] / f'{s}-configuration.nix')
-        if not p.exists():
-            raise GenError(f'no {p.relative_to(root)} for a roster host')
+    shorts = [host.removeprefix(st['prefix']) if st['prefix'] else host
+              for host in hosts]
+    for short_name in shorts:
+        host_file = (root / st['host_dir'] / f'{short_name}-configuration.nix')
+        if not host_file.exists():
+            raise GenError(
+                f'no {host_file.relative_to(root)} for a roster host')
     imports = tree.host_imports(root, categories, shorts)
     for name, cls in hosts.items():
         short = name.removeprefix(st['prefix']) if st['prefix'] else name
@@ -115,8 +116,8 @@ def category_rows(homelab):
         modules = root / st['modules']
         pages = root / st['pages']
         found = []
-        for name, d in tree.find_categories(root).items():
-            rel = d.relative_to(modules).as_posix()
+        for name, directory in tree.find_categories(root).items():
+            rel = directory.relative_to(modules).as_posix()
             if (rel == st['homelab']
                     or rel.startswith(st['homelab'] + '/')) != homelab:
                 continue
@@ -126,20 +127,23 @@ def category_rows(homelab):
                 link = f'{name}/00-INDEX.md'
             else:
                 continue  # no page, no row
-            nested = sorted(c.name for c in tree.categories_under(root, d))
+            nested = sorted(
+                category.name
+                for category in tree.categories_under(root, directory))
             dir_cell = f'`{rel}/`'
             if 0 < len(nested) <= st['nested_max']:
-                dir_cell += ' (+ nested ' + ', '.join(f'`{n}`'
-                                                      for n in nested) + ')'
+                dir_cell += ' (+ nested ' + ', '.join(
+                    f'`{nested_name}`' for nested_name in nested) + ')'
             elif nested:
                 dir_cell += f' (+ {len(nested)} nested)'
-            classes = tree.category_classes(d)
-            ordered = ([c for c in st['class_order'] if c in classes]
+            classes = tree.category_classes(directory)
+            ordered = ([class_name for class_name in st['class_order']
+                        if class_name in classes]
                        + sorted(classes - set(st['class_order'])))
             found.append(((rel.split('/')[0], name), name, {
                 'Category': f'[{name}]({link})', 'Directory': dir_cell,
                 'Class(es)': ', '.join(ordered)}))
-        for _, name, cells in sorted(found, key=lambda t: t[0]):
+        for _, name, cells in sorted(found, key=lambda row: row[0]):
             yield name, cells
     return rows
 
@@ -152,16 +156,16 @@ def count_rows(root):
     files = sorted((root / st['modules']).rglob('*.nix'))
     if not files:
         raise GenError(f'no .nix files under {st["modules"]}/')
-    texts = [f.read_text() for f in files]
+    texts = [path.read_text() for path in files]
     for row in st['counts']:
         label, grep, regex = row.get('label'), row.get('grep'), row.get('regex')
         if grep is None and regex is None:
-            n = len(files)
+            count = len(files)
         elif regex:
-            n = sum(1 for t in texts if re.search(regex, t))
+            count = sum(1 for text in texts if re.search(regex, text))
         else:
-            n = sum(1 for t in texts if grep in t)
-        yield label, {'What': label, 'Files': str(n)}
+            count = sum(1 for text in texts if grep in text)
+        yield label, {'What': label, 'Files': str(count)}
 
 
 def module_layout(root):
@@ -180,18 +184,19 @@ def module_layout(root):
         raise GenError(f'no categories under {st["modules"]}/')
     flake = (root / st['flake']).resolve()
     try:
-        r = subprocess.run(
+        result = subprocess.run(
             ['nix', 'run', f'{flake}#module-graph', '--',
              'tree', '-', '--depth', '1', '--categories-only'],
             input=json.dumps(doc), capture_output=True, text=True)
     except FileNotFoundError:
         raise GenError('nix is not installed; the diagram needs the '
                        'module-graph app')
-    if r.returncode:
-        lines = r.stderr.strip().splitlines()
+    if result.returncode:
+        lines = result.stderr.strip().splitlines()
         raise GenError(
-            f'module-graph failed: {lines[-1] if lines else r.returncode}')
-    return '```mermaid\n' + r.stdout.rstrip('\n') + '\n```'
+            f'module-graph failed: '
+            f'{lines[-1] if lines else result.returncode}')
+    return '```mermaid\n' + result.stdout.rstrip('\n') + '\n```'
 
 
 def register():

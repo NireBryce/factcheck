@@ -18,11 +18,12 @@ class Conflicts(Tree):
         return conflicts.check_conflicts(self.root, self.cfg())
 
     def test_a_left_over_hunk_is_three_findings(self):
-        f = self.findings(CONFLICT)
-        self.assertEqual([x.path for x in f],
+        findings = self.findings(CONFLICT)
+        self.assertEqual([finding.path for finding in findings],
                          ['README.md:2', 'README.md:4', 'README.md:6'])
-        self.assertEqual({x.tag for x in f}, {'CONFLICT MARKER'})
-        self.assertFalse(any(x.review for x in f))
+        self.assertEqual({finding.tag for finding in findings},
+                         {'CONFLICT MARKER'})
+        self.assertFalse(any(finding.review for finding in findings))
 
     def test_a_half_resolved_hunk_still_shows(self):
         # Kept one side, deleted the closing marker only.
@@ -33,24 +34,26 @@ class Conflicts(Tree):
         self.assertEqual(self.findings('Title\n=======\n\ntext\n'), [])
 
     def test_markers_inside_a_fence_are_review(self):
-        f = self.findings('```toml\n' + CONFLICT + '```\n')
-        self.assertEqual([(x.path, x.review) for x in f],
+        findings = self.findings('```toml\n' + CONFLICT + '```\n')
+        self.assertEqual([(finding.path, finding.review)
+                          for finding in findings],
                          [('README.md:3', True), ('README.md:5', True),
                           ('README.md:7', True)])
-        self.assertIn('in fenced code', f[0].message)
+        self.assertIn('in fenced code', findings[0].message)
 
     def test_a_conflict_ok_fence_is_skipped(self):
         text = ('<!-- conflict-ok: shows a conflict -->\n```\n' + CONFLICT
                 + '```\n\n```\n<<<<<<< HEAD\n```\n')
-        f = self.findings(text)
+        findings = self.findings(text)
         # Only the unmarked second fence reports.
-        self.assertEqual([(x.path, x.review) for x in f],
+        self.assertEqual([(finding.path, finding.review)
+                          for finding in findings],
                          [('README.md:13', True)])
 
     def test_a_diff3_base_marker_is_reported(self):
         text = ('<<<<<<< HEAD\nours\n||||||| base\nold\n=======\n'
                 'theirs\n>>>>>>> main\n')
-        self.assertEqual([x.path for x in self.findings(text)],
+        self.assertEqual([finding.path for finding in self.findings(text)],
                          ['README.md:1', 'README.md:3', 'README.md:5',
                           'README.md:7'])
 

@@ -200,8 +200,9 @@ def linked_worktrees():
 def age_minutes(path):
     """Minutes since the worktree's HEAD/index last changed."""
     gitdir = Path(git("rev-parse", "--absolute-git-dir", cwd=path))
-    times = [os.path.getmtime(p) for p in (gitdir / "HEAD", gitdir / "index")
-             if p.exists()]
+    times = [os.path.getmtime(git_file)
+             for git_file in (gitdir / "HEAD", gitdir / "index")
+             if git_file.exists()]
     return (time.time() - max(times)) / 60 if times else 0
 
 
