@@ -16,11 +16,10 @@ What counts: a variable, a function parameter, an `except ... as` name, a
 function or class name, and an `import ... as` alias. Names in comments and
 strings do not count (the check reads the syntax tree).
 
-A file under `short-names-baseline.json` is one nobody has cleaned yet. Its
-count may not rise, and `check` also fails when the count has dropped below the
-baseline, so the baseline only ever shrinks: run `update` and commit the
-smaller file. A file not in the baseline must have no one-character names.
-Every file the baseline does not list is held to zero, including new files.
+`short-names-baseline.json` lists each file that still has one-character
+names, with their count. The count may not rise. `check` also fails when it
+has dropped below the baseline, so run `update` and commit the smaller
+file. A file the baseline does not list, such as a new one, must have none.
 
 A count cannot see which lines changed: an edit that rewrites a line and keeps
 its `m`, or adds a `p` while renaming another name, leaves the count where it
@@ -30,12 +29,12 @@ the base branch (`--base REF`, default `origin/experimental`), uncommitted edits
 included. Where the base ref does not exist (a clone without it), `check` says
 it skipped this rule and goes on with the counts.
 
-A site that truly needs a one-character name (coordinates named `x` and `y`
+A line that needs a one-character name (coordinates named `x` and `y`
 in a geometry helper, say) takes a trailing `# short-name: ok` comment on the
-line, which the check skips. Say why next to it; none exist so far.
+line, which the check skips. Say why next to it.
 
-Fixture test: `tests/test_short_names.py`. It builds a file with each kind of
-site and asserts they are all found. scripts/check runs `check`. Adapted
+Fixture test: `tests/test_short_names.py`. It builds a file with each kind
+of name and asserts they are all found. scripts/check runs `check`. Adapted
 from nixos-configs' flake/scripts/short_names.py.
 """
 import ast
@@ -78,8 +77,8 @@ def find_sites(source):
     Raises SyntaxError when the source does not parse."""
     lines = source.splitlines()
     sites = set()
-    # A SyntaxWarning in a scanned file (an invalid escape) is not this
-    # check's business, and printing it on every run buries the result.
+    # Hide a SyntaxWarning about a scanned file (an invalid escape),
+    # because printing it on every run would make the result hard to find.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
         tree = ast.parse(source)

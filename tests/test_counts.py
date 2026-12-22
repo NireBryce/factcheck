@@ -1,7 +1,6 @@
-"""counts: the claim shapes against a counter, and the three counter
-sources (plugin, config int, config glob) -- plus the rule that config
-declarations win over registered plugins, and that an unconfigured repo
-gets a vacuous pass."""
+"""counts: the claim shapes compared with a counter, and the three sources
+of a counter (plugin, config integer, config glob). A counter in the config
+wins over a plugin's, and with none at all the check reports nothing."""
 from .helpers import Tree
 
 from factcheck.checks import counts
@@ -47,8 +46,8 @@ class Counts(Tree):
         self.assertEqual(f[0].tag, 'STALE')
         self.assertIn('says 5', f[0].message)
         self.assertIn('defines 3', f[0].message)
-        # The STALE tag renders with the wide separator the ancestor
-        # tool's counts findings use -- output format is a contract.
+        # The STALE tag prints with a wide separator, and scripts may parse
+        # the output, so this test fixes the format.
         self.assertTrue(str(f[0]).startswith('STALE    '))
 
     def test_class_scoped_claim(self):

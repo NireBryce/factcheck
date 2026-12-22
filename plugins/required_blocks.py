@@ -2,9 +2,9 @@
 near its top.
 
 The `blocks` check keeps each copy of a library block identical to the
-library file, but it says nothing about a file that has no copy at all.
-This check closes that gap for blocks that must be on every page of a
-set, such as this repository's notice that an LLM wrote the page.
+library file, but it does not report a file that has no copy. This check
+does, for blocks that must be on every page of a set, such as this
+repository's notice that an LLM wrote the page.
 
     [required-blocks.llm-notice]
     scope = "llm-notice"            # the files that must carry the block
@@ -16,8 +16,9 @@ Its start marker must come before any other text: only blank lines, the
 page's `# ` title and lines matching an `above` pattern may precede it,
 or the finding is BLOCK POSITION. The scope is an ordinary `[scopes]`
 entry, so `<scope>-exclude` and symlink skipping work as for any check.
-A scope that matches no file is a finding, so a wrong glob does not pass
-by checking nothing. Fixture tests: tests/test_required_blocks.py.
+A scope that matches no file is a finding, because a wrong glob would
+otherwise turn the check off with no message. Fixture tests:
+tests/test_required_blocks.py.
 """
 import re
 

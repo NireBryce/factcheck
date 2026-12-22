@@ -1,8 +1,8 @@
 """The package version is written twice: `version` in pyproject.toml,
 which pip and pipx install under, and `__version__` in
 factcheck/__init__.py, which code running from a checkout can read.
-A release that bumps one and not the other installs code that reports
-the wrong version, so the two must match."""
+If a release changes only one, the installed code reports the wrong
+version, so the two must match."""
 import pathlib
 import tomllib
 import unittest

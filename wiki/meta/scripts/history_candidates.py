@@ -4,15 +4,15 @@ kind wiki/meta/styleguide.md ("Where a page goes") says belongs in a
 `<name>-history.md` companion rather than on the live page. Skill
 `wiki-history-sweep` is the procedure; this is only its first step.
 
-Reporting only: it never fails and never writes. What qualifies is a
-judgement no regex can make. The styleguide's test is
+It only prints a list; it never fails and never writes. A regex can't
+decide what qualifies. The styleguide's test is
 
     does understanding the CURRENT behaviour require this paragraph,
     or only understanding how it came to be that way?
 
-and only the second kind moves. A section can be all past tense and dates
-and still be a live mechanism explained through its discovery, so expect
-most of the list to be wrong. It is a reading list, not a work queue.
+and only the second kind moves. A section full of dates and past tense can
+still describe how something works today, so expect most of the list to be
+wrong. Read each section before moving it.
 
 Usage:
     wiki/meta/scripts/history_candidates.py              # everything scoring > 0
@@ -26,10 +26,10 @@ import pathlib
 import re
 import sys
 
-# Phrases that mark a section as being ABOUT something finished, weighted by
-# how rarely they show up in prose describing a live setting. A self-applied
-# "(historical)" label is near-conclusive; a bare date is nearly worthless on
-# its own in a wiki whose house style dates every verified claim.
+# Phrases that suggest a section is about something finished. The weight is
+# higher for a phrase that is rare in text about a current setting. A
+# "(historical)" label is almost certain, and a bare date counts for
+# little, because the wiki dates its verified claims.
 MARKERS = [
     (5, 'self-labelled historical', re.compile(r'\(historical\)', re.I)),
     (4, 'retired', re.compile(r'\bretired\b', re.I)),
@@ -45,20 +45,19 @@ MARKERS = [
     (1, 'dated', re.compile(r'20\d{2}-\d{2}-\d{2}')),
 ]
 
-# A heading that says so outright. These bypass KEEPERS: a section titled
-# "... (historical)" or "3. Done -- ..." is the page saying what it is, and
-# a "confirmed live" inside it describes the finished work. Without this
-# the two cancel out and a Done item scores below a pending one.
+# A heading that says the work is finished. KEEPERS is not subtracted for
+# these, because in a section titled "... (historical)" or "3. Done -- ..."
+# the words "confirmed live" describe the finished work.
 CONCLUSIVE = [
     (6, 'heading: historical', re.compile(r'\(historical\)', re.I)),
     (6, 'heading: retired', re.compile(r'^\s*retired\b', re.I)),
     (6, 'heading: Done', re.compile(r'^\s*\d+\.\s*Done\b', re.I)),
-    # ...and one that says so only at the end ("... -- done").
+    # A heading that says so only at its end ("... -- done").
     (6, 'heading: ends done', re.compile(r'[-—:,]\s*done\.?\s*$', re.I)),
 ]
 
-# Counter-markers: phrasing that says the paragraph still justifies a live
-# setting. These SUBTRACT, because the conservative rule is keep-by-default.
+# Phrases that suggest the paragraph explains a current setting. They lower
+# the score, because a section stays on its page when there is doubt.
 KEEPERS = [
     (3, 'still applies', re.compile(
         r'\bstill (?:live|applies|true|the case|relevant)\b', re.I)),
@@ -74,8 +73,8 @@ HEADING = re.compile(r'^(##+) (.+)$', re.M)
 
 def sections(text):
     """(heading, body, start_line) per `##`-or-deeper section. The preamble
-    before the first heading is not a section -- nothing above the first
-    `##` is ever a candidate to move."""
+    before the first heading is not a section and is never a candidate to
+    move."""
     marks = list(HEADING.finditer(text))
     for index, mark in enumerate(marks):
         end = marks[index + 1].start() if index + 1 < len(marks) else len(text)

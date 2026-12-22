@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Rank wiki/ pages by edit churn, to catch a page turning into
-hand-maintained toil: a claim that someone has to remember to touch on
-every unrelated change nearby, until the upkeep outweighs what the claim
-tells a reader that the source doesn't. The usual fix is to delete the
-claim and point at the source, or to make it a generated region.
+"""Rank wiki/ pages by how often commits change them, to find a page with a
+claim that someone must update by hand after unrelated changes. The usual
+fix is to delete the claim and point at the source, or to make it a
+generated region.
 
-This is not a pass/fail check: churn is a heuristic
-that needs a human to look at *why* a page keeps changing (an actively
-evolving system legitimately churns; a page hand-tracking a number that
-drifts every time something nearby changes churns for a worse reason, and
-those two look identical in a commit count alone). It only ranks and prints;
-nothing here fails a build or blocks a commit.
+The script only ranks and prints; it never fails a build or blocks a
+commit. A commit count can't say why a page keeps changing, so read the
+page: it may describe something that is still being built, or repeat a
+number that goes out of date.
 
     wiki_churn.py [repo-root] [--since DATE] [--top N] [--min-commits N]
 
@@ -21,13 +18,10 @@ nothing here fails a build or blocks a commit.
                     once or twice isn't churning, it's just recent.
                     Default: 2.
 
-Limitation, deliberate: run with --no-renames, so a file that got renamed
-mid-history shows as two separate lower counts (its old name and its new
-one) rather than one merged one. `git log --follow` only tracks a single
-path at a time, which doesn't compose with walking the whole history once
-for every file in one pass -- and this is a heuristic ranking tool, not an
-audit, so an undercount on the rare renamed page is an acceptable trade for
-one fast `git log` call instead of one per file.
+Known limit: git runs with --no-renames, so a renamed page shows as two
+lower counts, one for each name. `git log --follow` could join them, but it
+follows one path at a time, so it would need one `git log` call per page
+instead of one for the whole wiki.
 
 Adapted from nixos-configs' wiki/meta/scripts/wiki_churn.py.
 """
@@ -103,10 +97,9 @@ def main():
     ap.add_argument('--since')
     ap.add_argument('--top', type=int, default=15)
     ap.add_argument('--min-commits', type=int, default=2)
-    # argparse chokes on a positional that looks like a flag; repo_root is
-    # resolved separately (falling back to the script's own repo) so
-    # --since/--top/--min-commits work with or without an explicit
-    # repo-root argument ahead of them.
+    # The script finds repo_root itself, with its own repo as the default,
+    # so --since, --top and --min-commits work with or without a repo-root
+    # argument before them.
     args = ap.parse_args()
 
     root = (pathlib.Path(args.repo_root).resolve() if args.repo_root

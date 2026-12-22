@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # Enforces AGENTS.md's commit-trailer convention: "Co-Authored-By: Claude",
-# with no model name and no email. Auto-corrects rather than rejecting:
-# the model name comes from whatever the harness's system prompt says, and
-# an agent cannot verify which model is executing it, so re-reading the
-# message would not have caught it.
+# with no model name and no email. It corrects the trailer instead of
+# rejecting the commit. The model name comes from the harness's system
+# prompt, and an agent cannot verify which model is running it, so it could
+# not find the mistake by rereading the message.
 #
-# Only trailers naming Claude are touched. Any other agent's trailer (its
-# own name, no model, no email) passes through; AGENTS.md says to form
-# those correctly at write time, since nothing in a commit says which
-# agent wrote it. Existing commits keep their labels.
+# It changes only trailers that name Claude. Another agent's trailer (its
+# own name, no model, no email) passes through unchanged. AGENTS.md tells
+# other agents to write theirs correctly, because nothing in a commit says
+# which agent wrote it. Existing commits keep their labels.
 #
 # One of three layers: `attribution.commit` in .agents/settings.json tells
 # Claude Code the canonical form, this hook fixes the message in clones
-# that wired core.hooksPath, and scripts/check_trailers.py fails a PR in
-# CI for clones that didn't. The key's capitalization varies (Claude
-# Code's own default is `Co-authored-by: Claude <...>`), matched with
-# bracket classes because BSD sed has no case-insensitive flag.
+# where core.hooksPath is set, and scripts/check_trailers.py fails a PR in
+# CI for the other clones. The key's capitalization varies (Claude Code's
+# own default is `Co-authored-by: Claude <...>`), matched with bracket
+# classes because BSD sed has no case-insensitive flag.
 #
 # Adapted from nixos-configs' .githooks/commit-msg.
 set -euo pipefail
@@ -24,16 +24,16 @@ msg_file="$1"
 canonical="Co-Authored-By: Claude"
 # Matches the trailer whether or not a model name and/or an email got
 # appended: "Claude", "Claude Opus 5 <noreply@anthropic.com>",
-# "Claude Sonnet 5", "Claude <claude@anthropic.com>", etc. -- all correct
-# down to the bare canonical form.
+# "Claude Sonnet 5", "Claude <claude@anthropic.com>", etc. Each is
+# rewritten to the bare canonical form.
 pattern='^[Cc]o-[Aa]uthored-[Bb]y:[[:space:]]+Claude([[:space:]]+[^<]*)?([[:space:]]*<[^>]*>)?[[:space:]]*$'
 
-# Rewrite when any Claude trailer line is not already canonical -- not
-# merely when no canonical line exists, or a message carrying both would
-# keep the wrong one.
+# Rewrite when any Claude trailer line is not canonical. Testing only that
+# a canonical line exists would leave a wrong line in a message that has
+# both.
 if grep -E "$pattern" "$msg_file" | grep -qvxF "$canonical"; then
-    # Temp file + mv instead of sed -i: BSD sed's "-i -E" eats "-E" as the
-    # backup suffix, and this hook runs on both darwin and NixOS.
+    # Use a temp file and mv, not sed -i: BSD sed reads the "-E" in "-i -E"
+    # as the backup suffix, and this hook runs on both macOS and Linux.
     tmp=$(mktemp "${msg_file}.XXXXXX")
     sed -E "s/${pattern}/${canonical}/" "$msg_file" > "$tmp"
     mv "$tmp" "$msg_file"
@@ -41,9 +41,9 @@ if grep -E "$pattern" "$msg_file" | grep -qvxF "$canonical"; then
 fi
 
 # Kaomoji and text faces belong in the chat transcript only (AGENTS.md,
-# Conventions). Refused rather than corrected: there is no safe rewrite of a
-# face. Found from this hook's own path, so it runs the checker of the
-# checkout being committed to.
+# Conventions). The hook refuses the commit, because no automatic rewrite
+# of a face is safe. It finds the checker from its own path, so it runs the
+# one in the checkout being committed to.
 if ! python3 "$(dirname "$0")/../scripts/no_faces.py" message "${msg_file}" >&2; then
     echo "commit-msg: remove the face(s) above from the commit message" >&2
     exit 1

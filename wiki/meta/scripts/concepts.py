@@ -20,10 +20,10 @@ Each entry has this shape (both pages, under `## Entries`):
     Anchor: `literal text`
 
 `Where` names the files that carry the concept. `Anchor` is literal text
-that must still appear in at least one `Where` file: the zero-token
-relevance check that `scripts/check` runs (plugins/wiki_concepts.py imports
-this module, so the format has one parser). `Checked` is the date an agent
-last confirmed the entry still describes the repo; the semantic check is
+that must still appear in at least one `Where` file. `scripts/check` tests
+that without calling a model (plugins/wiki_concepts.py imports this module,
+so the format has one parser). `Checked` is the date an agent last
+confirmed the entry still describes the repo; the semantic check is
 `review`, a Haiku pass over `brief`'s output.
 
 recent.md also carries a `_Last swept for new concepts: YYYY-MM-DD_` line:
@@ -49,8 +49,8 @@ Subcommands (entry point: `wiki/meta/scripts/concepts.py`):
 `review` and `suggest` call `claude -p` with no tools, no user or project
 settings, no MCP servers, a short system prompt of their own and an empty
 working directory, so a call costs a few thousand input tokens instead of
-a subagent's full context. Their output is leads: the agent running skill
-`wiki-concepts` checks every flag against the source.
+a subagent's full context. Their output can be wrong, so the agent running
+skill `wiki-concepts` checks every flag against the source.
 
 They run only on a subscription login, never on pay-per-use API billing.
 Before any call they drop the environment variables that switch Claude
@@ -79,9 +79,9 @@ ENTRIES_HEADING = '## Entries'
 # reports due entries as REVIEW (never failing a run).
 REVIEW_DAYS = 30
 DEFAULT_WORD_LIMIT = 1000
-# One Haiku verdict on one entry missed a reworded timing claim in two of
-# three runs (2026-12-05); any-run-flags over three runs catches more, and
-# a false flag only costs the verifying agent one file read.
+# On 2026-12-05, Haiku missed a reworded timing claim in two of three runs,
+# so `review` runs it several times and reports an entry that any run
+# flags. A false flag costs the agent that checks it one file read.
 REVIEW_RUNS = 3
 MODEL = 'haiku'
 # Environment variables that make Claude Code bill an API key or a cloud
@@ -177,7 +177,8 @@ class Entry:
                 self.definition.append(line.strip())
 
     def problems(self, today):
-        """Shape problems, as messages. Empty means well-formed."""
+        """Messages for what is wrong with the entry's format; [] when it
+        is correct."""
         found = []
         if self.introduced is None:
             found.append('no `_Introduced: YYYY-MM-DD · Checked: YYYY-MM-DD_`'
@@ -229,8 +230,8 @@ def words(text):
 
 
 def word_limit(root):
-    """The wiki's long-page threshold, read from .agents/factcheck so the cap
-    on recent.md moves with the rest of the wiki's."""
+    """The wiki's long-page threshold, read from .agents/factcheck, so
+    recent.md has the same limit as other wiki pages."""
     config = root / '.agents/factcheck'
     if not config.exists():
         return DEFAULT_WORD_LIMIT
@@ -294,9 +295,9 @@ def context(root, entry, radius=2, max_chars=500):
         hits = [index for index, line in enumerate(lines)
                 if entry.anchor and entry.anchor in line]
         if not hits:
-            # Lint guarantees the anchor is in some Where file, so a file
-            # without it is a supporting citation. A "not found" line here
-            # read to Haiku as the concept being gone (2026-12-05).
+            # The `concepts` check tests that the anchor is in some Where
+            # file, so skip a file without it. On 2026-12-05, Haiku took a
+            # "not found" line here to mean that the concept was gone.
             continue
         start = max(0, hits[0] - radius)
         excerpt = '\n'.join(lines[start:hits[0] + radius + 1])[:max_chars]

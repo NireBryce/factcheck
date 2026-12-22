@@ -1,4 +1,5 @@
-"""issue-refs: a closed issue cited in a sentence that reads as pending.
+"""issue-refs: reports a closed issue cited in a sentence that says its
+work is still to come.
 
 "Reshaping this repo is tracked in issue 24" goes on describing future
 work after issue 24 ships and closes. This check looks up the state of the
@@ -11,20 +12,22 @@ speaks of it as not done.
     all = false              # true: every closed reference, pending or not
     foreign = ["name"]       # project names whose "name issue N" is not ours
 
-References read, outside fenced code: `issue N`, `#N` (not part of
-`owner/repo#N`, an HTML entity or a longer token) and an issue or pull URL
-into the same repo. A reference is skipped when the word before it names
-another project: one with a hyphen, dot or slash in it (`other-project
-issue 24`; plain English like `follow-up` and `e.g.` excepted) or one
-listed in `foreign`. A sentence reads as pending when it carries `tracked
-in`, `see issue`, `until`, `planned`, `TODO`, `pending`, `not yet`,
-`future` or `the <words> work`. Every finding is REVIEW: whether a closed
-issue's sentence is stale is a human's call, and a citation kept as
-history is fine. A line with `<!-- issue-ok: reason -->` is skipped.
+The check reads these references, outside fenced code: `issue N`, `#N` (not
+part of `owner/repo#N`, an HTML entity or a longer token) and an issue or
+pull URL into the same repo. A reference is skipped when the word before it
+names another project: one with a hyphen, dot or slash in it
+(`other-project issue 24`; plain English like `follow-up` and `e.g.`
+excepted) or one listed in `foreign`. A sentence reads as pending when it
+carries `tracked in`, `see issue`, `until`, `planned`, `TODO`, `pending`,
+`not yet`, `future` or `the <words> work`. Every finding is REVIEW: a
+reader has to decide whether the sentence is out of date, and a citation
+kept as history is fine. A line with `<!-- issue-ok: reason -->` is
+skipped.
 
-Needs `gh` (capability `gh`): without it the run prints a skip line,
-never a silent pass. A lookup `gh` fails is reported once, as REVIEW, and
-the references it covered are left unjudged. Lookups are cached per run.
+The check needs `gh`; without it, the run prints a line saying the check
+was skipped. Issues that `gh` could not look up are listed in one REVIEW
+finding, and the check does not judge the references to them. Each issue is
+looked up once per run.
 """
 import json
 import re
@@ -53,7 +56,7 @@ SEE = ("a closed issue cited as pending: update the sentence to say what "
 
 def lookup(root, repo, number):
     """(state, reason) of issue or PR `number`, or None when `gh` cannot
-    say. The one call out to GitHub; tests replace it."""
+    say. Tests replace this function so they don't call GitHub."""
     result = subprocess.run(
         ['gh', 'api', f'repos/{repo}/issues/{number}'],
         cwd=root, capture_output=True, text=True)
@@ -75,7 +78,8 @@ def own_repo(root):
 
 
 def other_project(line, start, foreign):
-    """Does the word just before offset `start` name another project?"""
+    """True when the word just before offset `start` names another
+    project."""
     words = line[:start].split()
     if not words:
         return False

@@ -1,7 +1,6 @@
-"""The example nixos plugins: fixture tests for the parts a README
-paragraph can't prove. Registers are global, so every test snapshots
-CHECKS/REGIONS and restores them -- a plugin's checks must not leak into
-the built-in run."""
+"""Fixture tests for the example nixos plugins. The registries are global,
+so every test saves CHECKS and REGIONS and restores them, which keeps a
+plugin's checks out of the other tests."""
 import pathlib
 import unittest
 
@@ -99,8 +98,9 @@ class Imports(PluginCase):
         self.write('wiki/config-structure/categories/shell.md',
                    '# Shell\n\n## Imported by\n\nOnly `beta` today.\n')
         f = self.check(self.root, self.cfg())
-        # Both halves: the importer isn't named, and the named host is a
-        # non-importer whose 'Only' phrasing is deliberately not a cue.
+        # Two findings: the importer isn't named, and the named host does
+        # not import the category. The word 'Only' does not mark an
+        # exclusion.
         self.assertEqual(sorted(x.tag for x in f), ['MISSING', 'REVIEW'])
 
     def test_exclusion_cue_passes(self):
@@ -180,8 +180,8 @@ class Regions(PluginCase):
         self.assertEqual(rows['nire-beta']['Tailnet name'], '`ts-beta`')
 
     def test_marker_names_the_ancestor_tool(self):
-        # Byte-identical regions across the switch: the marker names the
-        # tool the docs already name.
+        # The marker names the tool that the docs' existing markers name,
+        # so the region stays byte-identical.
         self.assertIn('by `just wiki-gen`',
                       genregions.REGIONS['hosts-table'].marker())
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The mechanical half of skill `ship`, from commit to landing.
 
-Check each commit, commit safely, open the PR, gate it, land it. The
-judgment half (which ask means what, the one combined question to the
-user) stays in the skill; everything here is order and flags.
+Check each commit, commit safely, open the PR, gate it, land it. The skill
+covers what needs judgment: what a request means, and the one question to
+ask the user.
 
   ship.py each [<range>] [--cmd CMD]   check each commit on its own
   ship.py commit [--agent NAME] [--] <path>...   message on stdin
@@ -55,14 +55,14 @@ repo (`isCrossRepository` false; a missing field counts as true), not a
 protected branch, not the base (nixos-configs §52), and a headRefOid
 to pin the merge to. `mergeable` is not the CI answer, only "no
 conflicts". `ready` prints the head oid it gated; `land` requires it as
-`--head` and refuses when the PR head is anything else, so a push
-between the ask and the merge is never landed unseen. Every PR merges
-with `--merge` (skill ship: the commit messages carry reasoning a squash
-would flatten, and a rebase merge rewrites the base of a stacked PR),
-pinned with `--match-head-commit` to that oid, which also fails the
-merge if the head moves after land's own read.
+`--head` and refuses when the PR head is anything else, so a commit pushed
+after the user was asked is never merged unseen. Every PR merges with
+`--merge` (skill ship: the commit messages carry reasoning a squash would
+flatten, and a rebase merge rewrites the base of a stacked PR), pinned with
+`--match-head-commit` to that oid, which also fails the merge if the head
+moves after land's own read.
 
-`land` never passes `--delete-branch`. After the merge it re-reads the
+`land` does not use `--delete-branch`. After the merge it re-reads the
 PR and deletes nothing unless the state is MERGED. Then, in order,
 stopping at the first failure and printing the steps left:
 
@@ -117,7 +117,7 @@ FIELDS = ("url,title,state,isDraft,additions,deletions,changedFiles,"
           "isCrossRepository,commits")
 METHOD = "--merge"
 
-# What a non-CLEAN mergeStateStatus means for the next step.
+# What to do about each mergeStateStatus other than CLEAN.
 STATUS_HINT = {
     "BLOCKED": "a required check is red or pending, or a ruleset blocks it"
                " (gh pr checks <pr>; red: gh run view <run> --log-failed)",
@@ -147,10 +147,9 @@ def say(msg=""):
 # ---- gate ------------------------------------------------------------------
 
 def view(pr, tries=6):
-    """The PR's JSON. GitHub computes mergeStateStatus lazily: the first
-    read after a while can say UNKNOWN and the next, seconds later, the
-    real answer, so an UNKNOWN is re-read a few times before the gate
-    sees it."""
+    """The PR's JSON. GitHub works out mergeStateStatus only when asked, so
+    the first read can say UNKNOWN and one a few seconds later the real
+    answer. This rereads an UNKNOWN a few times before returning it."""
     for attempt in range(tries):
         completed = run(["gh", "pr", "view", pr, "--json", FIELDS],
                         capture_output=True)
@@ -191,7 +190,8 @@ def gate_problems(pr_data):
                      " the base; refusing to merge and delete it")
     if pr_data.get("baseRefName") != BASE:
         probs.append(f"base is {pr_data.get('baseRefName')}, not {BASE}")
-    # The merge is pinned to this oid; without one it would be unpinned.
+    # The merge is pinned to this oid, so a PR without one can't be merged
+    # safely.
     if not pr_data.get("headRefOid"):
         probs.append("no headRefOid to pin the merge to")
     return probs
@@ -259,7 +259,8 @@ def worktrees():
                  or "").splitlines():
         if line.startswith("worktree "):
             # realpath: show-toplevel and the porcelain list can disagree
-            # on a symlinked prefix, and a mismatch reads as "elsewhere".
+            # on a symlinked prefix, and then the same path would look like
+            # another checkout.
             path = os.path.realpath(line[len("worktree "):])
         elif line.startswith("branch refs/heads/"):
             held[line[len("branch refs/heads/"):]] = path
@@ -384,7 +385,7 @@ def cmd_land(args):
         steps.add(["git", "pull", "--ff-only"])
     elif base_at is None:
         # Switching a checkout that holds some other branch (or the shared
-        # main checkout) would take it away from whatever it is for.
+        # main checkout) would interrupt the task it is being used for.
         say(f"note: {BASE} is checked out nowhere, and this checkout holds"
             f" {current or 'a detached HEAD'}; not switched. To update {BASE}:"
             f" git fetch origin && git branch -f {BASE} origin/{BASE}")
@@ -401,7 +402,8 @@ def cmd_land(args):
     if base_at not in (None, here):
         fast_forward_other(base_at)
 
-    # Re-read: the checkout/detach above may have freed the branch.
+    # Read again, because the checkout or detach above may have freed the
+    # branch.
     held = worktrees().get(head)
     tip = out(["git", "rev-parse", "--verify", "-q", f"refs/heads/{head}"])
     if held and held == main_path:
@@ -485,8 +487,8 @@ def check_one(sha, cmd, tail_lines=20):
                     capture_output=True)
         if added.returncode != 0:
             return False, [f"git worktree add failed: {added.stderr.strip()}"]
-        # Its own session, so an interrupt can take down the whole tree of
-        # processes the check started, not just the first.
+        # Start the check in its own session, so that an interrupt can stop
+        # every process it started, not only the first.
         proc = subprocess.Popen(cmd, cwd=path, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True,
                                 start_new_session=True)
@@ -548,8 +550,8 @@ def cmd_commit(args):
     if branch is None:
         sys.exit("not in a git repository")
     if branch == "":
-        # A detached HEAD's commit belongs to no branch -- e.g. a worktree
-        # `land` left detached at origin/experimental.
+        # A commit on a detached HEAD, such as in a worktree `land` left at
+        # origin/experimental, belongs to no branch.
         sys.exit("refusing to commit on a detached HEAD: branch first"
                  " (git switch -c <feat/...>)")
     if branch in PROTECTED:
@@ -667,7 +669,7 @@ def cmd_pr(args):
         title = subjects[0]
     # An upstream other than origin/<branch> counts as none: `git switch
     # -c x origin/experimental` (and worktree add -b) tracks experimental,
-    # and a plain push there is refused (or worse, aimed at it).
+    # and a plain push there is refused, or pushes to experimental.
     if out(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name",
             "@{u}"]) != f"origin/{branch}":
         push = ["git", "push", "-u", "origin", branch]

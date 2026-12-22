@@ -1,7 +1,7 @@
-"""generated: every registered region is present on its page and holds
-exactly what its source produces today. Plugins define the regions,
-because the facts they render belong to the consuming repo. This check
-only reports; `factcheck fix-generated <page>` rewrites stale regions."""
+"""generated: every registered region is on its page and holds what its
+source produces today. Plugins define the regions, because the facts they
+render belong to the consuming repo. This check only reports;
+`factcheck fix-generated <page>` rewrites stale regions."""
 from pathlib import Path
 
 from .. import genregions, plugins
@@ -19,7 +19,7 @@ def check_generated(root, cfg):
 @fixer('fix-generated')
 def fix_generated(root, cfg, files):
     """Rewrites every registered region on the named pages from its source,
-    keeping hand-written cells per row: the write half of `generated`.
+    keeping hand-written cells per row; the `generated` check only reports.
     Plugins are loaded first, since they are where regions come from.
     Prints what it updated, any hand text a dropped row carried, and the
     findings still standing after the write (an empty hand cell to fill
@@ -43,8 +43,8 @@ def fix_generated(root, cfg, files):
             return 2
     findings, notes = genregions.run(root, pages, write=True)
     named = {named_page.relative_to(root).as_posix() for named_page in pages}
-    # A region whose home page wasn't named isn't missing, just not asked
-    # about.
+    # Drop MISSING REGION for a region whose page the user did not name:
+    # this run never read that page.
     findings = [finding for finding in findings
                 if not (finding.tag == 'MISSING REGION'
                         and finding.path not in named)]

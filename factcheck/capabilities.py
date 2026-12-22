@@ -1,9 +1,9 @@
 """Capabilities a check can declare it needs.
 
 A check with `needs=("nix",)` runs only where the capability exists.
-Elsewhere the runner skips it and prints a line saying so, so a machine
-without the external tool gets a stated skip instead of a failed run or a
-check that silently did nothing.
+Elsewhere the runner skips it and prints a line saying so, so on a machine
+without the external tool the run neither fails nor hides that the check
+did not run.
 """
 import shutil
 

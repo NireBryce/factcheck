@@ -1,8 +1,8 @@
 """The `pin-gen` and `pin-show` commands.
 
-They are neither checks nor fixers: they read config and prose and write
-nothing but a pin's own TOML. `cli.main` dispatches to `run`; the engine
-that resolves a pin is `factcheck.pins`.
+They are neither checks nor fixers: they read the config and the pinned
+files, and the only thing they write is a pin's TOML. `cli.main` calls
+`run`, and `factcheck.pins` resolves the pins.
 """
 import json
 from pathlib import Path
@@ -143,8 +143,8 @@ def _generate(root, cfg, args, out):
     if 'contains' not in pin:
         span = pins.span_text(lines, first, last).splitlines()
         if 'heading' in pin:
-            # The heading selector already requires the heading line, so
-            # `contains` names the body's first line instead.
+            # The selector already matches the heading line, so take
+            # `contains` from the first line of the section's body.
             span = span[1:]
         if contains := _first_line(span):
             pin['contains'] = contains

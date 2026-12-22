@@ -1,16 +1,14 @@
-"""Static reading of a dirs-as-categories flake tree: the modules,
-categories and hosts as the files say them, for checks and generated
-regions. Read from the files rather than evaluated, so it runs without
-nix and on fixture trees.
+"""Reads the modules, categories and hosts of a flake whose directories are
+its categories, for checks and generated regions. It reads the files as
+text and does not evaluate them, so it runs without nix and on a test's
+fixture tree.
 
-This is a plugin (not core) because the tree conventions it reads are
-the source repo's house style: module files as `{ nixos = ...; }`
-attribute sets with four-space top-level keys, `includes.<class> = [...]`
-host import lists, `mkHost`/`mkDarwinHost` roster lines. None of that is
-secret -- it is just one repo's shape, and another repo's plugin would
-read a different shape.
+It is a plugin because it reads nixos-configs' own conventions: module
+files as `{ nixos = ...; }` attribute sets with four-space top-level keys,
+`includes.<class> = [...]` host import lists, `mkHost`/`mkDarwinHost`
+roster lines. Another repo's plugin would read that repo's conventions.
 
-Config (`[tree]`), with the source repo's values as defaults:
+Config (`[tree]`), with nixos-configs' values as defaults:
 
     [tree]
     modules = "flake/modules"
@@ -26,8 +24,8 @@ import re
 
 CLASS_KEYS = ('nixos', 'homeManager', 'darwin')
 COMMENT = re.compile(r'#[^\n]*')
-# A key of a module file's top-level attribute set: the house style puts
-# those at exactly four spaces, with `nixos =`, `homeManager.foo =` or
+# A key of a module file's top-level attribute set: nixos-configs indents
+# those by exactly four spaces, with `nixos =`, `homeManager.foo =` or
 # `includes.nixos =`.
 TOP_KEY = re.compile(r'(?m)^ {4}(\w+)(?:\.(\w+))?[\w.]*\s*=')
 FLAG = re.compile(r'\bfolderIsCategory\s*=\s*(true|false)\s*;')
@@ -60,13 +58,14 @@ def _settings(root):
 
 
 def _visible(path, base):
-    """Not under a `_`-prefixed path component -- import-tree skips those."""
+    """True when no component of the path starts with `_`, because
+    import-tree skips those that do."""
     return '/_' not in '/' + str(path)[len(str(base)) + 1:]
 
 
 def module_classes(path, text=None):
-    """The classes a module file declares -- its top-level class keys, and
-    any class it has `includes` for -- or an empty set for a file that is
+    """The classes a module file declares: its top-level class keys and any
+    class it has `includes` for. Returns an empty set for a file that is
     not a module file (defaults.nix, a flake-parts module)."""
     if path.name == 'defaults.nix':
         return set()
@@ -100,8 +99,8 @@ def all_categories(root):
 
 
 def _read_categories(modules, files):
-    # Paths as strings relative to modules/: pathlib's ancestor checks
-    # were most of the runtime.
+    # Compare paths as strings relative to modules/, because pathlib's
+    # ancestor checks are slow here.
     base = len(str(modules)) + 1
     texts = {p: COMMENT.sub('', p.read_text()) for p in files}
     rel = {p: str(p)[base:] for p in files}
@@ -128,8 +127,8 @@ def _read_categories(modules, files):
 
 def find_categories(root):
     """category name -> directory, for the categories in the configured
-    areas -- the ones the docs index. The docs leave every other area out,
-    so the checks have nothing to compare it with and skip it."""
+    areas, which are the ones the docs index. The checks skip every other
+    area, because the docs do not cover it."""
     st = _settings(root)
     modules = root / st['modules']
     return {n: d for n, d in all_categories(root).items()
@@ -138,8 +137,8 @@ def find_categories(root):
 
 def actual_hosts(root):
     """host name (with its prefix) -> class, read straight from the hosts
-    file. The one roster: checks and generated regions both derive from
-    it, so a host added there appears in both with no edit here."""
+    file. Checks and generated regions both use it, so a host added to that
+    file appears in both."""
     st = _settings(root)
     ctors = st['ctors']
     rx = re.compile(
@@ -154,9 +153,8 @@ def actual_hosts(root):
 def category_classes(category_dir):
     """The classes declared by any module file under this category's own
     directory tree. A nested category's files live physically under the
-    umbrella's tree too, so this walks straight through a nested category
-    rather than stopping at it: what a Class(es) column claims is "what
-    including this name wires in"."""
+    umbrella's tree too, so their classes count as well, because the
+    Class(es) column says what including this name brings in."""
     classes = set()
     for p in category_dir.rglob('*.nix'):
         if _visible(p, category_dir):
@@ -218,9 +216,9 @@ def host_imports(root, categories, hosts):
 
 
 def static_document(root):
-    """A module-graph-style document (categories, modules with their
-    classes, includes and enables) as far as the files say it -- for
-    drawing without nix."""
+    """The input the module-graph app reads (categories, and modules with
+    their classes, includes and enables), built from the files' text
+    without nix."""
     st = _settings(root)
     modules = root / st['modules']
     rel = lambda p: p.relative_to(modules).as_posix()

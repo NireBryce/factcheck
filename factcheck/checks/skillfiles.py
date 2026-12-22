@@ -1,7 +1,8 @@
 """skill-files: checks the skill files themselves, meaning every .md file
 under each `[skills] dirs` entry.
 
-Four lookups that other checks run over the docs also run here:
+These lookups, which other checks run over the docs, run on the skill files
+too:
 
 - `just <recipe>` mentions, read when backticked anywhere or bare inside
   fenced code. Bare prose is skipped, because a phrase such as "just say
@@ -52,17 +53,17 @@ FRONTMATTER_KEY = re.compile(r'^([^\s:#][^:]*):', re.M)
 # `!` then a backtick, at line start or after whitespace: inline injection.
 INJECTION = re.compile(r'(?:^|\s)!`')
 MARKDOWN_LINK = re.compile(r'\]\(([^)\s]+)\)')
-# A plain (unquoted) YAML scalar can't open with an indicator character or
-# contain ': ' / ' #' -- the hand-rolled regexes read such a line fine
-# while the harness's YAML parser rejects or truncates it.
+# A plain (unquoted) YAML scalar can't start with an indicator character or
+# contain ': ' or ' #'. The regexes above read such a line, but the
+# harness's YAML parser rejects it or cuts it short.
 YAML_PLAIN_BAD_START = tuple('"\'[]{}>|*&!%@`,?#-')
 YAML_PLAIN_BAD_INNER = (': ', ' #')
 NEEDS_LINE = re.compile(r'^\*\*Needs:\*\*[ \t]*(.*)$', re.M)
 # A fenced `just` command, up to the end of the line or the first `|`,
-# `;`, `&`, quote, backtick or `)`: the same span a backticked mention
-# gives, so leading NAME=value overrides are skipped the same way. The
-# quote and `)` end a command nested in another one, as in
-# `ssh host 'cd dir && just build'` or `$(just name)`.
+# `;`, `&`, quote, backtick or `)`: the same text a backticked mention
+# holds, so `_recipe_name` reads both. The quote and `)` end a command
+# nested in another one, as in `ssh host 'cd dir && just build'` or
+# `$(just name)`.
 BARE_JUST = re.compile(r'\bjust ([A-Za-z_][^|;&\'"`)\n]*)')
 
 # The SKILL.md frontmatter keys Claude Code documents, from the
@@ -78,8 +79,8 @@ DOCUMENTED_KEYS = [
 DEFAULTS = {
     'allowed-keys': DOCUMENTED_KEYS,
     'banned-keys': [],
-    'desc-max-words': 30,       # REVIEW only: names the outliers
-    'when-max-words': 40,       # REVIEW only: "short trigger phrases"
+    'desc-max-words': 30,       # REVIEW only
+    'when-max-words': 40,       # REVIEW only
     'listing-cap': 1536,        # the harness's description+when_to_use cap
     'rooted-prefixes': list(DESC_PATH_PREFIXES),
     'needs-tags': ['bash-guards'],
@@ -94,15 +95,15 @@ DEFAULTS = {
     'max-lines': 500,
     'max-tokens': 5000,
 }
-# A rough token estimate for the size warning: characters / 4.
+# The size warning estimates tokens as characters / 4.
 CHARS_PER_TOKEN = 4
 
 
 def _just_mentions_in_skill(text):
-    """`just <recipe>` mentions in a skill file: backticked anywhere, bare
-    inside fenced code blocks. Prose ("just say what you're doing") sits
-    outside both, which is what keeps this free of the false positives a
-    raw-text scan drowns in."""
+    """`just <recipe>` mentions in a skill file: backticked anywhere, or
+    bare inside a fenced code block. Bare text outside fences is not read,
+    because it uses "just" as an ordinary word ("just say what you're
+    doing")."""
     backticked = re.compile(r'`just ([^`]+)`')
     found = [match.group(1) for match in backticked.finditer(text)]
     for _, line, kind in fences.scan_lines(text):
@@ -171,9 +172,9 @@ def _flow_depth(value):
 
 
 def _yaml_value_problem(value, continues):
-    """Why a top-level value fails to parse, or None. `continues` is
-    whether indented lines follow, which may finish a quote, a flow
-    collection or a block scalar."""
+    """Why a top-level value fails to parse, or None. `continues` is true
+    when indented lines follow, which may finish a quote, a flow collection
+    or a block scalar."""
     if not value:
         return None
     first = value[0]
@@ -257,10 +258,11 @@ def _last_commit_date(root, rel):
 
 
 def _check_last_modified(root, rel, text, rx, git_state):
-    """The `[dates] line` as the last non-blank line of a SKILL.md, a
-    real date, and (REVIEW) not older than the file's last commit.
-    `git_state` is a dict shared across skills so that a run outside a
-    git checkout says so once."""
+    """Findings about a SKILL.md's date line: the `[dates] line` must be
+    the last non-blank line and hold a real date. A date older than the
+    file's last commit is a REVIEW. `git_state` is a dict shared by every
+    skill in a run, so that a run outside a git checkout reports that
+    once."""
     lines = [line for line in text.splitlines() if line.strip()]
     match = rx.match(lines[-1]) if lines else None
     if not match:
@@ -316,12 +318,11 @@ def _check_size(rel, text, max_lines, max_tokens):
 
 
 def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
-    """The `**Needs:**` tag line: placed between the H1 and the first
-    `## ` heading, every value in the configured vocabulary, and present
-    whenever the body runs a command the configured cue covers -- so one
-    tag, defined once, replaces a "this assumes X" sentence in each
-    skill. Tag lines count only as prose: an example inside a fence is
-    documentation, not the skill's own tag."""
+    """Findings about the `**Needs:**` tag line, which replaces a "this
+    assumes X" sentence in each skill. It must sit between the H1 and the
+    first `## ` heading and use only tags in `tags_allowed`. A body that
+    matches `cue_rx` must have the tag `cue_tag`. A tag line inside a fence
+    is an example and is not read."""
     findings = []
     body = text.split('---', 2)[2] if text.startswith('---') else text
     seen_h2 = False
@@ -377,10 +378,11 @@ def _check_injection(rel, text):
 
 
 def _check_frontmatter_extras(rel, head, desc, options, unparsed=()):
-    """Unknown and banned keys, YAML plain-scalar safety, and the optional
-    `when_to_use` -- short trigger phrases the harness appends to the
-    description in its skill listing. `unparsed` names the keys a YAML
-    PARSE finding already covers, so their shape is not reported twice."""
+    """Findings about unknown and banned keys, values that YAML would not
+    read as plain text, and the optional `when_to_use`, which the harness
+    appends to the description in its skill listing. `unparsed` names the
+    keys a YAML PARSE finding already covers, so their shape is not
+    reported twice."""
     findings = []
     keys = set(options['allowed-keys'])
     banned = set(options['banned-keys'])
@@ -444,8 +446,8 @@ def _check_frontmatter_extras(rel, head, desc, options, unparsed=()):
 
 
 def _check_relative_links(path, rel, text):
-    """Relative links: a narrower shape than the `links` check's, with no
-    percent-decoding and no fragment checking -- the file half only."""
+    """Findings for relative links to a file that does not exist. Unlike
+    the `links` check, this does not percent-decode the target."""
     findings = []
     for match in MARKDOWN_LINK.finditer(text):
         target = match.group(1).split('#', 1)[0]
@@ -460,8 +462,8 @@ def _check_relative_links(path, rel, text):
 
 
 def _check_recipes(rel, text, recipes, justfile_rel):
-    """`just <recipe>` mentions of a recipe that isn't in `recipes`, the
-    names in the justfile at `justfile_rel`."""
+    """Findings for `just <recipe>` mentions of a recipe that isn't in
+    `recipes`, the names in the justfile at `justfile_rel`."""
     findings = []
     for mention in dict.fromkeys(_just_mentions_in_skill(text)):
         name = _recipe_name(mention)
@@ -498,7 +500,7 @@ def _check_skill_mentions(rel, text, real, skills_dirs):
 
 
 def _check_description(rel, desc, max_words, desc_path):
-    """The shape of a `description:` value."""
+    """Findings about the form of a `description:` value."""
     findings = []
     if desc_path.search(desc):
         findings.append(Finding(
@@ -523,7 +525,7 @@ def _check_description(rel, desc, max_words, desc_path):
 
 def _check_skill_md(root, path, text, options, date_rx, cue_rx,
                     git_state):
-    """Everything checked on a SKILL.md and not on the other files of a
+    """Findings that apply to a SKILL.md and not to the other files of a
     skill. `options` is the `[skill-files]` table over DEFAULTS."""
     rel = path.relative_to(root)
     if not text.startswith('---'):
@@ -572,10 +574,10 @@ def _check_skill_md(root, path, text, options, date_rx, cue_rx,
 
 def _skill_recipes(root, cfg):
     """(recipe names, justfile path) from the justfile `recipes` reads: the
-    configured one, else the one just finds by default. (None, None) with
-    none there: the repo does not use just, and a configured one that is
-    missing is already `recipes`' finding, so mentions are not checked
-    rather than all reported."""
+    configured one, else the one just finds by default. Returns (None,
+    None) when that file does not exist, and the caller then skips `just`
+    mentions: either the repo does not use just, or the `recipes` check
+    already reports that the configured file is missing."""
     configured = cfg.section('recipes').get('justfile')
     justfile = root / configured if configured else find_justfile(root)
     if justfile is None or not justfile.exists():

@@ -1,4 +1,4 @@
-"""links: a clean tree proves nothing -- each test breaks one link."""
+"""links: each test breaks one link and asserts the finding."""
 from .helpers import Tree
 
 from factcheck.checks import links

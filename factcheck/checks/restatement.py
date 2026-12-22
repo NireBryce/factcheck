@@ -8,22 +8,22 @@ docs in the docs scope by their shared runs of 8 consecutive words
 contiguous spans, and reports a pair once its spans add up to
 `min-words` words.
 
-Every finding is REVIEW. Some overlap is by design (a one-line index
-entry and the article it summarises, a quoted command whose one true home
-is a table), and only a reader can say which copy should go. Excluded from
-matching: fenced code (commands legitimately repeat), H1 lines (titles
-repeat their index entries), `## Contents` blocks (navigation), and
-copies kept on purpose: marked blocks (`<!-- block:name -->` to
+Every finding is REVIEW. Some overlap is by design (a one-line index entry
+and the article it summarises, or a command quoted from a table), and only
+a reader can say which copy should go. The comparison leaves out fenced
+code (commands repeat in many docs), H1 lines (index entries repeat
+titles), `## Contents` blocks (they repeat headings), and copies kept on
+purpose. Those copies are marked blocks (`<!-- block:name -->` to
 `<!-- /block:name -->`, see factcheck/markers.py), which the `blocks` or
 `mirrors` check compares with their source, and generated regions
 (factcheck/genregions.py), which the `generated` check compares with
-theirs. A page whose block markers are malformed is matched whole; the
-`blocks` check reports the markers.
+theirs. In a page whose block markers are malformed, the blocks are
+compared too; the `blocks` check reports the markers.
 
 A `<page>.md` / `<page><suffix>.md` sibling pair (the `siblings` check's
-convention) restates its source densely on purpose, so it is held back
-unless `siblings = true`; counting it would fill the `top` list with pairs
-that are meant to overlap.
+convention) states the same facts by design, so the check does not report
+it unless `siblings = true`. Reporting such pairs would fill the `top` list
+with overlap that is meant to be there.
 
     [restatement]
     enable = true
@@ -35,7 +35,7 @@ that are meant to overlap.
 `exempt-pairs` lists by-design pairs as [regex, regex] over repo paths;
 a pair matching both, in either order, is not reported.
 
-Two more comparisons cover what word 8-grams cannot see:
+Two more comparisons find repeats that runs of 8 words do not:
 
 - Copied code. Fenced blocks are compared with each other, line by line
   (leading and trailing spaces ignored, blank lines dropped), and a pair
@@ -62,8 +62,7 @@ Two more comparisons cover what word 8-grams cannot see:
 Both use `top`, `siblings` and `exempt-pairs` like the prose comparison,
 and every finding is REVIEW.
 
-Ported from the check_restatement.py script of the repo factcheck was
-extracted from.
+Ported from nixos-configs' check_restatement.py script.
 """
 import collections
 import difflib
@@ -118,9 +117,9 @@ def copy_lines(text):
 
 
 def words_of(text):
-    """[(word, lineno)], with fenced lines, H1 lines, the Contents block,
-    marked blocks and generated regions dropped, so by-design repeats
-    don't register."""
+    """[(word, lineno)] for the lines that are compared: fenced lines, H1
+    lines, the Contents block, marked blocks and generated regions are left
+    out, because they repeat by design."""
     tagged = []
     in_contents = False
     in_copy = copy_lines(text)
@@ -166,9 +165,10 @@ def is_sibling_pair(first, second, suffix):
 def overlaps(files, min_words):
     """[(words, (a, b), spans)] for every pair sharing min_words+, most
     first. `files` is {name: [(word, lineno)]}."""
-    # One position per shingle per file, its first: a passage repeated
-    # inside one doc (a footer, a table row) would otherwise pair every
-    # copy with every copy elsewhere, quadratic in the repeats.
+    # Keep one position per shingle per file, its first. Otherwise a
+    # passage repeated inside one doc (a footer, a table row) would pair
+    # every copy with every copy elsewhere, and the number of pairs would
+    # grow with the square of the repeats.
     index = collections.defaultdict(dict)
     for name, tagged in files.items():
         words = [word for word, _ in tagged]
@@ -185,10 +185,11 @@ def overlaps(files, min_words):
     out = []
     for (name_a, name_b), shared in pairs.items():
         spans = spans_from_shared(shared)
-        # Spans can overlap: when one side repeats part of a passage, the
-        # first-position index above puts that side's windows out of line,
-        # and each window becomes a span of its own. So count the distinct
-        # words the spans cover in each doc, and take the smaller count.
+        # Spans can overlap. When one doc repeats part of a passage, the
+        # index above records only the first position, so that doc's
+        # shingles are not consecutive and each becomes a span of its own.
+        # So count the distinct words the spans cover in each doc, and take
+        # the smaller count.
         covered_a, covered_b = set(), set()
         for start_a, start_b, count in spans:
             covered_a.update(range(start_a, start_a + count + NGRAM - 1))

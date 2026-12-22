@@ -1,7 +1,7 @@
 """markers: block markers in markdown and in code comments, fences, the
 malformed cases, and the helpers that trim, compare and splice a region.
-The markdown fixture is shaped like the consumer page the feature was
-written for: a wiki section holding a copy of an AGENTS.md rule."""
+The markdown fixture is modelled on a real page: a wiki section with a copy
+of an AGENTS.md rule."""
 import unittest
 
 from factcheck.markers import (MarkerError, body, is_markdown, scan, splice,

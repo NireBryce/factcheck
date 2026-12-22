@@ -21,8 +21,7 @@ class Dates(Tree):
         self.assertEqual(f[0].tag, 'MISSING LAST-MODIFIED')
 
     def test_wrong_shape_is_missing(self):
-        # A stray trailing word or missing underscore is exactly the drift
-        # this check exists to catch, so it is not "close enough".
+        # A trailing word or a missing underscore is a finding.
         for line in ('_Last modified: 2026-10-01_ today\n',
                      'Last modified: 2026-10-01\n'):
             self.write('wiki/p.md', f'# P\n\n{line}\n## A\n')
@@ -38,7 +37,7 @@ class Dates(Tree):
         self.assertEqual([x.tag for x in f], ['FUTURE DATE'])
 
     def test_impossible_date_is_a_finding_not_a_crash(self):
-        # The line regex accepts the shape; the calendar has no Feb 30.
+        # The line regex matches this date, but February has no 30th.
         self.write('wiki/p.md', '# P\n\n_Last modified: 2026-02-30_\n\n## A\n')
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['INVALID DATE'])

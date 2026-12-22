@@ -1,8 +1,8 @@
 """secrets: a prose enrollment claim (".sops.yaml ... enrolls `host`,
 `host`, ...") against the enrollment file's actual key anchors.
 
-Unlike membership prose, there is no legitimate named-as-an-exclusion
-case for enrollment -- a set mismatch either way is a hard finding.
+An enrollment sentence never names a host to say that it is not enrolled,
+so a host that is in only one of the two lists is a hard finding.
 
 Config (`[secrets]`):
 
@@ -38,7 +38,7 @@ def check_secrets(root, cfg):
         for m in claim_rx.finditer(path.read_text()):
             claimed = set(token_rx.findall(m.group(1)))
             if not claimed:
-                continue  # some other "enrolls ... --" sentence, not this one
+                continue  # a sentence that uses "enrolls" for something else
             for host in sorted(actual - claimed):
                 findings.append(Finding(
                     'MISSING', str(path),

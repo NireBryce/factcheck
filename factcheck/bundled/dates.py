@@ -1,6 +1,6 @@
-"""dates: every page in the pages scope carries its `_Last modified:` line
-right after the title, in exactly the configured format, and the date isn't
-in the future. `[dates] exempt` takes path regexes for pages in that scope
+"""dates: every page in the `pages` scope has its `_Last modified:` line
+right after the title, in the configured format, with a date that is not in
+the future. `[dates] exempt` takes path regexes for pages in that scope
 that carry no date line (a README or agent instructions sharing the scope
 with a wiki), as `[contents] exempt` does for Contents blocks.
 
@@ -10,10 +10,9 @@ line, for files such as skills that keep the date out of their opening
 lines). A scope it does not list is not checked, except `pages`, which is
 checked at `top`.
 
-This checks that the line is present and well formed, not that the date
-is accurate: whether a page's content changed after its date is not
-something a check can tell. The bundled `siblings` check compares the
-dates of a page and its condensed sibling."""
+The check tests that the line is present and well formed. It cannot tell
+whether the page's content changed after its date. The bundled `siblings`
+check compares the dates of a page and its condensed sibling."""
 import datetime
 import re
 
@@ -27,9 +26,9 @@ POSITIONS = ('top', 'bottom')
 
 
 def line_regex(cfg):
-    """The configured line template as a whole-line regex; `{date}` in the
-    template is where the YYYY-MM-DD group goes. Anchored to the whole
-    line, so a stray trailing word or a missing underscore is a finding."""
+    """The configured line template as a regex, with a YYYY-MM-DD group in
+    place of the template's `{date}`. The regex matches the whole line, so
+    a trailing word or a missing underscore is a finding."""
     tpl = cfg.section('dates').get('line', DEFAULT_LINE)
     return re.compile('^' + re.escape(tpl).replace(re.escape('{date}'), DATE)
                       + r'\s*$')
@@ -37,7 +36,7 @@ def line_regex(cfg):
 
 def parse_date(text):
     """A YYYY-MM-DD string as a date, or None when it names no real day
-    (`2026-02-30`): the line regex accepts the shape, not the calendar."""
+    (`2026-02-30`): the line regex tests only the digits' shape."""
     try:
         return datetime.date.fromisoformat(text)
     except ValueError:
@@ -45,9 +44,9 @@ def parse_date(text):
 
 
 def last_modified(text, rx):
-    """The page's date, or None -- for a page without the line, or one
-    whose date isn't a real day. `check_dates` is what reports either;
-    this just can't compare without a date."""
+    """The page's date, or None for a page without the line or with a date
+    that isn't a real day. `check_dates` reports both cases; callers here
+    only need a date to compare."""
     for line in text.splitlines()[:6]:
         match = rx.match(line)
         if match:
@@ -81,9 +80,9 @@ def _scope_positions(cfg):
 
 
 def _top_line(lines):
-    """The first non-blank line after the title, or None. A file with no
-    title line has nothing to anchor the position against, so it returns
-    False and the caller skips it."""
+    """The first non-blank line after the title, or None when there is
+    none. Returns False for a file with no title line, where "after the
+    title" has no meaning; the caller skips such a file."""
     if not lines or not lines[0].startswith('# '):
         return False
     index = 1
@@ -103,11 +102,10 @@ def _bottom_line(lines):
 @check('dates', order=110,
        reads={'dates': ('line', 'scopes', 'exempt')})
 def check_dates(root, cfg):
-    """A page whose only heading is the title itself still needs the line --
-    there's no exemption for a short page. A `top` file with no title line
-    is skipped: there's nothing to anchor the position against. A file in
-    more than one checked scope is checked once, at the position of the
-    first scope listed."""
+    """A page whose only heading is its title still needs the line. A `top`
+    file with no title line is skipped, because the line's position is
+    defined relative to the title. A file in more than one checked scope is
+    checked once, at the position of the first scope listed."""
     rx = line_regex(cfg)
     wanted = cfg.section('dates').get('line', DEFAULT_LINE).replace(
         '{date}', 'YYYY-MM-DD')

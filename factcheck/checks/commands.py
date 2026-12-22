@@ -1,11 +1,11 @@
 """commands: checks that each subcommand a doc mentions exists where the
-doc puts it in the program's command tree. It does for a CLI what the
-`recipes` check does for a justfile.
+doc puts it in the program's command tree. The `recipes` check does the
+same for a justfile's recipes.
 
-Moving `validate` under `manage` leaves every prose mention of `PROG
-validate` naming words that exist, just not where the prose put them. This
-check resolves each mention against a tree read from a static source; it
-never runs the program.
+When `validate` moves under `manage`, a doc that says `PROG validate` still
+names a real command, but in the wrong place. This check looks up each
+mention in a command tree read from a file or a plugin; it never runs the
+program.
 
     [commands]
     prog = "polymorph"                      # required to enable
@@ -19,7 +19,7 @@ or `--flag` ends the path); for `plugin`, the paths a function registered
 with `register_tree(name)` returns for `(root, cfg)`, each a string
 (`"manage validate"`) or a tuple of words. Every prefix of a path is a
 command too, so `manage` needs no line of its own. A source that yields
-no commands is a finding: a tree that cannot answer would pass everything.
+no commands is a finding: with an empty tree, no mention could be judged.
 
 Two mention shapes are read, outside fenced code:
 
@@ -33,10 +33,11 @@ Two mention shapes are read, outside fenced code:
     front, resolved the same way. The section runs to the next heading of
     the same or a higher level.
 
-A word that is no subcommand where it stands is a hard finding; when that
-word is a subcommand somewhere else in the tree it is a REVIEW naming
-where, since a moved command is the likely cause and a human decides. A
-line carrying `<!-- command-ok: reason -->` is skipped.
+A word that is not a subcommand at that point in the tree is a hard
+finding. When the word is a subcommand somewhere else in the tree, the
+finding is a REVIEW that names the place, because the command has likely
+moved and a reader has to decide which is right. A line carrying
+`<!-- command-ok: reason -->` is skipped.
 """
 import re
 
@@ -52,7 +53,7 @@ SEE = ("a command that moved or was renamed: fix the doc, or the tree "
        "source if the command is real (mark a deliberate mention "
        "<!-- command-ok: reason -->)")
 
-# name -> fn(root, cfg) -> iterable of command paths, from plugins.
+# name -> fn(root, cfg), which returns the command paths. Plugins add to it.
 TREES = {}
 
 
@@ -115,7 +116,7 @@ def walk(words, kids):
     for word in words:
         under = kids.get(node)
         if not under:
-            return None            # a command with no subcommands: args
+            return None            # the rest are arguments
         if word not in under:
             return node, word
         node += (word,)
@@ -188,7 +189,7 @@ def check_commands(root, cfg):
                 if span:
                     text = span.group(1)
                     if text == prog or text.startswith(prog + ' '):
-                        continue    # an inline mention, judged above
+                        continue    # the loop over inline mentions judged it
                     finding = judge(leading_words(text), prog, paths, kids,
                                     where)
                     if finding:

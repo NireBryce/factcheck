@@ -1,4 +1,5 @@
-"""siblings: a long page and its condensed sibling stay in step.
+"""siblings: a long page has a condensed sibling, and an edit to the page
+is followed by one to the sibling.
 
 A long page written for a human reader can have a condensed sibling,
 `<page>-for-agents.md`, for an agent that loads it mid-task. The two
@@ -18,10 +19,9 @@ catch an edit made to one and not the other.
   pair from ever being reported.
 - **missing**: a page over the word line with no sibling and no folded
   first section.
-- **budget** is REVIEW only. A sibling exists to be dense, but a page
-  that is mostly commands cannot be shortened below a certain length,
-  and dropping a fact to meet a word count is worse than going over
-  it."""
+- **budget** is REVIEW only. A sibling should be short, but a page that is
+  mostly commands cannot be shortened below a certain length, and dropping
+  a fact to meet a word count is worse than going over it."""
 import datetime
 import re
 
@@ -33,8 +33,9 @@ SYNC_SEE = ("the source was edited without its condensed sibling following; "
             "follow the edit or land a dated reviewed-line -- don't bump "
             "the sibling's date to clear it")
 
-# Advice for a pair whose pages are missing or don't name each other,
-# as opposed to SYNC_SEE's advice for a pair whose dates disagree.
+# The advice for a page with no sibling, a sibling with no source, or a
+# pair that don't link each other. SYNC_SEE is the advice for a pair whose
+# dates disagree.
 PAIR_SEE = ("a long page needs a condensed `<page>-for-agents.md` sibling or "
             "a first section such as `## Quick facts`; each page of a pair "
             "links the other, and a sibling without its source is renamed "
@@ -67,9 +68,9 @@ def _settings(cfg):
 
 
 def sibling_pairs(pages, suffix):
-    """(source, sibling) for every `<page><suffix>.md` in `pages`, the
-    sibling first-class even when its source doesn't exist yet (the orphan
-    case)."""
+    """(source, sibling) for every `<page><suffix>.md` in `pages`. The pair
+    is returned even when the source does not exist; the caller reports
+    that as ORPHAN SIBLING."""
     pairs = []
     for sib in pages:
         if sib.name.endswith(f'{suffix}.md'):
@@ -80,8 +81,8 @@ def sibling_pairs(pages, suffix):
 
 
 def _words(text):
-    """Word count matching `wc -w`, so a human can check a budget finding
-    with one shell command rather than rerunning this tool."""
+    """The word count `wc -w` gives, so a reader can check a budget finding
+    with that command."""
     return len(text.split())
 
 
@@ -145,7 +146,7 @@ def check_siblings(root, cfg):
             rev_date = None
         if src_date and sib_date and sib_date < src_date:
             if rev_date and rev_date >= src_date:
-                pass  # declared no-op: read as of rev_date, nothing to sync
+                pass  # reviewed on rev_date: nothing to change in the sibling
             elif rev_date:
                 findings.append(Finding(
                     'STALE SIBLING', rel_sib,
@@ -192,7 +193,7 @@ def check_siblings(root, cfg):
         words = _words(text)
         if words >= st['required_words']:
             if first_section(text) == st['fold']:
-                continue  # single page, dense summary folded in at the top
+                continue  # the page opens with its own summary section
             findings.append(Finding(
                 'MISSING SIBLING', rel,
                 f"{words} words, over the {st['required_words']}-word line, "

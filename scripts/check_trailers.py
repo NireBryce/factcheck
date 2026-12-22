@@ -5,18 +5,18 @@ that is not exactly `Co-Authored-By: Claude`.
 AGENTS.md's convention: the trailer names the agent, with no model name
 and no email, because an agent cannot verify which model is executing
 it. `.githooks/commit-msg` rewrites the wrong shape at commit time, but
-only in a clone that wired core.hooksPath. This is the layer that does
-not depend on the clone: CI runs it over a PR's own commits.
+only in a clone where core.hooksPath is set. CI runs this script over a
+PR's own commits, so it covers every clone.
 
 The match mirrors commit-msg's pattern (`Claude`, then optionally a model
 name and/or an `<email>`), with the key matched case-insensitively, as
-git treats trailer keys. Only trailers naming Claude are judged; any
-other agent's name-only trailer passes, since nothing in a commit says
-which agent wrote it.
+git treats trailer keys. Only trailers that name Claude are checked.
+Another agent's trailer passes, because nothing in a commit says which
+agent wrote it.
 
-Range, not history: existing commits keep their labels, so this is only
-pointed at the commits under review. In CI that is `HEAD^1..HEAD^2` of
-the PR merge ref.
+Run it on the commits under review, not on all of history, because older
+commits keep the trailers they have. In CI that is `HEAD^1..HEAD^2` of the
+PR merge ref.
 
 Usage: check_trailers.py <rev-range>. Exit 0 clean, 1 on a finding, 2 on
 a git error. Stdlib plus git; tested by tests/test_check_trailers.py.
@@ -43,7 +43,7 @@ def bad_trailers(message):
 
 def commits(rev_range):
     """(sha, subject, full message) for every commit in the range, merges
-    included -- a merge commit on a PR branch is that PR's own too."""
+    included, because a merge commit on a PR branch belongs to that PR."""
     out = subprocess.run(
         ["git", "log", "--format=%H%x00%s%x00%B%x1e", rev_range],
         capture_output=True, text=True)

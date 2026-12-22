@@ -1,20 +1,21 @@
-"""drift: which docs have the most code change under what they cite.
+"""drift: ranks docs by how much the code they cite has changed since the
+doc was dated.
 
-Answers "where should an accuracy audit start", and nothing more: for
-each doc in the docs scope, take its date (the `dates` check's
-last-modified line, looked for in the first six lines; else, or when it
-isn't a real date, the file's last commit date), collect the repo
-paths it cites (backticked tokens and markdown-link targets that resolve
-to tracked files or directories), and count the commits that touched
-those paths strictly after that date. Markdown files are not counted as
-changes, because a doc citing a doc is not drift in the code it describes.
-A cited directory shallower than `min-dir-depth` components is skipped
-as too broad ("everything changed"), and a short name matching more than
-one tracked path is skipped as ambiguous.
+The ranking says which docs to read first in an accuracy audit. For each
+doc in the docs scope, the check takes the doc's date: the `dates` check's
+last-modified line if one of the first six lines has it with a real date,
+and otherwise the file's last commit date. It collects the repo paths the
+doc cites (backticked tokens and markdown-link targets that resolve to
+tracked files or directories) and counts the commits that touched those
+paths after that date. Markdown files are not counted as changes, because
+the check measures change in code, not in other docs. A cited directory
+shallower than `min-dir-depth` components is skipped as too broad, because
+almost any commit touches something under it, and a short name matching
+more than one tracked path is skipped as ambiguous.
 
-Every finding is REVIEW: a commit under a cited path doesn't mean the
-doc is wrong, only that it is where reading should start. The top `top`
-docs with at least `min-commits` are reported, most first. Opt-in:
+Every finding is REVIEW: a commit under a cited path doesn't mean the doc
+is wrong. The check reports up to `top` docs that have at least
+`min-commits` commits, the most changed first. It is off by default:
 
     [drift]
     enable = true
@@ -22,14 +23,12 @@ docs with at least `min-commits` are reported, most first. Opt-in:
     min-commits = 1      # below this, a doc isn't reported
     min-dir-depth = 3    # cited directories shallower than this are ignored
 
-Needs git with full history: outside a checkout, or in a shallow clone
-(CI's default checkout), it reports that once instead of a silent or
-truncated count. One `git log --name-only` pass for the whole repo. A
-commit on the doc's own date isn't counted, since dates have no time.
+The check needs git with full history. Outside a checkout, or in a shallow
+clone (CI's default checkout), it reports one finding saying so instead of
+a count that is missing or too low. A commit on the doc's own date isn't
+counted, because the date has no time of day.
 
-Generalized from the doc_drift.py and docscope.py helpers of the repo
-factcheck was extracted from, where it ranked the docs for a whole-repo
-accuracy audit.
+Generalized from nixos-configs' doc_drift.py and docscope.py helpers.
 """
 import re
 import subprocess
@@ -172,7 +171,8 @@ def check_drift(root, cfg):
     settings = cfg.section('drift')
     if not settings.get('enable'):
         return []
-    # Silence here would read as "nothing drifted": say why instead.
+    # Returning no findings here would read as "nothing drifted", so report
+    # why the check could not count.
     shallow = _git(root, "rev-parse", "--is-shallow-repository").strip()
     if shallow not in ("true", "false"):
         return [Finding('DRIFT NEEDS GIT', str(root),

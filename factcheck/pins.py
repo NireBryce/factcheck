@@ -1,7 +1,7 @@
-"""Pins: prose regions named by structure, so references to "where"
-survive the edits that move lines. (The `pins` check that enforces
-them lives in checks/pins.py; this module is the engine the pin tools
-and plugins share.)
+"""Pins: named regions of a file, found by their text or heading, so a
+reference to one stays correct when an edit moves lines. The `pins` check
+is in checks/pins.py; this module resolves pins for it, the pin tools and
+the `mirrors` check.
 
 A pin is one entry of the `[[pins]]` array in the config file: an `id`,
 a repo-relative `file`, and exactly one selector -- a 1-based `line`; a
@@ -13,18 +13,17 @@ markers. An optional `contains` is a substring the resolved
 region must hold, so a selector that now resolves to different text is
 reported instead of passing.
 
-Pins exist so external tests and tooling can cite a region of prose in
-version control without pinning line numbers that any edit invalidates
-(issue #22): `factcheck pin-gen` resolves a selector against today's file and
-prints -- or, with `--write`, appends -- the pin's TOML; `factcheck
-pin-show` prints where every pin resolves today; and the `pins` check
-makes a pin that no longer resolves, or whose `contains` text vanished,
-a hard finding.
+With a pin, a test or tool outside factcheck can refer to a region of a doc
+without a line number, which any edit above it would make wrong (issue
+#22). `factcheck pin-gen` resolves a selector against today's file and
+prints the pin's TOML, or appends it to the config with `--write`.
+`factcheck pin-show` prints where every pin resolves today. The `pins`
+check reports a hard finding for a pin that does not resolve or whose
+`contains` text is gone.
 
 A `start`, `end` or `heading` that matches more than one line is an
-AMBIGUOUS PIN rather than resolved to the first match. If it took the
-first match, a duplicate line added above the pinned one would move the
-pin without any finding.
+AMBIGUOUS PIN. If the pin took the first match, a duplicate line added
+above the pinned one would move the pin without any finding.
 """
 from . import markers
 from .mdcore import fences
@@ -49,9 +48,9 @@ class PinError(ValueError):
 
 
 def parse_pin(pin, where):
-    """One `[[pins]]` table, validated: keys known, `id` and `file`
-    present, exactly one selector. Raises PinError (BAD PIN) naming
-    `where`."""
+    """Returns `pin`, one `[[pins]]` table, after checking that its keys
+    are known, that it has an `id` and a `file`, and that it has exactly
+    one selector. Otherwise raises PinError (BAD PIN) naming `where`."""
     if not isinstance(pin, dict):
         raise PinError(f"{where}: not a [[pins]] table", 'BAD PIN')
     unknown = sorted(set(pin) - PIN_KEYS)
@@ -88,7 +87,8 @@ def parse_pin(pin, where):
 
 
 def parse(pins):
-    """The `[[pins]]` tables, validated, ids unique."""
+    """The `[[pins]]` tables, after checking that each is valid and no id
+    repeats."""
     out, seen = [], set()
     for index, pin in enumerate(pins or []):
         pin = parse_pin(pin, f"[[pins]] #{index + 1}")
@@ -100,11 +100,11 @@ def parse(pins):
 
 
 def resolve(root, pin):
-    """(lo, hi, lines) for pin's selector -- 1-based, inclusive -- or
-    PinError saying why it doesn't resolve. An empty `block` resolves to
-    lo == hi + 1. Heading lines are found
-    through the fence-aware scanner, so a `# comment` in a ```sh block
-    never masquerades as the heading a pin names."""
+    """(lo, hi, lines) for the pin's selector: its first and last line,
+    1-based and inclusive, and the file's lines. Raises PinError saying why
+    the selector doesn't resolve. For an empty `block`, lo is hi + 1. Lines
+    inside fenced code are not headings, so a `# comment` in a ```sh block
+    does not match a `heading` selector."""
     path = root / pin['file']
     try:
         text = read_text(path)

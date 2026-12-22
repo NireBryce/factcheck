@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fixture test for the bundled `no-faces` check and scripts/no_faces.py:
-each kind of face they exist to catch, and the lookalikes in code and
-prose they must leave alone.
+each kind of face they report, and text in code and prose that looks like a
+face and must pass.
 
 Run: python3 -m unittest tests.test_no_faces
 """

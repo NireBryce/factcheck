@@ -1,19 +1,20 @@
-"""contents: a page's `## Contents` block matches its own headings -- plus
-the fixer that makes it true.
+"""contents: a page's `## Contents` block lists the page's own headings.
+The fixer `fix-contents` rewrites a block that does not.
 
-Two halves:
+The check has two findings:
 
-- **stale**: a page that has a block whose list no longer matches its
-  headings -- a heading renamed, added, or removed without regenerating.
-- **missing**: a page that should have one and doesn't. Without this
-  half, a deleted block would pass as an exempt page.
+- **stale**: the page has a block, and its list does not match the page's
+  headings, because someone renamed, added or removed a heading without
+  regenerating the block.
+- **missing**: the page should have a block and does not. Without this
+  finding, a page whose block was deleted would pass.
 
-A page with no `##` headings at all is skipped either way -- there is
-nothing to list, and the fixer declines to write an empty block.
-`[contents] min-headings` (default 1) raises that floor for the missing
-half only: a page with fewer `##` headings needs no block, so a short
-page doesn't need an exempt pattern of its own. A block a short page
-does carry is still checked for staleness.
+The check skips a page with no `##` headings, because it has nothing to
+list, and the fixer does not write an empty block.
+`[contents] min-headings` (default 1) raises that minimum for the missing
+finding only: a page with fewer `##` headings needs no block, so a short
+page doesn't need an exempt pattern of its own. When a short page does have
+a block, the check still compares it with the headings.
 
 `fix-contents` fixes every finding here (and a broken anchor pointing at
 the page's own Contents block): it rewrites the block in place. It
@@ -36,8 +37,9 @@ SEE = ("regenerate with `factcheck fix-contents <page>`")
 
 # Pages exempt from carrying a Contents block. This is not the siblings
 # check's exempt list: a `-history.md` page needs no sibling but still
-# carries a Contents block, so keep the two lists apart. A default that
-# names one repo's layout belongs in that repo's config.
+# carries a Contents block, so keep the two lists apart. A pattern that
+# names one repo's layout belongs in that repo's config, not in this
+# default.
 DEFAULT_EXEMPT = (
     r'-for-agents\.md$',
 )
@@ -45,10 +47,9 @@ DEFAULT_EXEMPT = (
 
 def expected_contents_items(text):
     """[(heading_text, slug), ...] a fresh Contents block should list, in
-    document order -- level-2 headings only, excluding a heading literally
-    named `Contents` (itself). Slugs every heading on the page, not just
-    the level-2 ones, so GitHub's per-page dedup counter lands on the right
-    ones even though only level-2 headings make the list."""
+    document order: the level-2 headings, except the one named `Contents`.
+    Every heading on the page is slugged, not only the listed ones, because
+    GitHub numbers repeated slugs across all of a page's headings."""
     from ..mdcore.headings import iter_headings
     from ..mdcore.slugs import github_slug
     seen = {}
@@ -61,9 +62,8 @@ def expected_contents_items(text):
 
 
 def actual_contents_items(text):
-    """[(heading_text, slug), ...] the page's existing block lists,
-    read back from the file rather than assumed -- or `None` if the
-    page has no such section at all."""
+    """[(heading_text, slug), ...] the page's existing block lists, or None
+    if the page has no such section."""
     heading = CONTENTS_HEADING.search(text)
     if not heading:
         return None
@@ -108,7 +108,7 @@ def check_contents(root, cfg):
 @fixer('fix-contents')
 def fix_contents(root, cfg, files):
     """Rewrites each page's Contents block in place to match its current
-    headings exactly -- idempotent, safe any time a heading changed."""
+    headings. Running it again changes nothing."""
     for file_arg in files:
         _regenerate(root, cfg, file_arg)
 
@@ -121,9 +121,9 @@ def _regenerate(root, cfg, file_arg):
     text = read_text(path)
     items = expected_contents_items(text)
     if not items and not CONTENTS_HEADING.search(text):
-        # Nothing to list and no block to rewrite: inserting an empty
-        # Contents heading is worse than leaving the page alone (the check
-        # passes either way -- an empty list against an empty list).
+        # There is nothing to list and no block to rewrite. An empty
+        # Contents heading would add nothing for a reader, and the check
+        # passes the page without one.
         print(f"SKIP {path}: no `##` headings to list")
         return
     block = '## Contents\n\n' + '\n'.join(
@@ -136,14 +136,13 @@ def _regenerate(root, cfg, file_arg):
         while index < len(lines) and lines[index].strip() == '':
             index += 1
         while index < len(lines):
-            # An entry at any indentation is part of the run: the block
+            # An entry at any indentation is part of the run. The block
             # lists `##` headings only, so a hand-written indented entry
-            # for a `###` heading that survived the rewrite would list its
-            # section twice and read back as STALE CONTENTS. A blank line
-            # stays part of the run only while an entry resumes after it,
-            # so prose sitting between the list and the next heading is
-            # kept -- never replace "everything up to the next heading",
-            # which once deleted that prose on every page that had any.
+            # for a `###` heading is replaced too. Stopping at one would
+            # leave the old entries after it in place. A blank line is part
+            # of the run only when another entry follows it, which keeps
+            # any prose between the list and the next heading. Replacing
+            # everything up to the next heading would delete that prose.
             if CONTENTS_ITEM_LINE.match(lines[index].lstrip()):
                 index += 1
             elif lines[index].strip() == '':
@@ -167,17 +166,17 @@ def _regenerate(root, cfg, file_arg):
         insert_at = 1
         while insert_at < len(lines) and lines[insert_at].strip() == '':
             insert_at += 1
-        # A configured last-modified line sits between the title and
-        # Contents -- skip past it too, so a fresh block lands after it
-        # rather than splitting title from date.
+        # The last-modified line sits between the title and Contents, so
+        # skip it too. Otherwise the new block would separate the title
+        # from its date.
         from .dates import line_regex
         if insert_at < len(lines) and line_regex(cfg).match(lines[insert_at]):
             insert_at += 1
             while insert_at < len(lines) and lines[insert_at].strip() == '':
                 insert_at += 1
-        # Past the intro prose too, to just above the first real section --
-        # the title/date position above is only the floor, used when the
-        # page has no `##` heading to sit in front of.
+        # Insert just above the first `##` heading, after any introduction.
+        # The position after the title and date applies only when the page
+        # has no `##` heading.
         first_heading = next(
             (index for index, line in enumerate(lines)
              if index >= insert_at and line.startswith('## ')), None)

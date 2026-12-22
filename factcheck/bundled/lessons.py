@@ -1,19 +1,19 @@
-"""lessons-index: a numbered lessons-learned index stays whole.
+"""lessons-index: a numbered lessons-learned index has an entry and an
+article for every number.
 
-The shape it checks is an index page with one entry per lesson,
+The check reads an index page with one entry per lesson,
 
     - **§N** [title](<dir>/N-slug.md) — the rule. Home: ... Enforced: ...
 
 where each entry links its own article in a directory of `<N>-<slug>.md`
-files, and carries the fields that say where the rule lives and what
-enforces it. Numbers are stable and cited from elsewhere, so a gap is a
-finding: every number from 1 to the highest one used has both an entry
-and an article. A field's *contents* are left to the checks that already
-read links and skill or recipe names; this one only guarantees that each
-field exists, so an entry can't land without saying where its rule lives.
+files and has the fields that say where the rule lives and what enforces
+it. Other pages cite the numbers, so a gap is a finding: every number from
+1 to the highest one used needs both an entry and an article. This check
+tests only that each field is present. The checks that read links, skill
+names and recipe names test what the field says.
 
-Opt-in: a repo without `[lessons] page` gets a vacuous pass, because the
-shape is a convention, not a default every repo follows.
+The check reports nothing until `[lessons] page` is set, because not every
+repo keeps such an index.
 
 A repo may instead keep its lessons as one table (`shape = "table"`), one
 row per lesson:
@@ -24,23 +24,21 @@ row per lesson:
 
 Every row must have a non-empty Home, and every skill (`skill `x``) and
 repo path (`` `src/x.py` ``) the Home names must resolve, by the same
-lookups as `skills` and `paths`. Those are hard findings, because a Home
-is where the rule is supposed to live. On top of that, a REVIEW when the
-Home's files share none of the rule's distinctive terms (words of six or
-more letters, compared on their first six letters, minus a stopword
-list): the Home exists but may never have been given the rule. A lead for
-a human, not a claim; a rule with fewer than two distinctive terms is not
-judged. A name given beside a path in a Home is left to `symbol-refs`.
+lookups as `skills` and `paths`. Those are hard findings, because the Home
+is where a reader looks for the rule. The check also reports a REVIEW when
+the Home's files share none of the rule's distinctive terms (words of six
+or more letters, compared on their first six letters, minus a stopword
+list), because the rule may never have been added there. A rule with fewer
+than two distinctive terms is not judged. The `symbol-refs` check covers a
+name given beside a path in a Home.
 
 Config (`[lessons]`):
 
     [lessons]
     page = "docs/lessons-learned.md"           # required to enable
     dir = "docs/lessons-learned"               # default: page minus .md
-    exempt = ["NOTES.md"]                      # files in dir that aren't lessons;
-                                               # default: none -- the source repo's
-                                               # 0-human-README.md went back to its
-                                               # own config (#20)
+    exempt = ["NOTES.md"]                      # files in dir that aren't
+                                               # lessons; default: none
     fields = ["Home", "Enforced"]              # each entry must carry `<f>: `
     marker = "§"                               # the number's prefix
     shape = "index"                            # or "table" (see above)
@@ -50,9 +48,8 @@ Config (`[lessons]`):
     min-overlap = 1                            # table shape: REVIEW below this
                                                #   many shared terms
 
-Generalized from the index half of the lessons check in the repo
-factcheck was extracted from; that repo keeps the other half (its
-lessons-map file) as its own plugin, registered as `lessons`.
+Generalized from part of nixos-configs' `lessons` check. The part that
+reads that repo's lessons-map file stays there as its own plugin.
 """
 import posixpath
 import re
