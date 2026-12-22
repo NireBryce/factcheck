@@ -25,11 +25,11 @@ repository and writing a plugin, are in [the wiki](wiki/00-INDEX.md).
 
 factcheck reads markdown files, extracts the claims in them that can be
 checked, and compares each claim with the repository. It reports the
-claims that no longer match. The claims it checks include link targets,
-`just <recipe>` mentions, page layout conventions, and claims about a
-set of things, such as "these hosts are enrolled". It compares them
-against the filesystem, a justfile, skill directories, or any other
-source a plugin can read.
+claims that no longer match. The claims it checks include link
+targets, mentions of `just` recipes, page layout conventions, and
+statements about a set of things, such as "all five hosts" or a table
+listing every script. It compares them with the filesystem, a justfile,
+skill directories, or any other source a plugin can read.
 
 Renaming or deleting a file, or changing a config value, does not
 update the prose that mentions it, and nothing flags the stale text.
@@ -53,25 +53,28 @@ findings may all change. In practice this means:
   something is wrong, but the check can be mistaken. A REVIEW finding
   never fails the run; it marks a line for a person to read and decide
   about.
-- **Review what a check enforces before making anything depend on it.**
-  The defaults follow the conventions of the repository factcheck came
-  from. The checks for its page conventions (Contents blocks, date
-  lines, paired pages) are [bundled plugins](#bundled-plugins) and stay
-  off until a config turns them on; the defaults of the rest still come
-  from that repository. A check whose defaults don't fit your layout may
-  find nothing to compare and pass, so read each check's row in
-  [The checks](#the-checks) and set its config keys. Write a check
-  that fits only your repository as a plugin kept in that repository,
-  so it is reviewed with that repository's changes. The repository
-  factcheck was extracted from keeps its own checks this way.
-- **Pin a revision or vendor a copy if you adopt it.** If a CI gate runs
-  whatever is currently on `main`, every change promoted to it reaches
-  your CI immediately. Decide whether you want that.
+- **Check that each check's settings fit your repository before making
+  anything depend on it.** The defaults come from the repository
+  factcheck was extracted from. A check whose defaults don't match your
+  layout may find nothing to compare, and then passes without checking
+  anything. Read each check's entry in [The checks](#the-checks) and set
+  its settings. The checks for page conventions (Contents blocks, date
+  lines, paired pages) are [bundled plugins](#bundled-plugins), which
+  stay off until your config turns them on. A check that only makes
+  sense for your repository belongs in a [plugin](#plugins) kept in
+  your repository.
+- **Install a fixed commit, or keep a copy in your repository.** If your
+  CI installs whatever is on factcheck's `main` branch, every change to
+  factcheck reaches your CI as soon as it is merged there. A fixed
+  commit lets you choose when to update;
+  [Using factcheck in a repository](#using-factcheck-in-a-repository)
+  shows how.
 
-The extraction was checked for parity: on its source repository,
-factcheck and the checker it replaced produced identical findings. The
-cautions above are about what a parity run cannot show, namely how well
-the checks fit your repository and how stable the API will be.
+Before factcheck replaced the checker it was extracted from, both were
+run on that checker's repository and produced identical findings
+([Provenance](#provenance-parity-with-check_docspy)). That shows the
+checks work on that repository. It cannot show how well they fit yours,
+or how stable the settings and the plugin API will stay.
 
 ## Quickstart
 
@@ -98,7 +101,7 @@ Common commands:
 ```sh
 factcheck check                  # every check the config turns on, against the current directory
 factcheck                        # the same as `factcheck check`
-factcheck check /path/to/repo    # check and a single check also take the root as an argument
+factcheck check /path/to/repo    # check another directory; a single check takes one too
 factcheck links --root .         # one check
 factcheck checks                 # list what's registered
 factcheck links --help           # one command's usage and what it does
@@ -109,6 +112,14 @@ factcheck fix-mirrors all        # copy every mirror's source region over its ta
 factcheck fix-blocks PAGE.md     # rewrite a page's blocks from the block library
 factcheck pin-show               # where each configured pin resolves today
 ```
+
+Fixers edit files, and checks only report. Generated
+regions, mirrors, the block library and pins are ways to keep text that
+appears in more than one place correct.
+[Marked blocks and mirrors](#marked-blocks-and-mirrors) and
+[Pins](#pins) explain them, and the book's chapter
+[Keeping copies in step](book/src/keeping-copies-in-step.md) shows each
+one on a small repository.
 
 A run prints one line per finding and exits with status 1 when any
 finding is a hard one. This run is from a repository whose
@@ -132,13 +143,15 @@ $ echo $?
 
 [Findings](#findings) explains the tags and exit statuses.
 
-`docs` is the set of files whose claims the checks test (links, recipe
-mentions, counts and the like), and `pages` is the set of files that
-follow a page layout (Contents blocks, date lines, siblings); each
-check's row in the tables below names the scope it reads. Without a
-config file, the `docs` and `pages` scopes include every markdown file
-under the root, skipping symlinks, files inside symlinked directories,
-and `.git`. Most real repositories need explicit scopes:
+The checks read named sets of files, called scopes. The `docs` scope
+holds the files whose claims the checks test (links, recipe mentions,
+counts and the like). The `pages` scope holds the files that must
+follow the page layout conventions (Contents blocks, date lines, paired
+pages). The settings column of each check's row in
+[The checks](#the-checks) names the scope it reads. Without a config
+file, both scopes include every markdown file under the root, except
+symlinks, files inside symlinked directories, and `.git`. Most real
+repositories set the scopes in a config file:
 
 ```toml
 # .agents/factcheck
@@ -161,18 +174,15 @@ bundled = ["contents", "dates"]   # bundled plugins to turn on
 load = ["plugins/my-checks.py"]
 ```
 
-The config file is `<root>/.agents/factcheck`, written in TOML.
-`--config PATH` reads a config kept somewhere else instead, such as one
-kept outside the repository being checked. TOML can be edited by hand
-and allows comments, and Python's standard library reads it
-(`tomllib`), so it adds no dependency
-([issue #21](https://github.com/NireBryce/factcheck/issues/21)). The older location,
-`factcheck.toml` at the repository root, is still read when the new <!-- path-ok: the legacy name, the sentence is about it -->
-location has no file, so a repository can update its pinned factcheck
-and move its config separately. Scope patterns and excludes use the
-same glob syntax as rule files: `**/` matches any number of directories,
-`*` and `?` match within one path segment, `{a,b}` matches either
-alternative, and square brackets are matched literally.
+The config file is `<root>/.agents/factcheck`, written in TOML, which
+Python's standard library reads, so the config adds no dependency.
+`--config PATH` reads a config kept somewhere else instead, such as
+outside the repository being checked. An older location,
+`factcheck.toml` at the repository root, is still read when <!-- path-ok: the legacy name, the sentence is about it -->
+`.agents/factcheck` does not exist. Scope patterns and excludes are
+globs: `**/` matches any number of directories, `*` and `?` match
+within one path segment, `{a,b}` matches either alternative, and square
+brackets are matched literally.
 
 Plugins are turned on and off only in this file. A plugin module runs
 only when `[plugins] load` lists it, and a bundled plugin only when
@@ -284,11 +294,11 @@ a config turns them on, have their own table under
 
 
 Most conventions a check relies on can be set in the config, and the
-defaults are those of the repository factcheck was extracted from. Some
-shapes are fixed in the code, such as the `## Contents` heading and the `_Sibling reviewed:`
-line. A check that enforces one way of keeping docs, rather
-than a fact every repository shares, is a bundled plugin instead, off
-until a config turns it on.
+defaults are those of the repository factcheck was extracted from. A
+few formats are fixed in the code, such as the `## Contents` heading
+and the `_Sibling reviewed:` line. A check that enforces one way of
+keeping docs, rather than a fact every repository shares, is a bundled
+plugin instead, which is off until a config turns it on.
 
 ### `config-keys`
 
@@ -761,11 +771,11 @@ adds no such line.
 `--skip=a,b` leaves the named checks out of `check` and says so in the
 output. Write it with `=`: `--skip a,b` is an unknown flag. A `--skip`
 name that matches no check is an error, so a misspelled name is
-reported instead of being ignored. A check can also declare capabilities
-it needs (`needs=("nix",)`). The capabilities are `nix` and `gh`, each
-available when that program is on `PATH`; any other name never is.
-Where a capability is missing, the check is skipped and the output says
-so.
+reported instead of being ignored. A check that needs the `nix` or
+`gh` program runs only when that program is on `PATH`; without it, the
+check is skipped and the output says so. A plugin check declares this
+with `needs=("nix",)`; a name other than `nix` or `gh` is never
+available.
 
 ## Pins
 
@@ -804,10 +814,11 @@ factcheck pin-gen README.md --id install-steps --heading Install
 factcheck pin-show              # one line per pin: "id file:lo-hi" and the region's first non-blank line
 ```
 
-`pin-show` exits 1 when any pin does not resolve, so a script can treat
-that as drift. Without `--contains`, `pin-gen` sets the pin's `contains`
-to the region's first non-blank line, or, for a `heading` pin, the first
-non-blank line under the heading.
+`pin-show` exits 1 when any pin does not resolve, so a script can
+detect a pin that no longer points anywhere. Without `--contains`,
+`pin-gen` sets the pin's `contains` to the region's first non-blank
+line, or, for a `heading` pin, the first non-blank line under the
+heading.
 
 ## Marked blocks and mirrors
 
@@ -815,8 +826,11 @@ The book's [Keeping copies in step](book/src/keeping-copies-in-step.md)
 chapter runs these, and pins, on a small repository; the wiki's
 [guide](wiki/guides/keeping-copies-in-step.md) says when to use which.
 
-A marked block is a region of a file between two marker comments. The
-markers render as nothing in markdown and do nothing in code:
+Marked blocks and mirrors keep a passage that appears in more than one
+file identical: factcheck reports a copy that differs, and a fixer
+rewrites it. A marked block is a region of a file between two marker
+comments. The markers render as nothing in markdown and do nothing in
+code:
 
 ```md
 <!-- block:write-plainly -- copied from AGENTS.md; edit it there -->
@@ -1022,7 +1036,9 @@ global git config.
 
 ## Provenance: parity with check_docs.py
 
-factcheck is a generalized version of `check_docs.py`, a checker that <!-- path-ok: the ancestor checker, in another repo -->
+This section records where factcheck came from; using factcheck does
+not need it. factcheck is a generalized version of
+`check_docs.py`, a checker that <!-- path-ok: the ancestor checker, in another repo -->
 lived inside the NixOS repository it checked. That repository switched
 to factcheck on 2026-10-30. Before the switch, every check it had was
 assigned a new home, so that none would be lost:
@@ -1073,15 +1089,19 @@ Each of these notes records a decision made after a bug.
 
 ## Development
 
+This section is for working on factcheck itself.
+
 ```sh
 scripts/check                 # the tests, the short-names check, the registry listing, and the self-check
 python3 tests/run_parallel.py # the tests alone, one process per test file (TEST_JOBS sets how many at once)
 nix develop                   # a shell with Python 3.11, the oldest supported version, plus git, gh and jq
 ```
 
-The flake also installs `factcheck-test`, which runs this test suite
-from the installed package, so a repository that pins factcheck as a
-flake input can run factcheck's tests against its own environment.
+Installing factcheck from the nix flake also installs a second command,
+`factcheck-test`, which runs factcheck's own test suite against the
+installed copy. A repository that uses factcheck as a flake input can
+run `factcheck-test` to confirm that the pinned factcheck passes its
+tests when built with that repository's nixpkgs.
 
 The short-names check (`scripts/short_names.py check`) fails on a
 one-character variable name in a Python file the baseline does not list,
