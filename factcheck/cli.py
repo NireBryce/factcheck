@@ -3,14 +3,18 @@
 The subcommand table IS the check registry: `factcheck <check-name>` runs
 one check, `factcheck check` runs them all in registered order, and
 `factcheck checks` lists what is registered (built-ins and plugins). A
-`--skip=name` that names no check is an error, not a no-op, and every
-skip -- explicit or capability-driven -- is printed, never silent. A
-bundled plugin (`factcheck.bundled`) is registered but runs only where
-`[plugins] bundled` lists it; run by name while off, it refuses rather
+`--skip=name` that names no check is an error. Every `--skip` and every
+capability skip is printed; a check in `[checks] disabled` is left out of
+`check` without a line, because the config already records that
+decision. A bundled plugin (`factcheck.bundled`) is registered but runs
+only where `[plugins] bundled` lists it; run by name while off, it refuses rather
 than report a findings-less pass.
 
-Exit codes: 0 = clean or only REVIEW findings (stated in the output), 1 =
-any hard finding, 2 = usage error.
+Exit codes: 0 = no findings or only REVIEW findings (the output says
+which), 1 = at least one hard finding, 2 = the run could not do its job:
+a usage error, a config or plugin error, or a check that could not run
+(no git checkout, a file that is not UTF-8, a check that returned
+something other than Findings).
 """
 import dataclasses
 import sys
@@ -20,13 +24,14 @@ from . import capabilities, checks, config, fixers, gitfiles, plugins, registry
 from .findings import Finding, see_lines
 from .textfile import NotText, read_text
 
-# Commands the ancestor tool had under another name. A user (or a doc)
-# reaching for the old verb gets the new one, not "unknown command".
+# Commands that had another name in the nixos-configs script factcheck
+# was extracted from. A user (or a doc) reaching for the old name gets
+# the new one, not "unknown command".
 RENAMED = {
     'gen-contents': (
         "`gen-contents` is now `factcheck fix-contents <page.md...>`: it "
-        "takes the pages to rewrite. There is deliberately no whole-tree "
-        "form, which would add Contents blocks to pages exempt from them."),
+        "takes the pages to rewrite. There is no whole-tree form, because "
+        "it would add Contents blocks to pages exempt from them."),
 }
 
 USAGE = """\

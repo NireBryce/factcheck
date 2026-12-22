@@ -10,10 +10,10 @@ line, for files such as skills that keep the date out of their opening
 lines). A scope it does not list is not checked, except `pages`, which is
 checked at `top`.
 
-This is the presence-and-shape half of the convention -- extractable and
-mechanical. It is NOT a claim that the date is still accurate: telling
-whether a page's *content* has moved on since that date needs a human
-reading the diff, which is what the siblings staleness guard is for."""
+This checks that the line is present and well formed, not that the date
+is accurate: whether a page's content changed after its date is not
+something a check can tell. The bundled `siblings` check compares the
+dates of a page and its condensed sibling."""
 import datetime
 import re
 

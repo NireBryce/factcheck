@@ -9,8 +9,9 @@ import re
 
 
 def glob_regex(pattern):
-    """A repo-relative path glob as a compiled regex (anchored at the end;
-    callers match against `re`-full-ish relative paths)."""
+    """A repo-relative path glob as a compiled regex. The regex ends in
+    `\\Z`, so `.match(rel_path)`, which every caller uses, tests the whole
+    path."""
     out, i = [], 0
     while i < len(pattern):
         c = pattern[i]

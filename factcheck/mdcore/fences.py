@@ -1,12 +1,13 @@
 """One definition of "inside a fenced code block".
 
-The ancestor tool's scripts each carried their own fence handling -- with
-three different ideas of what opens a fence and none of them matching
-CommonMark on when a fence closes, and one pattern defined twice in the
-same file with the later one silently winning. This module is the one
-definition; checks that care about fences go through it.
+Every check that skips or reads fenced code goes through this module, so
+all of them agree on where a fence opens and closes. (The nixos-configs
+scripts factcheck replaced each had their own fence rules, and they
+disagreed.)
 
-The rules are CommonMark's, for a line-based reading (no container blocks):
+The rules are CommonMark's, applied line by line. Container blocks are
+not parsed, so a fence inside a blockquote (`> ```) or a list item
+indented 4 or more spaces is not recognized:
 
 - A fence opens on a line indented at most 3 spaces that starts with 3 or
   more backticks or tildes. A backtick fence's info string may not itself

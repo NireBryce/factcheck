@@ -33,6 +33,9 @@ def main(arguments):
     base = BASE
     if "--base" in arguments:
         base_index = arguments.index("--base")
+        if base_index + 1 >= len(arguments):
+            print(__doc__)
+            return 2
         base = arguments[base_index + 1]
         arguments = arguments[:base_index] + arguments[base_index + 2:]
     if len(arguments) != 1:

@@ -1,8 +1,9 @@
 """docrefs: four cross-reference shapes the narrower checks miss, plus the
 bare-count rule.
 
-- `just <module> <helper>` where the helper names no recipe in that just
-  module (recipes only looks up the first word).
+- `just agent <helper>` where the helper names no recipe in the just
+  module at `agent-module` (the `recipes` check looks up only the first
+  word, `agent`). Other modules are not checked.
 - a `<skills-dir>/<name>` path, or an unquoted hyphenated "skill
   some-name", naming no skill directory. Hyphenated only: a plain "skill
   set" is prose.
@@ -41,8 +42,12 @@ QUOTED_SECTION = re.compile(
 MD_REF = re.compile(r'`([\w./-]+\.md)`|\]\(([\w./-]+\.md)(?:#[^)]*)?\)')
 SENTENCE_SPLIT = re.compile(r'(?<=[.!?])\s+(?=[A-Z])|\n\s*\n')
 
-# Number words a bare-count claim can use. "two"/"2" is deliberately
-# absent from the matchable set (it is the pair idiom); three up.
+# Number words for a bare count. "two" is listed only so that a word's
+# value is its index + 2; the pattern uses COUNT_WORDS[1:], because "two
+# files" is usually the pair idiom, not a tally that goes stale.
+# BARE_COUNT: a count of 3 or more, at most one other word, then a
+# countable noun ("five files", "12 NixOS hosts"). `(?<!\bof )` skips
+# the M in "N of M modules", which is a measurement.
 COUNT_WORDS = ('two three four five six seven eight nine ten eleven twelve '
                'thirteen fourteen fifteen sixteen seventeen eighteen '
                'nineteen twenty').split()
@@ -117,8 +122,8 @@ def check_docrefs(root, cfg):
     nouns = s.get('count-nouns',
                   ['files', 'modules', 'subdirectories', 'hosts', 'recipes',
                    'skills'])
-    # No default beyond empty: the source repo's lessons tree and
-    # -history pages both used to sit here (#20).
+    # `exempt`: regexes over repo-relative paths whose BARE COUNT findings
+    # are skipped. Empty by default.
     exempt = [re.compile(rx) for rx in s.get('exempt', ())]
     # Every configured skills dir, as `skills` reads them.
     real, skills_dirs = skill_dirs(root, cfg)
