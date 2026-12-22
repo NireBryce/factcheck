@@ -23,7 +23,7 @@
 #    a tree-ish also counts untracked and ignored files that tree-ish would
 #    overwrite:
 #    clean tree -> allow silently (nothing to lose; this is the ship skill's
-#    `reset --hard origin/main` recovery after `git branch <b>`);
+#    `reset --hard origin/experimental` recovery after `git branch <b>`);
 #    dirty tree -> DENY, listing the dirty paths and telling the model to ask
 #    the user. Deny, not ask, because an ask is a silent no-op under
 #    --permission-mode auto, while a deny reaches the model in every mode.
