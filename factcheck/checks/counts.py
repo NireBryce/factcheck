@@ -12,7 +12,7 @@ past such as "three hosts were removed" is not read as one."""
 import re
 
 from ..config import without_symlinks
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..registry import check
 from ..textfile import read_text
 
@@ -104,13 +104,14 @@ def check_counts(root, cfg):
         text = read_text(path)
         for rx, kind in _claim_patterns(noun, classes):
             for match in rx.finditer(text):
+                where = at_line(path, text, match.start())
                 words = [group for group in match.groups()
                          if group is not None]
                 if kind == 'total':
                     claimed, actual = _num(words[0]), values['total']
                     if claimed != actual:
                         findings.append(Finding(
-                            'STALE', str(path),
+                            'STALE', where,
                             f"'{match.group(0)}' says {claimed} {noun} but "
                             f"{source} defines {actual}", sep='    '))
                 elif kind == 'class':
@@ -118,7 +119,7 @@ def check_counts(root, cfg):
                     claimed, actual = _num(words[0]), values[cls]
                     if claimed != actual:
                         findings.append(Finding(
-                            'STALE', str(path),
+                            'STALE', where,
                             f"'{match.group(0)}' says {claimed} {cls} {noun} "
                             f"but {source} defines {actual}", sep='    '))
                 else:
@@ -126,12 +127,12 @@ def check_counts(root, cfg):
                     total, cls = _num(words[1]), words[2].lower()
                     if lead > total:
                         findings.append(Finding(
-                            'STALE', str(path),
+                            'STALE', where,
                             f"'{match.group(0)}' -- {lead} exceeds {total}",
                             sep='    '))
                     if total != values[cls]:
                         findings.append(Finding(
-                            'STALE', str(path),
+                            'STALE', where,
                             f"'{match.group(0)}' says {total} {cls} {noun} but "
                             f"{source} defines {values[cls]}", sep='    '))
     return findings

@@ -57,13 +57,12 @@ chapter explains the same steps from the user's side.
    `Finding` objects returns 2. Paths are rewritten relative to the root
    (`_repo_relative`). A `NotText` stops the run at once with 2; a
    `NotAGitCheckout` prints a `skipped` line, and the run exits 2.
-8. Prints every finding, then the advice lines (`see_lines` in
-   `factcheck/findings.py`), then a status line, and returns 0, 1 or 2
+8. Prints the findings and advice in the layout `--format` picks
+   (`factcheck/report.py`), then a status line, and returns 0, 1 or 2
    (the book's [Findings](../../book/src/findings.md) says what each
    means).
 
-Findings print after every check has run, in the registry's order;
-skip lines print first.
+Findings print after every check has run; skip lines print first.
 
 ## Registration
 

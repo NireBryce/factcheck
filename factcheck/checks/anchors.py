@@ -5,7 +5,7 @@ whose file exists and whose fragment does not; this check reports that
 link."""
 import urllib.parse
 
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..markers import is_markdown
 from ..mdcore.links import destination, link_targets
 from ..mdcore.slugs import github_slug
@@ -34,7 +34,8 @@ def check_anchors(root, cfg):
     cache = {}
     findings = []
     for path in cfg.scope('docs'):
-        for link in link_targets(read_text(path)):
+        text = read_text(path)
+        for link in link_targets(text):
             target = destination(link.group(1))
             if target.startswith(('http://', 'https://', 'mailto:')):
                 continue
@@ -57,7 +58,7 @@ def check_anchors(root, cfg):
                 cache[resolved] = _page_anchors(resolved)
             if frag not in cache[resolved]:
                 findings.append(Finding(
-                    'BROKEN ANCHOR', str(path),
+                    'BROKEN ANCHOR', at_line(path, text, link.start()),
                     f"({target}) -> {resolved} has no heading matching "
                     f"#{frag}", see=SEE))
     return findings

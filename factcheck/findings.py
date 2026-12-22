@@ -4,10 +4,11 @@ A finding is a message with a tag and a path. `review=True` marks a finding
 the check can't be sure of, which a reader has to judge. It never fails a
 run: when a run has only REVIEW findings, it says so and exits 0.
 
-Each finding prints as one line: its tag, its path, then its message. A
+`str(finding)` is one line: its tag, its path, then its message. A
 REVIEW finding prints `REVIEW` in place of the tag, so `grep -v '^REVIEW'`
 leaves only the hard ones. The CLI rewrites the files a finding names
-relative to the repository root before it prints (`cli._repo_relative`).
+relative to the repository root before it prints (`cli._repo_relative`), and
+`factcheck/report.py` lays out a run's findings.
 """
 from dataclasses import dataclass
 
@@ -38,12 +39,15 @@ class Finding:
         return f"{self.tag}{self.sep}{self.path}: {self.message}"
 
 
-def see_lines(findings):
-    """One `-> TAG / TAG: see <advice>` line per distinct piece of see
-    advice carried by the findings, in first-seen order, listing every tag
-    that carries it. The runner prints these after the findings, so a
-    finding says where to go without every line repeating it. Findings
-    with no advice add no line."""
+def at_line(path, text, offset):
+    """`path:line` for the character at `offset` in `text`, for the `path`
+    of a finding about a regex match in the file."""
+    return f"{path}:{text.count(chr(10), 0, offset) + 1}"
+
+
+def advice_by_text(findings):
+    """{advice: [tag]} for the `see` advice the findings carry, in the order
+    it first appears, with every tag that carries it."""
     by_advice = {}
     for finding in findings:
         if not finding.see:
@@ -51,5 +55,14 @@ def see_lines(findings):
         tags = by_advice.setdefault(finding.see, [])
         if finding.tag not in tags:
             tags.append(finding.tag)
+    return by_advice
+
+
+def see_lines(findings):
+    """One `-> TAG / TAG: see <advice>` line per distinct piece of see
+    advice carried by the findings, in first-seen order, listing every tag
+    that carries it. The runner prints these after the findings, so a
+    finding says where to go without every line repeating it. Findings
+    with no advice add no line."""
     return [f"  -> {' / '.join(tags)}: see {advice}"
-            for advice, tags in by_advice.items()]
+            for advice, tags in advice_by_text(findings).items()]

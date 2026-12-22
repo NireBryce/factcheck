@@ -40,14 +40,14 @@ class PrintedPaths(unittest.TestCase):
     def test_links_finding_names_paths_from_the_root(self):
         status, out = run('--root', str(self.root), 'links')
         self.assertEqual(status, 1, out)
-        self.assertIn('BROKEN LINK  README.md: (docs/install.md) -> '
+        self.assertIn('BROKEN LINK  README.md:3: (docs/install.md) -> '
                       'docs/install.md does not exist\n', out)
 
     def test_no_check_prints_the_checkout_path(self):
         status, out = run('--root', str(self.root), 'check')
         self.assertEqual(status, 1, out)
-        self.assertIn('BROKEN LINK  README.md:', out)
-        self.assertIn('BROKEN ANCHOR  README.md:', out)
+        self.assertIn('BROKEN LINK  README.md:3:', out)
+        self.assertIn('BROKEN ANCHOR  README.md:3:', out)
         self.assertNotIn(str(self.root), out)
 
 

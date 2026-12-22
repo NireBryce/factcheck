@@ -21,8 +21,8 @@ import sys
 from pathlib import Path
 
 from . import (capabilities, checks, config, fixers, gitfiles, pintool,
-               plugins, registry)
-from .findings import Finding, see_lines
+               plugins, registry, report)
+from .findings import Finding
 from .textfile import NotText
 
 # Commands that had another name in the nixos-configs script factcheck
@@ -58,6 +58,9 @@ global options:
   --config PATH        config file location (default: <root>/.agents/factcheck;
                        legacy <root>/factcheck.toml still read)
   --skip=a,b           leave named checks out of `check`
+  --format NAME        `lines` prints one line per finding, `grouped` puts each
+                       file's findings together; `auto` (default) is grouped
+                       on a terminal and lines everywhere else
 """
 
 def _capability_skips():
@@ -177,12 +180,15 @@ def _refusal(cmd, cfg, skip):
     return None
 
 
-def _report(cmd, findings, no_git, out):
+def _report(cmd, findings, no_git, layout, out):
     """Prints a run's findings and status line; returns the exit code.
-    `no_git` names the checks that could not run without a git checkout."""
-    for finding in findings:
-        out.write(str(finding) + '\n')
-    for line in see_lines(findings):
+    `no_git` names the checks that could not run without a git checkout, and
+    `layout` is 'lines' or 'grouped'."""
+    is_grouped = layout == 'grouped' and bool(findings)
+    printed = (report.grouped(findings, report.terminal_width(),
+                              report.use_color(out), finished=not no_git)
+               if is_grouped else report.lines(findings))
+    for line in printed:
         out.write(line + '\n')
     hard = [finding for finding in findings if not finding.review]
     if no_git:
@@ -192,13 +198,13 @@ def _report(cmd, findings, no_git, out):
         return 2
     if not findings:
         out.write(f"{cmd}: no findings\n")
-    elif not hard:
+    elif not hard and not is_grouped:
         out.write(f"{cmd}: only REVIEW findings (heuristic, needs a human "
                   f"look) -- not failing on those alone\n")
     return 1 if hard else 0
 
 
-def _run_checks(cmd, root, cfg, skip, out):
+def _run_checks(cmd, root, cfg, skip, out, layout='lines'):
     if cmd == 'checks':
         return _list_checks(cfg, out)
 
@@ -242,7 +248,7 @@ def _run_checks(cmd, root, cfg, skip, out):
 
     if cmd == 'check' and skip:
         out.write(f"check: skipped {', '.join(sorted(skip))} (--skip)\n")
-    return _report(cmd, all_findings, no_git, out)
+    return _report(cmd, all_findings, no_git, layout, out)
 
 
 def _summary(name, fn):
@@ -328,6 +334,7 @@ class _Args:
     root: str | None = None
     config: str | None = None
     skip: set[str] = dataclasses.field(default_factory=set)
+    format: str = 'auto'
     help: bool = False
 
 
@@ -340,12 +347,15 @@ def _parse_args(argv):
     words = iter(argv)
     for word in words:
         option, equals, value = word.partition('=')
-        if option in ('--root', '--config'):
+        if option in ('--root', '--config', '--format'):
             if not equals:
                 value = next(words, None)
                 if value is None:
                     raise _UsageError(f"{word} needs a value")
             setattr(args, option[2:], value)
+            if args.format not in report.FORMATS:
+                raise _UsageError(f"--format is auto, lines or grouped, not "
+                                  f"{args.format!r}")
         elif word in ('-h', '--help'):
             args.help = True
         elif option == '--skip' and equals:
@@ -468,4 +478,5 @@ def main(argv=None, out=None):
         return 2
     if _takes_files(cmd):
         return _run_on_files(cmd, root, cfg, args.positional[1:], out)
-    return _run_checks(cmd, root, cfg, args.skip, out)
+    return _run_checks(cmd, root, cfg, args.skip, out,
+                       report.choose(args.format, out))
