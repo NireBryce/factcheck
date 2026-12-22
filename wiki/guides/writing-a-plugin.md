@@ -33,7 +33,8 @@ plugin this page tests.
 - Hard finding only when the check is sure; otherwise `review=True`.
 - Register with `@check('name')`; return a list of `Finding` objects.
 - Read files with `cfg.scope(...)` and `factcheck.textfile.read_text`;
-  read settings with `cfg.section('name')`.
+  read settings with `cfg.section('name')` and declare them with
+  `reads=`, so `config-keys` catches a misspelled key.
 - Test with `factcheck.testing` (`Tree`, `run_check`): one case it must
   catch, one it must pass, inputs copied from real docs.
 - Break the check on purpose and watch the test fail.
@@ -85,6 +86,11 @@ test below is written for that plugin. The rest of the plugin API is:
   follows the repository's scope settings and never reads a symlink.
 - Read the check's own settings with `cfg.section('todo')`, which is
   the `[todo]` table of the config, or an empty one.
+- Declare the settings the check reads with
+  `@check('todo', reads={'todo': ('pattern',)})`. The `config-keys`
+  check then reports a key in `[todo]` that the check does not read,
+  such as a misspelled one. Without `reads`, `config-keys` accepts any
+  key in `[todo]`.
 - Give a finding advice with `see='...'`. factcheck prints it once after
   all the findings, for each kind of finding.
 - `@check('name', needs=('gh',))` makes factcheck skip the check, and

@@ -101,7 +101,8 @@ def _bottom_line(lines):
     return False
 
 
-@check('dates', order=110)
+@check('dates', order=110,
+       reads={'dates': ('line', 'scopes', 'exempt')})
 def check_dates(root, cfg):
     """A page whose only heading is the title itself still needs the line --
     there's no exemption for a short page. A `top` file with no title line

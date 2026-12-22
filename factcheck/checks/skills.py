@@ -36,7 +36,8 @@ def unknown_skill_where(name, dirs):
     return f"names no directory under {', '.join(dirs)}"
 
 
-@check('skills', order=40)
+@check('skills', order=40,
+       reads={'skills': ('dirs',)})
 def check_skills(root, cfg):
     real, dirs = skill_dirs(root, cfg)
 

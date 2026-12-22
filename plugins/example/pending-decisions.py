@@ -21,7 +21,7 @@ from factcheck.findings import Finding
 from factcheck.registry import check
 
 
-@check('pending-decisions')
+@check('pending-decisions', reads={'pending-decisions': ('pattern',)})
 def check_pending_decisions(root, cfg):
     pattern = cfg.section('pending-decisions').get('pattern')
     if not pattern:

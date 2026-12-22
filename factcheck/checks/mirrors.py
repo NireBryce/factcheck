@@ -133,7 +133,8 @@ def compare(root, mirror):
         f"{mirror['id']}`")
 
 
-@check('mirrors', order=106)
+@check('mirrors', order=106,
+       reads={'mirrors': ('*',)})
 def check_mirrors(root, cfg):
     """Vacuous with no mirrors configured."""
     try:

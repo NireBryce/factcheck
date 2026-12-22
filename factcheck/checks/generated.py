@@ -9,7 +9,8 @@ from ..fixers import fixer
 from ..registry import check
 
 
-@check('generated', order=130)
+@check('generated', order=130,
+       reads={})
 def check_generated(root, cfg):
     findings, _notes = genregions.run(root, cfg.scope('pages'), write=False)
     return findings
