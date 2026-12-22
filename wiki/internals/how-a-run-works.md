@@ -54,9 +54,8 @@ chapter explains the same steps from the user's side.
    and calls each remaining check's function with `(root, cfg)`.
 7. Validates each result (`_findings_of`): anything but an iterable of
    `Finding` objects returns 2. Paths are rewritten relative to the root
-   (`_repo_relative`). A `NotText` from a check stops the run at once
-   with 2 and prints no findings; a `NotAGitCheckout` prints a
-   `skipped` line, and the run goes on but exits 2.
+   (`_repo_relative`). A `NotText` stops the run at once with 2; a
+   `NotAGitCheckout` prints a `skipped` line, and the run exits 2.
 8. Prints every finding, then the advice lines (`see_lines` in
    `factcheck/findings.py`), then a status line, and returns 0, 1 or 2
    (the README's [Findings](../../README.md#findings) says what each
@@ -107,9 +106,10 @@ several definitions of a fence that disagreed.
 - `Config.scope` (`factcheck/config.py`) returns a scope's files: sorted,
   without symlinks and without anything under `.git`. Every check that
   reads a scope's files does so through this method, so no check can
-  read a page twice through a symlink to it (for example a `README.md`
-  symlinked to `00-INDEX.md`). Checks that read
-  all git-tracked files use `gitfiles` instead.
+  read a page twice through a symlink to it. A check that globs a
+  directory itself (`docrefs`, `rules`, `skill-files`, `lessons-index`,
+  `counts`) drops symlinks the same way with `config.without_symlinks`. Checks that read all git-tracked
+  files use `gitfiles` instead.
 - `factcheck/gitfiles.py` lists git-tracked files. A check that calls it
   outside a git checkout raises `NotAGitCheckout`, which the run reports
   as a check that could not run.

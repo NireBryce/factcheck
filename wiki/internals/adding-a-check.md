@@ -34,7 +34,9 @@ steps follow are in `AGENTS.md`, mainly "Before calling it done" and
   of keeping docs, such as a date line on every page. It runs only where
   `[plugins] bundled` lists it. Add its config keys to `OWN_KEYS` in
   `factcheck/bundled/__init__.py`, so a config that sets them while the
-  plugin is off fails.
+  plugin is off fails. A check that reads another bundled plugin's
+  section goes in `ALSO_READ_BY` there, or `tests/test_bundled.py`
+  fails.
 - **This repository's own plugin** (`plugins/`): the check tests
   factcheck's own docs, such as the README's checks table or the book's
   `SUMMARY.md`. It is not part of the tool, and `.agents/factcheck`

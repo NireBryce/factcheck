@@ -105,8 +105,10 @@ _Last modified: 2026-12-08_
   malformed or not a real date, or whose date is in the future. It
   cannot tell whether the date is still accurate; that is the editor's
   responsibility.
-- **The LLM notice** comes next: the one-line `llm-notice` block,
-  markers and text copied from `.agents/blocks/llm-notice.md`. It tells
+- **The LLM notice** comes next: the one-line `llm-notice` block from
+  `.agents/blocks/llm-notice.md`. To add it, write the block's two
+  markers with nothing between them and run
+  `python3 -m factcheck fix-blocks <page>`, which fills in the text. It tells
   a reader that an LLM wrote the page before they rely on it; the
   README's longer notice says how the text is checked. The
   `required-blocks` check fails a page without it or with text above

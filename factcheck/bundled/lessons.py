@@ -57,6 +57,7 @@ lessons-map file) as its own plugin, registered as `lessons`.
 import posixpath
 import re
 
+from ..config import without_symlinks
 from ..findings import Finding
 from ..gitfiles import NotAGitCheckout, tracked_files
 from ..mdcore import fences
@@ -135,7 +136,8 @@ def check_lessons_index(root, cfg):
                     f"{marker}{number} has no `{field}:`"))
 
     articles = {}
-    for article in sorted(art_dir.glob('*.md')) if art_dir.is_dir() else []:
+    for article in (without_symlinks(art_dir.glob('*.md'), art_dir)
+                    if art_dir.is_dir() else []):
         rel = article.relative_to(root).as_posix()
         if article.name in exempt or article == page:
             continue
@@ -265,8 +267,9 @@ def table_findings(root, cfg, page_rel):
                 findings.append(Finding(
                     'UNKNOWN HOME', where, f'skill `{name}` has no directory'))
                 continue
-            bodies += [p.read_text(errors='replace')
-                       for p in sorted(skills[name].rglob('*.md'))]
+            bodies += [skill_file.read_text(errors='replace')
+                       for skill_file in without_symlinks(
+                           skills[name].rglob('*.md'), skills[name])]
         if tracked is not None:
             for m in path_rx.finditer(home):
                 tok = m.group(1)

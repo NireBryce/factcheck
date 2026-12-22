@@ -11,6 +11,7 @@ scoping and the deliberate "all"/"of the" requirement that keeps
 historical prose ("three hosts were removed") out of scope."""
 import re
 
+from ..config import without_symlinks
 from ..findings import Finding
 from ..registry import check
 from ..textfile import read_text
@@ -60,7 +61,7 @@ def _counter_value(name, root, cfg):
     if isinstance(declared, int):
         return declared
     if isinstance(declared, dict) and 'glob' in declared:
-        return len(list(root.glob(declared['glob'])))
+        return len(without_symlinks(root.glob(declared['glob']), root))
     if name in COUNTERS:
         return COUNTERS[name](root, cfg)
     return None

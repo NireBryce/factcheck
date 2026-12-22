@@ -323,8 +323,15 @@ Two config mistakes also stop the run with exit status 2:
   `[contents] exempt` while `contents` is not in `[plugins] bundled`
   (the message names the `bundled` line to add). Without this error, a
   config that lost its `bundled` line would stop checking what it
-  describes and still pass. `OWN_KEYS` and `SHARED` in
-  `factcheck/bundled/__init__.py` list these settings.
+  describes and still pass.
+
+A setting another check also reads is accepted while that check is on:
+`[dates] line` while `contents` or `siblings` is on, `drift` is enabled
+or `[skill-files] last-modified` is set; `[siblings] suffix` while
+`restatement` is enabled; `[lessons] page` while `history` is on. These
+lists are kept in `factcheck/bundled/__init__.py` (`OWN_KEYS`,
+`ALSO_READ_BY`), and a test fails when a check reads a bundled plugin's
+section without being listed.
 
 To keep a bundled plugin off and keep its settings, list it in
 `[checks] disabled`.
@@ -665,8 +672,9 @@ Each of these notes records a decision made after a bug.
   `README.md` that points at an index page, would otherwise be counted
   twice and could look like page pairs nobody wrote. One function
   (`Config.scope`) walks the document tree and makes this decision for
-  every scope. A check that globs a directory itself does not get it:
-  `docrefs`, `rules`, `skill-files`, `lessons-index` and `counts` do.
+  every scope, and a check that globs a directory itself, such as the
+  skills or rules directory, filters the result through
+  `config.without_symlinks`, which applies the same rule.
 - **There is one definition of a code fence** (`mdcore.fences`,
   following CommonMark's line rules). Every check uses it, so no two
   checks disagree about whether a line is inside a fence; the scripts
@@ -679,7 +687,7 @@ Each of these notes records a decision made after a bug.
   in the document in order, not only the ones a link points at.
 - **A passing run does not show that a check works.** A check is
   added together with a fixture test of the case it exists to catch, in
-  the same change. `summaries` has no such test yet.
+  the same change.
 
 ## Development
 
