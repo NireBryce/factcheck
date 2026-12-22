@@ -10,22 +10,25 @@ Some text has to appear in more than one file: a bug-reporting policy in
 the README and in the contributing guide, install steps in two guides, a
 table of every command in the README. A copy edited by hand drifts from
 its original the first time someone changes one and forgets the other.
-factcheck keeps such copies identical, and its fixers rewrite them from
-their source.
+factcheck reports a copy that differs from its source, and its fixers
+rewrite the copy from the source when you run them.
 
-This chapter builds a small repository and uses three of the ways
-factcheck does this: a block library, a mirror and a pin. The fourth, a
-generated region, is a table rendered by a plugin; the next chapter,
+This chapter builds a small repository and uses two ways of keeping
+copies identical, a block library and a mirror, plus a pin, which keeps
+a reference to a region valid. The fourth way, a generated region, is a
+table rendered by a plugin; the next chapter,
 [Generating a table](generating-a-table.md), builds one. Like the
-walk-through, this chapter is run by the test suite, so the output shown
-is what factcheck prints.
+[walk-through](walkthrough.md), this chapter is run by the test suite,
+so the output shown is what factcheck prints.
 
 ## A marked block
 
 A marked block is a region of a file between two HTML comments that
 name it, `<!-- block:NAME -->` and `<!-- /block:NAME -->`. The comments
-render as nothing, so a reader sees only the text between them. Every
-other mechanism in this chapter is built on marked blocks.
+render as nothing, so a reader sees only the text between them. A block
+library works only on marked blocks. A mirror or a pin can also name a
+marked block, which is the most reliable way for them to find a
+region.
 
 Create a repository with a README and a contributing guide. Both explain
 how to report a bug, in a block named `bug-reports`:
@@ -211,10 +214,12 @@ $ factcheck check
 check: no findings
 ```
 
-`fix-mirrors all` copies every mirror at once. A mirror's source and
-target can also be a heading's section or a range of lines, but a block
-on both sides is the safest selector: a heading selector includes the
-heading line, so the two headings would have to match too.
+`fix-mirrors all` copies every mirror's source over its target. A
+mirror's source and target can also be a heading's section, a single
+`line`, or the lines from one matching text to another (`start` and
+`end`). A block on both sides is the safest selector, because a heading
+or `start`/`end` selector includes its boundary lines, so the two
+headings would have to match too.
 
 ## A pin
 
@@ -244,8 +249,9 @@ heading = "Bugs"
 contains = "<!-- block:bug-reports -->"
 ```
 
-`contains` is text the region must still hold. `pin-show` prints where
-each pin resolves today:
+`contains` is text the region must still hold; if an edit removes it,
+the `pins` check fails. `pin-show` prints where each pin resolves
+today:
 
 <!-- walkthrough: run -->
 ```console
@@ -265,8 +271,9 @@ $ echo $?
 1
 ```
 
-The pin fails instead of pointing at the wrong text. Update the pin's
-`heading` to the new name, or put the heading back.
+The `pins` check reports the broken pin, so whatever uses it learns the
+region is gone. Update the pin's `heading` to the new name, or put the
+heading back.
 
 ## Which to use
 

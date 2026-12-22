@@ -24,7 +24,7 @@ _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
 Every change lands on `experimental`, the default branch, through a PR.
 A promotion is a PR from `experimental` to `main` that the user merges,
-with a merge commit, once the work is verified; `main` moves no other
+with a merge commit, when they decide `experimental` is ready; `main` moves no other
 way, and release tags go on it. `origin/main..origin/experimental` lists
 what the next promotion will carry.
 
@@ -107,8 +107,9 @@ A bundled plugin is a check that ships with factcheck but runs only in a
 repository whose config lists it under `[plugins] bundled`. Checks that
 enforce one way of keeping docs, such as Contents blocks, date lines or
 a lessons index, are bundled plugins, so a repository that keeps its
-docs another way gets no findings from them. Run by name while off, a
-bundled check exits 2 instead of reporting a pass.
+docs another way gets no findings from them. When a bundled check is
+not listed in the config, running it by name prints how to turn it on
+and exits 2, so a switched-off check never reports a pass.
 
 Where: `factcheck/bundled/__init__.py`, `factcheck/registry.py`
 Anchor: `BUNDLED_PACKAGE`

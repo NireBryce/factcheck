@@ -37,13 +37,16 @@ index](../00-INDEX.md).
   page goes, what every page must contain, the two-audiences rule,
   linking, and generated regions.
 - [skills-index.md](skills-index.md) lists every agent skill with what
-  it does and when to use it. It is generated from the skills'
+  it does and when to use it. Its table is generated from the skills'
   frontmatter.
 - [recent-pages.md](recent-pages.md) holds generated tables of the most
   recently created and changed pages.
 - `wiki/meta/scripts/` holds the wiki's scripts. `recent_pages.py`
-  computes the recent-pages tables, and `concepts.py` parses, rotates
-  and briefs the concept pages for the `concepts` check;
+  computes the recent-pages tables. `concepts.py` holds the parser the
+  `concepts` check uses, and its subcommands move old entries to the
+  glossary (`rotate`), print the entries due for review (`brief`) and
+  run the Haiku model passes (`review`, `suggest`); skill
+  `wiki-concepts` explains each.
   `history_candidates.py` and `wiki_churn.py` only print reports.
 
 See also: [../00-INDEX.md](../00-INDEX.md)

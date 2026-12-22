@@ -22,16 +22,19 @@ from a git hook or from CI, it exits with status 1 when a claim is wrong.
 
 This book is for a reader who maintains a repository with markdown docs
 and wants to know whether factcheck fits it. It assumes you can use git
-and a shell. It does not assume you know Python, except in the one step
-that writes a plugin.
+and a shell. It does not assume you know Python, except where a chapter
+writes a plugin: the end of the walk-through and the Generating a table
+chapter.
 
 ## What the book covers
 
 - [A walk-through](walkthrough.md) takes factcheck from installing it to
   running it from a git hook, on a repository you build as you read.
 - [Keeping copies in step](keeping-copies-in-step.md) shows the three
-  ways factcheck keeps text that appears in several files the same:
-  marked blocks, mirrors and pins.
+  ways factcheck keeps text that appears in several files consistent:
+  marked blocks copied from a block library, mirrors that copy one
+  region of a file over another, and pins that keep a config entry
+  pointing at one region of a file.
 - [Generating a table](generating-a-table.md) writes a plugin that
   renders a table from the repository's files, and shows how factcheck
   keeps the hand-written column of that table.

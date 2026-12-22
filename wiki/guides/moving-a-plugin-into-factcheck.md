@@ -65,9 +65,12 @@ checks were moved from core to bundled plugins for that reason.
    plugin's tests covered to a fixture test in factcheck, plus one test
    showing the check reports the case it was written for.
 3. **Show parity on your repository.** Run your plugin and the new check
-   over the same checkout and compare the findings line by line. Then
-   break one thing per finding kind in a throwaway copy, and confirm
-   both report each break. A clean run on a clean tree cannot show that
+   over the same checkout and compare the findings line by line. While
+   both exist, give your plugin's check a different name from the new
+   check (for example `roster-old`): the registry refuses two functions
+   under one name and stops the run with `AssertionError: check 'roster'
+   registered twice`. Then, in a throwaway copy, introduce one error for
+   each tag the check reports, and confirm both report each one. A clean run on a clean tree cannot show that
    the new check still finds anything.
 4. **Propose it.** Open an issue or a PR in factcheck's repository with
    the check, its tests and the parity results.
@@ -76,7 +79,11 @@ checks were moved from core to bundled plugins for that reason.
 5. **Remove the plugin when you move the pin.** Once the check is
    promoted to factcheck's `main`, move your repository's pin to a commit
    that has it and delete your plugin in the same commit, so that no commit of
-   your repository runs both checks or neither.
+   your repository runs both checks or neither. In that commit, also
+   move the plugin's settings to the new check's config keys, and if the
+   check is a bundled plugin, add its name to `[plugins] bundled`. A
+   config that sets a bundled plugin's keys while the plugin is off
+   stops the run with exit status 2.
 
 ## Where factcheck's own checks came from
 

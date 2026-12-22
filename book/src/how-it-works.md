@@ -13,15 +13,17 @@ section ends with a link to the README section that lists every option.
 
 `factcheck check` does the same steps in the same order every time:
 
-1. It finds the repository root: the current directory, or the path
-   given with `--root`.
+1. It takes the repository root to be the current directory, or the
+   path given with `--root`. It does not search upward for `.git`, so
+   run it from the top of the repository.
 2. It reads the config file, `.agents/factcheck` under the root, or the
    file given with `--config`. With no config file, every setting has a
    default.
 3. It loads the plugins the config lists under `[plugins] load`.
 4. It runs every check that is turned on, in a fixed order.
-5. It prints the findings, one line each, then one advice line for each
-   kind of finding.
+5. It prints the findings, one line each, followed by lines starting
+   with `->` that say how to fix them. Each piece of advice prints once,
+   naming every tag it covers.
 6. It exits with status 0, 1 or 2.
 
 `factcheck <check-name>`, such as `factcheck links`, runs one check
@@ -32,16 +34,19 @@ bundled checks are on, and lists the fixers.
 
 A claim is a statement in the docs that a program can test against the
 repository. A link claims that its target file exists. A `#fragment`
-claims that the target page has a heading with that slug. A backticked
+claims that the target page has a heading whose slug (the fragment
+GitHub derives from the heading's text) matches it. A backticked
 `just build` claims that the justfile has a `build` recipe.
 
 A check reads one kind of claim and tests each one. Most checks read
-the files of one scope (see the next section) and need no other
-settings. The checks fall into three groups:
+the files of one scope (see the next section). The checks fall into
+three groups:
 
 - **Core checks** ship with factcheck and test facts any repository
   shares, such as whether a link resolves. `links`, `anchors` and
-  `conflicts` run with no config at all. Others report nothing until the
+  `conflicts` run with no config at all, and `recipes` and `skills` run
+  with no config when the repository has a `justfile` or an
+  `.agents/skills` directory. Others report nothing until the
   config gives them what they need: `paths` waits for `enable = true`,
   because some repositories keep old file names in their docs on
   purpose, and `counts` waits for the counters that say how many of
@@ -68,29 +73,33 @@ for every check that reads that scope. Two scopes matter most:
 - `pages` holds the files that follow a page layout, which the bundled
   page checks enforce.
 
-With no config, both scopes hold every markdown file in the repository.
-factcheck never reads a symlink or anything under `.git`, so a
-`README.md` that links to another page is not read twice.
+With no config, both scopes hold every markdown file under the root,
+whether git tracks it or not, so a dependency directory such as
+`node_modules` is read too unless an exclude removes it. factcheck never
+reads a symlink or anything under `.git`, so a `README.md` that is a
+symlink to another page is not read twice.
 [Quickstart](../../README.md#quickstart) in the README shows the scope
 settings, including excludes.
 
 ## Findings and exit statuses
 
-A finding is one line: a tag in capitals, the file that makes the claim,
-and a message. A finding is one of two kinds:
+A finding is one line: a tag in capitals, the file that makes the claim
+(with a line number when the check has one), and a message. A finding is
+one of two kinds:
 
 - A **hard finding** is a claim factcheck is confident is wrong, such as
   a link to a file that does not exist. Any hard finding makes the run
   exit with status 1.
 - A **REVIEW finding** comes from a heuristic that cannot be sure, such
-  as a backticked name that might be a file a build creates. It starts
-  with `REVIEW` and never fails a run by itself. When a run has only
+  as a backticked name that might be a file a build creates. It prints
+  `REVIEW` in place of its tag and never fails a run by itself. When a run has only
   REVIEW findings, the last line of output says so.
 
 Exit status 0 means no hard findings. Status 1 means at least one hard
 finding. Status 2 means factcheck could not run as asked: an unknown
 command or flag, a config file that is not valid TOML, a plugin path that
-names no file, or a file a check reads that is not UTF-8 text. The message
+names no file, a file a check reads that is not UTF-8 text, or a
+directory that is not a git checkout. The message
 says which. [Findings](../../README.md#findings) in the README lists every
 cause.
 
@@ -98,12 +107,13 @@ A check that needs a program the machine lacks, such as `issue-refs`,
 which calls `gh`, is skipped with a line that says so. `--skip=a,b`
 leaves named checks out of one run, and `[checks] disabled` in the config
 leaves them out of every run. A name that matches no check is an error in
-both places, so a typo cannot skip nothing without anyone noticing.
+both places, so a misspelled name is reported instead of being ignored.
 
 ## Fixers
 
 A fixer rewrites files instead of reporting on them. `check` never runs
-a fixer; you run one by name, on the files you name:
+a fixer. You run one by name, with the arguments the README's checks
+table lists for it; most take the files to rewrite:
 
 - `fix-refs` rewrites references to paths moved with `git mv`.
 - `fix-contents` rewrites a page's `## Contents` list from its headings.
@@ -117,8 +127,9 @@ The README's checks table lists each fixer and its arguments.
 ## Plugins
 
 A plugin is a Python module that registers checks when factcheck imports
-it. The `@check('name')` decorator does all the wiring: the check gets a
-command of its own, a place in `check`'s run, and `--skip` support.
+it. The `@check('name')` decorator is the only registration a check
+needs. With it, the check gets a command of its own, a place in
+`check`'s run, and `--skip` support.
 A plugin check returns a list of `Finding` objects, and factcheck stops
 with status 2 if it returns anything else.
 
