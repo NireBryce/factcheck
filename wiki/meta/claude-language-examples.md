@@ -21,6 +21,7 @@ of factcheck's own PR bodies.
 
 ## Contents
 
+- [Quick facts](#quick-facts)
 - [A section that only gives provenance](#a-section-that-only-gives-provenance)
 - [A narrated sequence](#a-narrated-sequence)
 - [A heading that names the text's own purpose](#a-heading-that-names-the-texts-own-purpose)
@@ -28,6 +29,23 @@ of factcheck's own PR bodies.
 - [A reason told as one consumer's wish](#a-reason-told-as-one-consumers-wish)
 - [A reason that describes the feature](#a-reason-that-describes-the-feature)
 - [A table cell that finishes its column header](#a-table-cell-that-finishes-its-column-header)
+- [A problem stated as if the tool still has it](#a-problem-stated-as-if-the-tool-still-has-it)
+
+## Quick facts
+
+Each habit below has its before and after further down.
+
+- State provenance in one dated line, not in a section.
+- Give steps a reader can repeat, not the story of one session.
+- Open with the instruction, not a heading that announces it.
+- State the consequence; leave out "that matters because".
+- In a "Why", give the general problem first and one consumer as the
+  example.
+- In a "Why", say what was wrong before the change, not what the feature
+  does.
+- Make a table cell a full sentence that reads without its header.
+- When a tool reports a problem, don't write that nothing does. Name what
+  stays silent, or write "without the tool".
 
 ## A section that only gives provenance
 
@@ -180,4 +198,314 @@ After:
 | `conflicts` | Reports conflict markers that a merge left in a doc:
 a `<<<<<<<` or `>>>>>>>` line, ... A finding in prose is hard, and one
 inside fenced code is a REVIEW. ...
+```
+
+## A problem stated as if the tool still has it
+
+These passages are from this repository's own docs. They were rewritten on
+2026-12-22, after the user pointed out the one in the README. Each
+"before" states a problem in the present tense beside text about the tool
+that solves it. A reader takes "nothing reports it" to include that tool,
+and concludes that the tool is broken.
+
+To fix one, name what stays silent (git, the renderer, another program) or
+give the condition ("in a repository without factcheck"), then say what
+the tool does. Keep a sentence such as "nothing runs `fix-blocks` for you"
+when it describes something the tool really does not do.
+
+**Nothing reports it.** Each "before" stands next to a sentence saying
+what factcheck does.
+
+In `README.md`: the rewrite names git as the tool that gives no error.
+
+Before:
+
+```
+Renaming or deleting a file, or changing a config value, does not
+update the prose that mentions it, and nothing flags the stale text.
+factcheck finds those mentions.
+```
+
+After:
+
+```
+When someone renames or deletes a file, or changes a config value, git
+does not check the prose that mentions it, so a stale mention stays until
+a reader notices it. factcheck finds those mentions.
+```
+
+In `book/src/introduction.md`: the rewrite limits the problem to "a
+repository without factcheck".
+
+Before:
+
+```
+Prose goes out of date without any error. Renaming a file does not
+update the sentences that name it, and nothing fails until a reader
+follows the link. Run from a git hook or from CI, factcheck reports the
+wrong claim when the change is committed, and exits with status 1.
+```
+
+After:
+
+```
+Git accepts a commit that renames a file and leaves the old name in the
+docs. In a repository without factcheck, the wrong name stays there until
+a reader notices it. Run from a git hook or from CI, factcheck reports the
+wrong claim when the change is committed, and exits with status 1.
+```
+
+In `factcheck/__init__.py`: the rewrite names the tools that give no
+error, then says that factcheck does.
+
+Before:
+
+```
+Docs go out of date without any error: a rename, a deleted file or a
+changed config leaves the prose that describes it as it was, and nothing
+reports the difference. factcheck extracts structured,
+checkable facts from markdown (link targets, recipe mentions, page
+conventions, set-claims like "enrolls host X") and compares them against
+reality (the filesystem, a justfile, plugin-provided sources).
+```
+
+After:
+
+```
+When a rename, a deleted file or a changed config makes a doc wrong, git
+and the markdown renderer give no error. factcheck does: it extracts
+structured, checkable facts from markdown (link targets, recipe mentions,
+page conventions, set-claims like "enrolls host X") and compares them
+against reality (the filesystem, a justfile, plugin-provided sources).
+```
+
+In `factcheck/checks/counts.py`: the rewrite says what git does not
+compare, then says that this check compares it.
+
+Before:
+
+```
+A change to the roster leaves the prose that counts it as it was, and
+nothing reports the difference, so the check extracts the claim shapes
+and compares them to a *counter*: a registered Python function (from a
+plugin, e.g. a roster parser) or a config-declared value (`total = 5`,
+or `{ glob = "..." }` counting files).
+```
+
+After:
+
+```
+Someone who adds a host to the roster can leave the old number in the
+prose, and git does not compare the two. This check does: it extracts the
+claim shapes and compares them to a *counter*: a registered Python
+function (from a plugin, e.g. a roster parser) or a config-declared value
+(`total = 5`, or `{ glob = "..." }` counting files).
+```
+
+In `factcheck/checks/config_keys.py`: the docstring belongs to the check
+that reports the key, so "not an error anywhere" was false.
+
+Before:
+
+```
+A check reads its settings with `cfg.section(name).get(key, default)`, so
+a misspelled or renamed key is not an error anywhere: the check falls back
+to its default and the setting silently does nothing. This check compares
+the config with the keys that checks and fixers declare with `reads=`
+(`registry.check`, `fixers.fixer`), plus the sections factcheck itself
+reads (`CORE`), and reports the rest.
+```
+
+After:
+
+```
+A check reads its settings with `cfg.section(name).get(key, default)`, so
+when a key is misspelled or renamed, that check runs with its default and
+gives no error. `config-keys` reports the key instead: it compares the
+config with the keys that checks and fixers declare with `reads=`
+(`registry.check`, `fixers.fixer`), plus the sections factcheck itself
+reads (`CORE`), and reports the rest.
+```
+
+**The silent tool is named, but easy to miss.**
+
+In `factcheck/checks/recipes.py`: the reader could take the program name
+`just` for the adverb. `factcheck recipes --help` prints this text.
+
+Before:
+
+```
+Renaming or removing a recipe
+breaks every doc that tells the reader to run the old name, and just
+reports nothing until someone runs it.
+```
+
+After:
+
+```
+Renaming or removing a recipe
+breaks every doc that tells the reader to run the old name. The `just`
+program reports the old name only when someone runs it; this check
+reports it in the doc.
+```
+
+In `book/src/walkthrough.md`: the rewrite opens with git, and says that
+"both" means both links.
+
+Before:
+
+```
+Neither change produces an error: git accepts the rename, and the pages
+still render. A reader who follows either link from the README
+now lands on a missing page or at the top of the install page. factcheck
+reports both:
+```
+
+After:
+
+```
+Git accepts both changes without an error, and the pages still render.
+A reader who follows either link from the README now lands on a missing
+page or at the top of the install page. factcheck reports both links:
+```
+
+In `wiki/concepts/recent.md`: the rewrite says that mdBook is what prints
+no warning.
+
+Before:
+
+```
+An unlisted chapter is a file in the book's source directory that
+`SUMMARY.md` does not link. mdBook builds only the chapters
+`SUMMARY.md` links, so an unlisted chapter is left out of the published
+book with no warning. The `book-summary` check reports one.
+```
+
+After:
+
+```
+An unlisted chapter is a file in the book's source directory that
+`SUMMARY.md` does not link. mdBook leaves it out of the published book
+and prints no warning. The `book-summary` check reports it.
+```
+
+In `plugins/book_summary.py`: the rewrite adds "without this check".
+
+Before:
+
+```
+mdBook builds the book's table of contents from `SUMMARY.md` and renders
+only the chapters it links. A chapter file that `SUMMARY.md` does not
+link is left out of the built site with no warning, so a page can be
+written, reviewed and merged without ever being published. This check
+reports each such file (BOOK UNLISTED).
+```
+
+After:
+
+```
+mdBook builds the book's table of contents from `SUMMARY.md` and renders
+only the chapters it links. It leaves out a chapter file that
+`SUMMARY.md` does not link and prints no warning, so without this check a
+page could be written, reviewed and merged but never published. This check
+reports each such file (BOOK UNLISTED).
+```
+
+**The problem is stated as certain to happen.** Each rewrite gives the
+condition the problem depends on, or says what is missing.
+
+In `book/src/keeping-copies-in-step.md`: the rewrite adds the condition
+"if nobody compares the copies".
+
+Before:
+
+```
+A copy edited by hand drifts from
+its original the first time someone changes one and forgets the other.
+factcheck reports a copy that differs from its source, and its fixers
+rewrite the copy from the source when you run them.
+```
+
+After:
+
+```
+If nobody compares the copies, they
+stop matching the first time someone changes one and forgets the other.
+factcheck compares them: it reports a copy that differs from its source,
+and its fixers rewrite the copy from the source when you run them.
+```
+
+In `book/src/generating-a-table.md`: the rewrite adds the condition "and
+nobody checks it".
+
+Before:
+
+```
+Written by hand, such a table is wrong from the first
+script someone adds without updating it.
+```
+
+After:
+
+```
+If such a table is written by hand and nobody checks
+it, it is wrong as soon as someone adds a script without updating it.
+```
+
+In `.agents/skills/fact-hygiene/SKILL.md`: the rewrite says what is
+missing, which is an error.
+
+Before:
+
+```
+Someone renaming one of those later
+has no way to know the sentence exists.
+```
+
+After:
+
+```
+Someone renaming one of those later
+gets no error that points to the sentence.
+```
+
+In `.agents/skills/fact-hygiene/SKILL.md`: the rewrite says which old
+names factcheck reports and which it does not.
+
+Before:
+
+```
+a name in prose is a reference that breaks silently
+when the thing it names changes.
+```
+
+After:
+
+```
+a name in prose stays as written when the thing it
+names is renamed. factcheck reports a stale file path or skill name, but
+no check reports the old name of a check or a config key in prose.
+```
+
+**A closed gap is told as a story.** The rewrite says what each check does
+today.
+
+In `factcheck/checks/anchors.py`: `factcheck anchors --help` prints this
+text.
+
+Before:
+
+```
+This is the check
+`links` explicitly does not do, and the gap between them is where a wrong
+anchor once sat unnoticed: the file existed, the fragment didn't, and no
+check looked.
+```
+
+After:
+
+```
+The `links` check
+tests only that the target file exists, so it passes a link whose file
+exists and whose fragment does not; this check reports that link.
 ```
