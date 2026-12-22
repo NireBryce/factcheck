@@ -29,7 +29,7 @@ Reading the diff alone is not enough.
    findings:
 
    ```sh
-   python3 -m factcheck check --root <consumer> > /tmp/before.txt   # on origin/main
+   python3 -m factcheck check --root <consumer> > /tmp/before.txt   # on origin/experimental
    python3 -m factcheck check --root <consumer> > /tmp/after.txt    # on the branch
    diff /tmp/before.txt /tmp/after.txt
    ```
@@ -64,12 +64,14 @@ Reading the diff alone is not enough.
   library, and no syntax or standard-library API
   newer than 3.11. CI's 3.11 job catches what review misses.
 - **Check for changes to the plugin API.** A changed signature in `factcheck.findings`,
-  `factcheck.registry`, `factcheck.fixers` or `factcheck.mdcore` breaks
+  `factcheck.registry`, `factcheck.fixers`, `factcheck.mdcore` or
+  `factcheck.textfile` breaks
   consumers' plugins, and one in `factcheck.testing` breaks their tests.
   Does the change say so?
 - **Check that symlinks and code fences are handled centrally.** Documents are found by one shared
-  function, which skips symlinks, and there is one definition of a code
-  fence (`mdcore.fences`). A check that globs files or detects fences on
+  function, which skips symlinks (`Config.scope`, or
+  `config.without_symlinks` for a check that globs a directory itself),
+  and there is one definition of a code fence (`mdcore.fences`). A check that globs files or detects fences on
   its own brings back the bugs those shared pieces exist to prevent.
 - **Check the README.** Did the change make its checks table, config keys or
   examples out of date (AGENTS.md, "A change that makes the README

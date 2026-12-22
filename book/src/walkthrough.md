@@ -11,10 +11,10 @@ its docs the way a rename does, and uses factcheck to find and fix each
 break. It then adds a config file, a plugin of your own and a git hook
 that runs factcheck before every commit.
 
-Run the commands in an empty directory. Each block that starts with `$`
-shows a command and, under it, the output it prints. A block without `$`
-is the content of a file: write it at the path the sentence above it
-names.
+Run the commands in an empty directory. In a block, each line that
+starts with `$` is a command, and the lines under it, up to the next
+`$`, are the output it prints. A block with no `$` lines is the content
+of a file: write it at the path the sentence above the block names.
 
 The test suite runs this chapter, command by command
 (`tests/test_book_walkthrough.py`), so the output shown is the output
@@ -23,16 +23,18 @@ test what the block is; the rendered page does not show it.
 
 ## Install factcheck
 
-factcheck needs Python 3.11 or newer and nothing else. Install it with
-pipx, or with pip if you don't use pipx:
+factcheck needs Python 3.11 or newer and git, and has no Python
+dependencies. Install it with pipx, or with pip if you don't use pipx:
 
 ```sh
-pipx install git+https://github.com/NireBryce/factcheck
+pipx install git+https://github.com/NireBryce/factcheck@main
 ```
 
-With nix, `nix run github:NireBryce/factcheck -- check` runs it without
-installing. In a clone of the factcheck repository, `bin/factcheck` runs
-the same command with no install step.
+With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
+without installing. The pipx and nix commands both use `main`, the
+branch that holds the tested releases. In a clone of the factcheck
+repository, `bin/factcheck` runs the same command with no install
+step.
 
 ## Make a repository to check
 
@@ -46,7 +48,7 @@ $ mkdir docs
 ```
 
 Write three pages. The README links to the install page, and to one
-heading on it:
+heading on it. Save this as `README.md`:
 
 <!-- walkthrough: file README.md -->
 ```md
@@ -56,6 +58,8 @@ Install the tool as [the install guide](docs/install.md#requirements)
 describes, then read [usage](docs/usage.md).
 ```
 
+Save this as `docs/install.md`: <!-- path-ok: a file of the walk-through's repository -->
+
 <!-- walkthrough: file docs/install.md -->
 ```md
 # Installing
@@ -64,6 +68,8 @@ describes, then read [usage](docs/usage.md).
 
 Python 3.11 or newer.
 ```
+
+Save this as `docs/usage.md`: <!-- path-ok: a file of the walk-through's repository -->
 
 <!-- walkthrough: file docs/usage.md -->
 ```md
@@ -85,8 +91,8 @@ $ echo $?
 ```
 
 `factcheck check` runs every check that is turned on, over the current
-directory. With no config file, it reads every markdown file in the
-repository. Both links resolve, so it finds nothing and exits with
+directory. With no config file, it reads every markdown file under the
+current directory. Both links resolve, so it finds nothing and exits with
 status 0.
 
 ## Break the docs
@@ -107,7 +113,8 @@ $ git mv docs/usage.md docs/running.md
 Python 3.11 or newer.
 ```
 
-Nothing has failed yet. A reader who follows either link from the README
+Neither change produces an error: git accepts the rename, and the pages
+still render. A reader who follows either link from the README
 now lands on a missing page or at the top of the install page. factcheck
 reports both:
 
@@ -123,9 +130,11 @@ $ echo $?
 
 Each finding is one line: a tag, the file that makes the claim, and what
 is wrong with it. The `links` check reported the first and the `anchors`
-check the second. The line that starts with `->` is advice, printed once
-for each kind of finding. Exit status 1 means at least one finding is a
-hard finding, which is a claim factcheck is confident is wrong.
+check the second. The line that starts with `->` is advice. It is
+printed once for each piece of advice, after the findings, and lists the
+tags it applies to; here both findings share one. Exit status 1 means
+at least one finding is a hard finding: a claim the check has found to
+be wrong.
 
 ## Fix the breaks
 
@@ -145,9 +154,11 @@ BROKEN ANCHOR  README.md: (docs/install.md#requirements) -> docs/install.md has 
   -> BROKEN ANCHOR: see a rename left a reference behind: fix the link or restore the target
 ```
 
-No fixer knows which heading a reworded anchor should point at. Edit the
-README by hand. The fragment for "Before you install" is
-`#before-you-install`, the slug GitHub gives that heading:
+No fixer handles a reworded heading, because only a person can say
+which heading the link should now point at. Edit the README by hand. The fragment for "Before you install" is
+`#before-you-install`. GitHub makes a heading's fragment, called its
+slug, by lowercasing the heading, dropping most punctuation and turning
+spaces into hyphens:
 
 <!-- walkthrough: file README.md -->
 ```md
@@ -214,9 +225,11 @@ $ echo $?
 
 The first line is a REVIEW finding. The `paths` check cannot tell a
 stale name from one that is meant not to exist, such as the name of a
-file that a build creates, so it asks for a look and does not fail the
-run. The two `MISSING LAST-MODIFIED` findings are hard, so the run
-fails. Add the date line to both pages:
+file that a build creates, so its finding marks the line for a person
+to check and does not fail the run. A REVIEW finding prints `REVIEW` where a hard finding prints its
+tag, so the advice line names it by its tag, `STALE PATH`. The two
+`MISSING LAST-MODIFIED` findings are hard, so the run fails. Add the
+date line to both pages:
 
 <!-- walkthrough: file docs/install.md -->
 ```md
@@ -248,10 +261,13 @@ $ echo $?
 0
 ```
 
-Only the REVIEW finding is left, and the run passes. The last line says
-so, so that a passing run with REVIEW findings is not mistaken for a
-clean one. If `scripts/build.sh` really is missing, fix the sentence. If <!-- path-ok: a file of the walk-through's repository -->
-the name is right, add `<!-- path-ok: reason -->` to the line.
+Only the REVIEW finding is left, and the run passes. The last line
+says that REVIEW findings were present, so a passing run with REVIEW
+findings is not mistaken for a clean one. If `docs/running.md` should <!-- path-ok: a file of the walk-through's repository -->
+name a file that exists, correct the name on line 5, the line the
+finding names. If the file is meant not to be in git, such as one a
+build creates, add `<!-- path-ok: reason -->` to that line with the
+reason written out. This walk-through leaves the finding in place.
 
 ## Write a plugin
 
@@ -285,8 +301,10 @@ def check_todo(root, cfg):
 
 `@check('todo')` registers the function as the check `todo`. A check
 receives the repository root and the config, and returns a list of
-`Finding` objects; an empty list means it found nothing. List the file
-under `[plugins] load` in the config:
+`Finding` objects; an empty list means it found nothing.
+`Finding(tag, location, message)` takes the tag printed at the start of
+the line, the file (here with its line number) and the message. List the
+file under `[plugins] load` in the config:
 
 <!-- walkthrough: file .agents/factcheck -->
 ```toml
@@ -302,7 +320,7 @@ bundled = ["dates"]
 load = ["plugins/todo.py"]
 ```
 
-Leave a `TODO` in a page, and run the new check by its name:
+Leave a `TODO` in `docs/running.md`, and run the new check by its name: <!-- path-ok: a file of the walk-through's repository -->
 
 <!-- walkthrough: file docs/running.md -->
 ```md
@@ -323,16 +341,16 @@ $ echo $?
 1
 ```
 
-Registering the check was the only wiring it needed. It is now part of
-`factcheck check`, it has its own command, and `--skip=todo` leaves it
+The decorator was the only registration the check needed. It is now
+part of `factcheck check`, it has its own command, and `--skip=todo` leaves it
 out of a run. Before relying on a check of your own, write a test that
 gives it the case it exists to catch; the wiki's
 [plugin guide](../../wiki/guides/writing-a-plugin.md) shows how.
 
 ## Run factcheck before every commit
 
-A git hook runs factcheck before each commit, so a broken claim stops
-the commit that made it. Save this as `.githooks/pre-commit`:
+A git hook runs factcheck before each commit, so git refuses a commit
+that leaves a claim wrong. Save this as `.githooks/pre-commit`:
 
 <!-- walkthrough: run -->
 ```console
@@ -387,15 +405,16 @@ $ echo $?
 
 ## What the walk-through showed
 
-- `factcheck check` with no config checks every markdown file's links
-  and anchors.
+- `factcheck check` with no config runs the checks that need no
+  settings, such as `links` and `anchors`, over every markdown file.
 - A fixer such as `fix-refs` repairs what it can work out; the rest is
   fixed by hand.
 - The config chooses the files (scopes) and turns on the checks that are
   off by default.
-- A REVIEW finding asks for a look and never fails a run by itself.
+- A REVIEW finding marks a line for a person to check and never fails a
+  run by itself.
 - A plugin adds a check of your own with one decorator.
-- A git hook makes a wrong claim stop the commit.
+- A git hook refuses a commit that leaves a claim wrong.
 
 [How a run works](how-it-works.md) explains each of these terms. To run
 factcheck in CI as well, see "Using factcheck in a repository" in the

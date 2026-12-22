@@ -68,7 +68,9 @@ def _in_library(rel, library_dir):
 
 
 def _drift(rel, text, texts):
-    """(findings, stale) for one document: stale is [(name, lo, hi)] of
+    """(findings, stale, names) for one document. `names` is the set of
+    library block names the document marks, which check_blocks uses to
+    find unused library files. `stale` is [(name, lo, hi)] of
     library blocks whose text differs, in the trimmed line range the fixer
     rewrites."""
     try:
@@ -97,7 +99,8 @@ def _drift(rel, text, texts):
     return findings, stale, set(found) & set(texts)
 
 
-@check('blocks', order=107)
+@check('blocks', order=107,
+       reads={'blocks': ('dir',)})
 def check_blocks(root, cfg):
     """Vacuous with no `[blocks] dir` configured."""
     try:
@@ -129,8 +132,10 @@ def check_blocks(root, cfg):
 @fixer('fix-blocks')
 def fix_blocks(root, cfg, files):
     """Rewrites the named files' library blocks from the block library:
-    the write half of `blocks`. Prints each file it rewrote; exits 1 when
-    a file has broken markers, 2 on a bad config or a missing file."""
+    the write half of `blocks`. Prints each file it rewrote. Returns 1
+    when a file has broken markers or is not UTF-8 text, and still
+    rewrites the other files; returns 2 at once on a bad config or a
+    missing file."""
     try:
         library_dir, texts = library(root, cfg)
     except LibraryError as error:

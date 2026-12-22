@@ -53,7 +53,7 @@ def _problem(path, name, above):
     return None
 
 
-@check('required-blocks')
+@check('required-blocks', reads={'required-blocks': ('*',)})
 def check_required_blocks(root, cfg):
     findings = []
     for name, settings in sorted(cfg.section('required-blocks').items()):

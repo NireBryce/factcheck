@@ -32,9 +32,12 @@ that enforces one way of keeping docs, rather than a fact every
 repository shares, goes in `factcheck/bundled/`: it ships with factcheck
 but runs only where a config lists it under `[plugins] bundled`.
 
-Consuming repositories pin factcheck to a specific revision. Whatever is
-merged to `main` is what they pick up the next time they update that
-pin, so `main` should always be in a releasable state.
+Every change lands on `experimental`, the default branch, through a PR.
+`main` is the promoted known-good branch: it moves only when the user
+promotes `experimental` to it with a PR (skill `ship`, "Promoting to
+`main`"), and release tags go on it. Consuming repositories pin
+factcheck to a specific revision, normally one on `main`, so `main`
+should always be in a releasable state.
 
 ## Hard rules
 
@@ -45,8 +48,9 @@ with its reason, in the section named in parentheses.
   (Conventions)
 - **A new check is committed together with a fixture test showing that
   it catches the case it was written for.** (Before calling it done)
-- **"Push" means following skill `ship`: open a PR to `main`, and merge
-  it only after the user says yes.** (Working in this repo)
+- **"Push" means following skill `ship`: open a PR to `experimental`,
+  and merge it only after the user says yes. Only the user promotes
+  `experimental` to `main`.** (Working in this repo)
 - **Do any work that will create a branch or a commit in its own git
   worktree.** (Working in this repo)
 - **File issues and PRs only in `NireBryce/factcheck`**, unless the user
@@ -149,12 +153,15 @@ than writing "none".
 ## Working in this repo
 
 **"Push" means following skill `ship`.** That is: create a branch, open
-a PR to `main`, wait for CI to pass, then ask the user one question
-covering both the merge and the deletion of the branch. Merge only if
-the answer is yes. If the user names a different branch, push directly
-to that branch. `main` itself changes only through PRs:
+a PR to `experimental`, wait for CI to pass, then ask the user one
+question covering both the merge and the deletion of the branch. Merge
+only if the answer is yes. If the user names a different branch, push
+directly to that branch, unless it is `experimental` or `main`.
+`experimental` changes only through PRs from branches, and `main` only
+through a promotion PR from `experimental` that the user merges:
 `.agents/hooks/git-guard-pretooluse.sh` blocks `commit`, `merge` (except
-`--ff-only`), `cherry-pick`, `revert` and `am` on it. Check the current
+`--ff-only`), `cherry-pick`, `revert` and `am` on both, and GitHub
+rulesets require a PR for each. Check the current
 branch with `git branch --show-current` rather than assuming it.
 
 **Do work that will branch, commit or check out in a separate `git
@@ -241,13 +248,19 @@ incident-report framing is not.
   check can't be sure of its result, it reports a `REVIEW` finding, which never fails a run. A
   hard finding claims to be correct and fails the run.
 - **The plugin API is public.** Consumers' plugins import from
-  `factcheck.findings`, `factcheck.registry`, `factcheck.fixers` and
-  `factcheck.mdcore`, and their tests import `factcheck.testing`.
+  `factcheck.findings`, `factcheck.registry`, `factcheck.fixers`,
+  `factcheck.mdcore` and `factcheck.textfile`, and their tests import
+  `factcheck.testing`.
   Changing a signature in those modules breaks consumers, so say so in
   the commit body and the PR.
 - **Commit messages** start with a Conventional Commits prefix (`feat:`,
-  `fix:`, `docs:`, `chore:`, `test:`). The body says what changed, why,
-  and how it was verified.
+  `fix:`, `docs:`, `chore:`, `test:`), then say in the imperative what
+  the commit does, in under 72 characters, where GitHub cuts a title
+  short. The body opens with why the change was needed, says what
+  changed where the diff doesn't show it plainly, and ends with how it
+  was verified and the rung reached ("`scripts/check` passes", not
+  "tested"). Describe only this commit: not the rest of the PR, not
+  work still to come, and not the attempts that didn't land.
 - **Every agent-authored commit carries `Co-Authored-By: <agent>`**,
   with the agent's name only: no model name and no email address,
   because an agent cannot verify which model is running it. For Claude
@@ -265,15 +278,15 @@ incident-report framing is not.
   `scripts/short_names.py check`, run by `scripts/check`, holds each file
   to its count in `scripts/short-names-baseline.json`, and that count can
   only go down. It also fails on a one-character name on any line the
-  branch adds or changes against `origin/main`, because a count stays
+  branch adds or changes against `origin/experimental`, because a count stays
   level when an edited line keeps its old name. After renaming variables, run
   `scripts/short_names.py update` and commit the smaller baseline. A file
   not listed in the baseline must have no one-character names
   (nixos-configs §54).
 
 **Write plainly.** This applies to everything written in this repo:
-this file, skills, the wiki, code comments, commit messages and PR
-bodies.
+the README, the book, this file, skills, the wiki, code comments,
+commit messages, PR bodies and issues.
 
 The test for every sentence is whether this reader can understand it
 and act on it: a contributor who knows Python, git and markdown, has not
@@ -314,18 +327,38 @@ A sentence usually fails the test in one of these ways:
   ("bitten", "footgun", "paper over"), rhetorical questions, "not X,
   but Y" constructions where a direct statement works, and lists of
   three chosen for rhythm all make the reader translate before acting.
+- **It states a rule as a saying.** An aphorism, or a sentence that
+  describes the mistake a rule prevents instead of giving the rule,
+  makes the reader work the rule out. Write the instruction itself.
+- **It hides who acts.** Name the actor: "the `generated` check reads
+  the `pages` scope", not "the `pages` scope is read". Don't give a
+  file or a check wishes or knowledge: write "the `paths` check reports
+  the name", not "the check notices the name". Name the thing instead
+  of writing "it" when the referent is more than a clause back.
 - **It tells the writer's story.** "I found" and "we discovered" are
   about the writer, not the code. State the result; for an incident,
   write one dated line of facts.
 
+Before sending any text, read it through once as the person who will
+act on it, without your session in mind. Cut a sentence that repeats an
+earlier one, announces the next one, sums up the last one, or describes
+what you did rather than what is true. A cause you did not read in the
+code is "likely", not stated.
+
 A PR body has two more ways to fail: a "Why" that describes the change
 without the problem it answers, and a count or claim that a later commit
 made false. Skill `ship` step 2 lists them, and step 3 re-reads the body
-against the final diff before asking to merge.
+against the final diff before asking to merge. Skill `propose-issue`
+gives an issue body's shape.
+
+`wiki/meta/claude-language-examples.md` holds passages agents wrote and
+their plain rewrites, each naming the habit it shows. Add a pair there
+when a reviewer or the user rewrites agent text.
 
 Fix the wording of existing text when you are editing that passage for
 another reason (skill `boyscouting`), not in a separate sweep that hides
-the real change in the diff.
+the real change in the diff. A sweep that is the whole task follows
+skill `plain-prose`.
 
 ## Docs
 
@@ -347,13 +380,11 @@ checked and built.
 Every wiki page and every book chapter opens with a one-line notice
 that an LLM wrote it, kept in `.agents/blocks/llm-notice.md`. The
 README opens with the full notice, `.agents/blocks/llm-notice-full.md`,
-which says who wrote the repository's text and how it is checked. A new
-page copies the one-line block's markers and text under its title and
-date line;
-the `required-blocks` check fails a page without it, and the `blocks`
-check fails a copy that differs from the library file. To change the
-notice, edit the library file and run `python3 -m factcheck fix-blocks`
-on every page that carries it.
+which says who wrote the repository's text and how it is checked.
+`wiki/meta/styleguide.md`, under "The LLM notice", says how to add the
+notice to a new page or chapter and how to change its wording; the
+`required-blocks` and `blocks` checks fail a page whose notice is
+missing or out of date.
 
 A change that makes a wiki page stale corrects it in the same change
 (skill `wiki-sync`). To add a page, follow skill `new-wiki-page`. A new
@@ -410,9 +441,10 @@ python3 tests/run_parallel.py        # the whole suite, one process per test fil
 bin/factcheck-test                   # run_parallel.py as an installed command; with arguments, a serial `unittest discover`
 python3 -m factcheck <check> --root <repo>   # one check against another repo
 python3 -m factcheck <check> --root <repo> --config <file>   # with a config kept outside that repo
-scripts/worktree.py new <branch>     # worktree based on origin/main (skill use-a-worktree); prune cleans up
+scripts/worktree.py new <branch>     # worktree based on origin/experimental (skill use-a-worktree); prune cleans up
 scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the script's header says what each checks
 python3 -m factcheck fix-generated <page>   # rewrite a page's generated regions
+scripts/comments.py [--grep RE] [PATH]      # every comment and docstring line (skill plain-prose)
 python3 -m unittest tests.test_book_walkthrough   # run the book's executable chapters
 nix run nixpkgs#mdbook -- serve book         # preview the book
 wiki/meta/scripts/concepts.py rotate|brief|review|checked|suggest|swept   # skill wiki-concepts
@@ -438,5 +470,8 @@ a plain markdown file; read it when its task comes up. `ship`,
 skills of the same names, as are the wiki skills `new-wiki-page`,
 `wiki-sync`, `wiki-concepts` and `wiki-history-sweep`. `docs-audit`
 combines that repo's `docs-audit-all` and `wiki-fact-check`.
+`plain-prose` is adapted from the skill of that name in dirs-as-categories,
+another of the user's repositories, with nixos-configs' writing rules
+added.
 `wiki/meta/skills-index.md` lists every skill with what it does and when
 to use it.

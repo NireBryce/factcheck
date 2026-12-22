@@ -3,7 +3,7 @@ bare `origin`: the gate, land's merge and cleanup, pr's push and body
 check, commit's pathspec, branch refusal and trailer handling, and each's
 per-commit run. Nothing here talks to GitHub. The fake gh answers from a
 JSON state file and, on `pr merge`, does what GitHub would: moves origin's
-main to the PR head and (delete-on-merge) deletes the remote branch.
+experimental to the PR head and (delete-on-merge) deletes the remote branch.
 
 Adapted from nixos-configs' .agents/scripts/test_ship.py."""
 
@@ -55,7 +55,7 @@ if a[:2] == ["pr", "merge"]:
     if st.get("merge_rc"):
         print("merge refused", file=sys.stderr); sys.exit(st["merge_rc"])
     git = ["git", "-C", st["origin"]]
-    subprocess.run(git + ["update-ref", "refs/heads/main", pr["headRefOid"]], check=True)
+    subprocess.run(git + ["update-ref", "refs/heads/experimental", pr["headRefOid"]], check=True)
     if not st.get("keep_remote"):
         subprocess.run(git + ["update-ref", "-d", "refs/heads/" + pr["headRefName"]], check=True)
     pr["state"] = "MERGED"
@@ -104,17 +104,17 @@ class Base(unittest.TestCase):
                            FAKE_LOG=str(self.log),
                            FAKE_STATE=str(self.state),
                            SHIP_RETRY_SECONDS='0')
-        # origin (bare) with main; a clone that pushed it
+        # origin (bare) with experimental; a clone that pushed it
         self.origin = self.t / 'origin.git'
-        git(self.t, 'init', '-q', '--bare', '-b', 'main', str(self.origin))
+        git(self.t, 'init', '-q', '--bare', '-b', 'experimental', str(self.origin))
         self.repo = self.t / 'repo'
-        git(self.t, 'init', '-q', '-b', 'main', str(self.repo))
+        git(self.t, 'init', '-q', '-b', 'experimental', str(self.repo))
         commit(self.repo, 'base')
         git(self.repo, 'remote', 'add', 'origin', str(self.origin))
-        git(self.repo, 'push', '-qu', 'origin', 'main')
+        git(self.repo, 'push', '-qu', 'origin', 'experimental')
 
     def feature(self, cwd, commit_count=1, name='feat/x'):
-        git(cwd, 'switch', '-qc', name, 'origin/main')
+        git(cwd, 'switch', '-qc', name, 'origin/experimental')
         for index in range(commit_count):
             commit(cwd, f'{name.replace("/", "-")}-{index}')
         git(cwd, 'push', '-qu', 'origin', name)
@@ -124,7 +124,7 @@ class Base(unittest.TestCase):
         pr_data = dict(url='https://example/pull/7', title='feat: x',
                        state='OPEN', isDraft=False, additions=3, deletions=1,
                        changedFiles=1, mergeable='MERGEABLE',
-                       mergeStateStatus='CLEAN', baseRefName='main',
+                       mergeStateStatus='CLEAN', baseRefName='experimental',
                        headRefName=head, headRefOid=oid,
                        isCrossRepository=False,
                        commits=[dict(oid=f'{index:040d}',
@@ -170,7 +170,7 @@ class Base(unittest.TestCase):
 class GateTest(unittest.TestCase):
     def gate_data(self, **over):
         pr_data = dict(state='OPEN', isDraft=False, mergeStateStatus='CLEAN',
-                       mergeable='MERGEABLE', baseRefName='main',
+                       mergeable='MERGEABLE', baseRefName='experimental',
                        headRefName='feat/x', isCrossRepository=False,
                        headRefOid='b' * 40, commits=[{}])
         pr_data.update(over)
@@ -188,7 +188,7 @@ class GateTest(unittest.TestCase):
 
     def test_other_base_refused(self):
         problems = ship.gate_problems(self.gate_data(baseRefName='release'))
-        self.assertTrue(any('not main' in p for p in problems), problems)
+        self.assertTrue(any('not experimental' in problem for problem in problems), problems)
 
     def test_fork_head_refused(self):
         problems = ship.gate_problems(self.gate_data(isCrossRepository=True))
@@ -202,7 +202,7 @@ class GateTest(unittest.TestCase):
                             for p in ship.gate_problems(pr_data)))
 
     def test_protected_or_base_head_refused(self):
-        for name in ('main', 'master', None):
+        for name in ('experimental', 'main', 'master', None):
             problems = ship.gate_problems(self.gate_data(headRefName=name))
             self.assertTrue(any('protected or the same as the base' in p
                                 for p in problems), (name, problems))
@@ -285,7 +285,7 @@ class LandTest(Base):
         self.assertEqual(self.merges(),
                          [f'gh pr merge 7 --merge --match-head-commit {oid}'])
         self.assertNotIn('--delete-branch', self.log.read_text())
-        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'main')
+        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'experimental')
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), oid)  # pulled
         self.assertNotIn('feat/x', self.branches())
 
@@ -326,8 +326,8 @@ class LandTest(Base):
         # has refs/heads/feat/x (another branch) and a tag `x`: neither may
         # be read as the head branch, nor deleted.
         oid = self.feature(self.repo, name='x')
-        git(self.repo, 'push', '-q', 'origin', 'main:refs/heads/feat/x')
-        git(self.repo, 'push', '-q', 'origin', 'main:refs/tags/x')
+        git(self.repo, 'push', '-q', 'origin', 'experimental:refs/heads/feat/x')
+        git(self.repo, 'push', '-q', 'origin', 'experimental:refs/tags/x')
         self.set_state(self.pr('x', oid))
         result = self.ship('land', '7')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -349,13 +349,13 @@ class LandTest(Base):
                       result.stdout)
 
     def test_unrelated_checkout_is_not_switched(self):
-        # main is checked out nowhere; land runs from a worktree on another
+        # experimental is checked out nowhere; land runs from a worktree on another
         # task's branch. That worktree must stay on its branch.
         oid = self.feature(self.repo)
         git(self.repo, 'switch', '-q', '--detach')
         other = self.t / 'other'
         git(self.repo, 'worktree', 'add', '-q', str(other), '-b',
-            'feat/other', 'origin/main')
+            'feat/other', 'origin/experimental')
         self.set_state(self.pr('feat/x', oid))
         result = self.ship('land', '7', cwd=other)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -364,11 +364,11 @@ class LandTest(Base):
         self.assertNotIn('feat/x', self.branches())
 
     def test_head_held_by_main_checkout_advice(self):
-        # Run from a linked worktree on main while the main checkout holds
+        # Run from a linked worktree on experimental while the main checkout holds
         # the head: the advice must not be to remove the main checkout.
         oid = self.feature(self.repo)
         wt = self.t / 'wt'
-        git(self.repo, 'worktree', 'add', '-q', str(wt), 'main')
+        git(self.repo, 'worktree', 'add', '-q', str(wt), 'experimental')
         self.set_state(self.pr('feat/x', oid))
         result = self.ship('land', '7', cwd=wt)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -447,10 +447,10 @@ class LandTest(Base):
 
     def linked_pr(self):
         """A linked worktree on feat/x with one pushed commit; the shared
-        checkout holds main. Returns (worktree, PR head)."""
+        checkout holds experimental. Returns (worktree, PR head)."""
         wt = self.t / 'wt'
         git(self.repo, 'worktree', 'add', '-q', str(wt), '-b', 'feat/x',
-            'origin/main')
+            'origin/experimental')
         commit(wt, 'f0')
         git(wt, 'push', '-qu', 'origin', 'feat/x')
         oid = git(wt, 'rev-parse', 'HEAD')
@@ -458,7 +458,7 @@ class LandTest(Base):
         return wt, oid
 
     def test_linked_worktree(self):
-        # main is checked out in the clean shared checkout; the agent is in
+        # experimental is checked out in the clean shared checkout; the agent is in
         # a linked worktree on the PR branch. The shared checkout is
         # fast-forwarded; the linked one detaches; the branch goes.
         wt, oid = self.linked_pr()
@@ -466,7 +466,7 @@ class LandTest(Base):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('merge --ff-only', result.stdout)
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), oid)
-        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'main')
+        self.assertEqual(git(self.repo, 'branch', '--show-current'), 'experimental')
         self.assertEqual(git(wt, 'branch', '--show-current'), '')  # detached
         self.assertEqual(git(wt, 'rev-parse', 'HEAD'), oid)
         self.assertNotIn('feat/x', self.branches())
@@ -493,11 +493,11 @@ class LandTest(Base):
         self.assertNotIn('feat/x', self.branches())
 
     def test_main_checkout_is_never_detached(self):
-        # The PR branch is checked out in the main checkout while main is
+        # The PR branch is checked out in the main checkout while experimental is
         # held by a linked worktree: the main checkout stays on the branch.
         oid = self.feature(self.repo)
         other = self.t / 'other'
-        git(self.repo, 'worktree', 'add', '-q', str(other), 'main')
+        git(self.repo, 'worktree', 'add', '-q', str(other), 'experimental')
         self.set_state(self.pr('feat/x', oid))
         result = self.ship('land', '7')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -507,7 +507,7 @@ class LandTest(Base):
 
     def test_branch_held_by_another_worktree_is_left(self):
         oid = self.feature(self.repo)
-        git(self.repo, 'switch', '-q', 'main')
+        git(self.repo, 'switch', '-q', 'experimental')
         other = self.t / 'other'
         git(self.repo, 'worktree', 'add', '-q', str(other), 'feat/x')
         here = self.t / 'here'
@@ -549,13 +549,13 @@ class LandTest(Base):
                 joined = '\n'.join(self.calls())
                 self.assertNotIn('pr merge', joined)
                 self.assertNotIn('--delete', joined + result.stdout)
-                git(self.repo, 'switch', '-q', 'main')
-        self.assertTrue(self.remote_has('main'))
+                git(self.repo, 'switch', '-q', 'experimental')
+        self.assertTrue(self.remote_has('experimental'))
 
     def test_local_branch_at_another_tip_is_not_force_deleted(self):
         oid = self.feature(self.repo)
         commit(self.repo, 'extra')  # local work the merged PR head lacks
-        git(self.repo, 'switch', '-q', 'main')
+        git(self.repo, 'switch', '-q', 'experimental')
         self.set_state(self.pr('feat/x', oid))
         result = self.ship('land', '7')
         self.assertIn('git branch -d feat/x', result.stdout)
@@ -572,7 +572,7 @@ class LandTest(Base):
 
     def test_failed_step_stops_and_lists_rest(self):
         oid = self.feature(self.repo)
-        git(self.repo, 'switch', '-q', 'main')
+        git(self.repo, 'switch', '-q', 'experimental')
         git(self.repo, 'branch', '--unset-upstream')  # pull --ff-only fails
         git(self.repo, 'switch', '-q', 'feat/x')
         self.set_state(self.pr('feat/x', oid))
@@ -592,7 +592,7 @@ class PrTest(Base):
         return str(path)
 
     def local_feature(self, commit_count=1):
-        git(self.repo, 'switch', '-qc', 'feat/p', 'origin/main')
+        git(self.repo, 'switch', '-qc', 'feat/p', 'origin/experimental')
         for index in range(commit_count):
             commit(self.repo, f'p{index}')
 
@@ -608,7 +608,7 @@ class PrTest(Base):
         self.assertEqual(git(self.repo, 'rev-parse', '--abbrev-ref', '@{u}'),
                          'origin/feat/p')
         self.assertEqual(self.creates(), [
-            'gh pr create --base main --head feat/p --title add p0'
+            'gh pr create --base experimental --head feat/p --title add p0'
             f" --body-file {self.t / 'body.md'}"])
 
     def test_several_commits_need_title(self):
@@ -624,9 +624,9 @@ class PrTest(Base):
 
     def test_protected_branch_refused(self):
         self.set_state({})
-        result = self.ship('pr', self.body())  # on main
+        result = self.ship('pr', self.body())  # on experimental
         self.assertEqual(result.returncode, 1)
-        self.assertIn('refusing on main', result.stderr)
+        self.assertIn('refusing on experimental', result.stderr)
         self.assertEqual(self.creates(), [])
 
     def test_disclosure_required_at_top(self):
@@ -748,7 +748,7 @@ class CommitTest(Base):
         self.assertIn('empty', result.stderr)
 
     def test_protected_branches_refused(self):
-        for branch_name in ('main', 'master'):
+        for branch_name in ('experimental', 'main', 'master'):
             git(self.repo, 'switch', '-qC', branch_name)
             result = self.ship('commit', 'a', stdin=self.MSG)
             self.assertEqual(result.returncode, 1, branch_name)

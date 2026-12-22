@@ -10,14 +10,40 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 This page lists the terms, conventions and mechanisms this repository
 introduced, newest first, so a reader who meets one without a definition can look it up.
-The page stays under the wiki's 1,000-word threshold for long pages;
-when it grows past that, `wiki/meta/scripts/concepts.py rotate` moves
-the oldest entries to the [glossary](glossary.md). Skill `wiki-concepts`
+The `concepts` check fails when this page passes the wiki's word count
+for long pages (`[siblings] required-words`, 1,000 here). Run
+`wiki/meta/scripts/concepts.py rotate` to move the oldest entries to
+the [glossary](glossary.md). Skill `wiki-concepts`
 describes the entry format, the checks, and the Haiku relevance pass.
 
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Declared reads
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+A check or fixer declares the config keys it reads with
+`reads={section: (key, ...)}` on `@check` or `@fixer`. The
+`config-keys` check reports a section or key in the config that no
+declaration covers, as a REVIEW, so a misspelled key does not silently
+fall back to its default. A check without `reads` declares nothing, and
+the section named after it accepts any key.
+
+Where: `factcheck/registry.py`, `factcheck/checks/config_keys.py`, `tests/test_config_keys.py`
+Anchor: `reads=`
+
+### Promotion
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+Every change lands on `experimental`, the default branch, through a PR.
+A promotion is a PR from `experimental` to `main` that the user merges,
+with a merge commit, when they decide `experimental` is ready; `main` moves no other
+way, and release tags go on it. `origin/main..origin/experimental` lists
+what the next promotion will carry.
+
+Where: `.agents/skills/ship/SKILL.md`, `scripts/ship.py`, `.agents/hooks/git-guard-pretooluse.sh`
+Anchor: `promotion PR`
 
 ### Mirror
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
@@ -95,8 +121,9 @@ A bundled plugin is a check that ships with factcheck but runs only in a
 repository whose config lists it under `[plugins] bundled`. Checks that
 enforce one way of keeping docs, such as Contents blocks, date lines or
 a lessons index, are bundled plugins, so a repository that keeps its
-docs another way gets no findings from them. Run by name while off, a
-bundled check exits 2 instead of reporting a pass.
+docs another way gets no findings from them. When a bundled check is
+not listed in the config, running it by name prints how to turn it on
+and exits 2, so a switched-off check never reports a pass.
 
 Where: `factcheck/bundled/__init__.py`, `factcheck/registry.py`
 Anchor: `BUNDLED_PACKAGE`

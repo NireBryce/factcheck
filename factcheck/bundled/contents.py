@@ -5,9 +5,8 @@ Two halves:
 
 - **stale**: a page that has a block whose list no longer matches its
   headings -- a heading renamed, added, or removed without regenerating.
-- **missing**: a page that should have one and doesn't. Skipping this half
-  outright made a *deleted* block look exactly like a correctly exempt
-  page in the ancestor tool -- that failure is why it exists.
+- **missing**: a page that should have one and doesn't. Without this
+  half, a deleted block would pass as an exempt page.
 
 A page with no `##` headings at all is skipped either way -- there is
 nothing to list, and the fixer declines to write an empty block.
@@ -16,12 +15,10 @@ half only: a page with fewer `##` headings needs no block, so a short
 page doesn't need an exempt pattern of its own. A block a short page
 does carry is still checked for staleness.
 
-`fix-contents` is the actual fix for every finding here (and for a broken
-anchor pointing at the page's own Contents block): it rewrites the block in
-place. It replaces ONLY the contiguous run of Contents entry lines, indented
-ones included -- never "everything up to the next heading", which once
-silently deleted the intro prose that used to sit after the block, on every
-page that had any."""
+`fix-contents` fixes every finding here (and a broken anchor pointing at
+the page's own Contents block): it rewrites the block in place. It
+replaces only the contiguous run of Contents entry lines, indented ones
+included, so prose between the list and the next heading is kept."""
 import re
 
 from ..findings import Finding
@@ -37,15 +34,10 @@ NEXT_HEADING = re.compile(r'^##\s+', re.M)
 
 SEE = ("regenerate with `factcheck fix-contents <page>`")
 
-# Pages exempt from carrying a Contents block at all. NOT the same set as
-# the siblings check's exempt list, and conflating the two is a mistake
-# that has already been made: a `-history.md` page is exempt from needing
-# a *sibling* but still carries Contents like any other page, and one page
-# lost its block on the strength of exactly that confusion. Keep the two
-# lists apart and named for what they exempt. The lessons tree of the
-# repo this was extracted from used to sit here too; a default naming one
-# repo's layout belongs in that repo's config, and its tree has since
-# been renamed besides (#20).
+# Pages exempt from carrying a Contents block. This is not the siblings
+# check's exempt list: a `-history.md` page needs no sibling but still
+# carries a Contents block, so keep the two lists apart. A default that
+# names one repo's layout belongs in that repo's config.
 DEFAULT_EXEMPT = (
     r'-for-agents\.md$',
 )
@@ -69,8 +61,8 @@ def expected_contents_items(text):
 
 
 def actual_contents_items(text):
-    """[(heading_text, slug), ...] the page's existing block actually
-    lists, read back from the file rather than assumed -- or `None` if the
+    """[(heading_text, slug), ...] the page's existing block lists,
+    read back from the file rather than assumed -- or `None` if the
     page has no such section at all."""
     m = CONTENTS_HEADING.search(text)
     if not m:
@@ -82,7 +74,9 @@ def actual_contents_items(text):
             for mm in CONTENTS_ITEM.finditer(section)]
 
 
-@check('contents', order=100)
+@check('contents', order=100,
+       reads={'contents': ('exempt', 'min-headings'),
+              'dates': ('line',)})
 def check_contents(root, cfg):
     findings = []
     section = cfg.section('contents')

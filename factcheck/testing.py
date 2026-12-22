@@ -18,8 +18,9 @@ plugin tests use the same ones, so a plugin test exercises the real
 The plugin path is absolute because the temp tree holds only what the
 test writes; a relative path resolves against that tree.
 
-Stdlib only, like the rest of the package, so a test runs under a bare
-`python3` with this package on `PYTHONPATH`.
+The helpers use only the standard library, like the rest of the
+package, so a test runs under a bare `python3` with this package on
+`PYTHONPATH`.
 """
 import os
 import pathlib

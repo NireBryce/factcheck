@@ -33,38 +33,45 @@ chapter explains the same steps from the user's side.
    `--help` is answered here (`_help_after_plugins`): at once for a
    built-in command, and after reading the config and loading its
    plugins for any other name, which may be a plugin's check.
-2. Resolves the root: `--root`, the positional argument after a check
-   name, or the current directory.
-3. Loads the config with `config.load` (`factcheck/config.py`). A
-   `ConfigError`, such as text that is not TOML, returns 2.
+2. Resolves the root: `--root`, else the positional argument after
+   `check` or a check name, else the current directory.
+3. Loads the config with `config.load` (`factcheck/config.py`):
+   `--config`, else `<root>/.agents/factcheck`, else the legacy
+   `<root>/factcheck.toml`, else defaults. A `ConfigError`, such as
+   text that is not TOML, returns 2.
 4. Dispatches a fixer (`factcheck/fixers.py`) or a pin tool
-   (`pin-gen`, `pin-show`) if the command names one. Both are dispatched
-   before plugins load; `fix-generated`, which needs the plugins'
-   regions, loads them itself.
+   (`pin-gen`, `pin-show`) if the command names one. A name no
+   built-in knows loads the plugins first, so a plugin's `@fixer` is
+   found too.
+   `fix-generated` loads the plugins itself, for their regions.
 5. Loads the plugins with `plugins.load` (`factcheck/plugins.py`): it
    validates each `[plugins] bundled` name against the bundled checks,
-   puts `[plugins] paths` on `sys.path`, then imports each
-   `[plugins] load` file.
+   fails when the config sets a key that only an off bundled plugin
+   reads (`OWN_KEYS`), puts `[plugins] paths` on `sys.path`, then
+   imports each `[plugins] load` file. A `PluginConfigError` returns 2.
 6. Runs the checks in `_run_checks`. It validates `--skip` and
    `[checks] disabled`, refuses to run a switched-off check by name,
    skips a check whose capability is missing (`factcheck/capabilities.py`),
    and calls each remaining check's function with `(root, cfg)`.
 7. Validates each result (`_findings_of`): anything but an iterable of
    `Finding` objects returns 2. Paths are rewritten relative to the root
-   (`_repo_relative`).
+   (`_repo_relative`). A `NotText` stops the run at once with 2; a
+   `NotAGitCheckout` prints a `skipped` line, and the run exits 2.
 8. Prints every finding, then the advice lines (`see_lines` in
-   `factcheck/findings.py`), then a status line, and returns 0, 1 or 2.
+   `factcheck/findings.py`), then a status line, and returns 0, 1 or 2
+   (the README's [Findings](../../README.md#findings) says what each
+   means).
 
-Findings are printed after every check has run, not as each check
-finishes, so the output order is the registry's order.
+Findings print after every check has run, in the registry's order;
+skip lines print first.
 
 ## Registration
 
 `factcheck/registry.py` holds the check registry. The `@check` decorator
 adds a function to `CHECKS`, and `registered()` returns them in run
 order: checks with an `order` first, then the rest in the order they
-registered. The command table is the registry, so a registered check is
-a command with no other edit.
+registered. `main` looks commands up in the registry, so a registered
+check is a command with no other edit.
 
 The built-in checks register when `factcheck/checks/__init__.py` imports
 them. That file also imports `factcheck/bundled/`, whose checks register
@@ -74,8 +81,9 @@ leaves them out unless `[plugins] bundled` lists them.
 bundled plugin reads, so a config that sets one while the plugin is off
 fails instead of checking less.
 
-Fixers register separately, with `@fixer` in `factcheck/fixers.py`,
-because a fixer rewrites files and `check` must never run one.
+Fixers register separately, with `@fixer` from `factcheck/fixers.py`,
+next to the check they repair, because a fixer rewrites files and
+`check` must never run one.
 
 ## Reading markdown
 
@@ -98,9 +106,11 @@ several definitions of a fence that disagreed.
 
 - `Config.scope` (`factcheck/config.py`) returns a scope's files: sorted,
   without symlinks and without anything under `.git`. Every check that
-  reads a scope's files does so through this method, so none of them can
-  bring back the double-counting of a symlinked page. Checks that read
-  all git-tracked files use `gitfiles` instead.
+  reads a scope's files does so through this method, so no check can
+  read a page twice through a symlink to it. A check that globs a
+  directory itself (`docrefs`, `rules`, `skill-files`, `lessons-index`,
+  `counts`) drops symlinks the same way with `config.without_symlinks`. Checks that read all git-tracked
+  files use `gitfiles` instead.
 - `factcheck/gitfiles.py` lists git-tracked files. A check that calls it
   outside a git checkout raises `NotAGitCheckout`, which the run reports
   as a check that could not run.

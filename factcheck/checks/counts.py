@@ -1,16 +1,18 @@
 """counts: prose count claims ("all five hosts", "two of the three NixOS
 hosts") against actual counts.
 
-The claims rot silently -- a roster change doesn't read the prose that
-totals it -- so the check extracts the claim shapes and compares them to
-a *counter*: a registered Python function (from a plugin, e.g. a roster
-parser) or a config-declared value (`total = 5`, or `{ glob = "..." }`
-counting files). The claim shapes are the general part: "all N <thing>",
-"all N <class> <thing>", "M of the N <class> <thing>" -- with the class
-scoping and the deliberate "all"/"of the" requirement that keeps
-historical prose ("three hosts were removed") out of scope."""
+A change to the roster leaves the prose that counts it as it was, and
+nothing reports the difference, so the check extracts the claim shapes
+and compares them to a *counter*: a registered Python function (from a
+plugin, e.g. a roster parser) or a config-declared value (`total = 5`,
+or `{ glob = "..." }` counting files). The claim shapes are the general
+part: "all N <thing>", "all N <class> <thing>", "M of the N <class>
+<thing>" -- with the class scoping, and with "all" or "of the" required,
+which keeps historical prose ("three hosts were removed") out of
+scope."""
 import re
 
+from ..config import without_symlinks
 from ..findings import Finding
 from ..registry import check
 from ..textfile import read_text
@@ -60,13 +62,15 @@ def _counter_value(name, root, cfg):
     if isinstance(declared, int):
         return declared
     if isinstance(declared, dict) and 'glob' in declared:
-        return len(list(root.glob(declared['glob'])))
+        return len(without_symlinks(root.glob(declared['glob']), root))
     if name in COUNTERS:
         return COUNTERS[name](root, cfg)
     return None
 
 
-@check('counts', order=120)
+@check('counts', order=120,
+       reads={'counts': ('noun', 'classes', 'source', 'counters',
+                         'total-counter', '*-counter')})
 def check_counts(root, cfg):
     s = cfg.section('counts')
     noun = s.get('noun', 'hosts')

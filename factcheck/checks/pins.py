@@ -1,13 +1,14 @@
 """pins: every configured `[[pins]]` entry resolves to exactly one region
-of its file today, and any `contains` text still sits inside it -- a pin
-that no longer resolves is drift made loud instead of a reference that
-silently points somewhere else."""
+of its file today, and any `contains` text still sits inside it. A pin
+that no longer resolves is a hard finding, so the run fails instead of
+letting the pin point somewhere else without a message."""
 from ..findings import Finding
 from ..pins import PinError, parse, resolve, span_text
 from ..registry import check
 
 
-@check('pins', order=105)
+@check('pins', order=105,
+       reads={'pins': ('*',)})
 def check_pins(root, cfg):
     """Vacuous with no pins configured."""
     try:

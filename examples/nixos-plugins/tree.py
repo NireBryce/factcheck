@@ -128,9 +128,8 @@ def _read_categories(modules, files):
 
 def find_categories(root):
     """category name -> directory, for the categories in the configured
-    areas -- the ones the docs index (everything else is deliberately
-    excluded there, so the checks have nothing to compare against and
-    don't look)."""
+    areas -- the ones the docs index. The docs leave every other area out,
+    so the checks have nothing to compare it with and skip it."""
     st = _settings(root)
     modules = root / st['modules']
     return {n: d for n, d in all_categories(root).items()
@@ -157,7 +156,7 @@ def category_classes(category_dir):
     directory tree. A nested category's files live physically under the
     umbrella's tree too, so this walks straight through a nested category
     rather than stopping at it: what a Class(es) column claims is "what
-    including this name actually wires in"."""
+    including this name wires in"."""
     classes = set()
     for p in category_dir.rglob('*.nix'):
         if _visible(p, category_dir):

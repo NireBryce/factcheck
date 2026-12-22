@@ -17,6 +17,7 @@ You are asked to "tighten", "trim" or "make more concise" `README.md`,
 | a README that your own change made out of date | fix it in that change (AGENTS.md, "A change that makes the README stale") |
 | a module docstring or code comment | skill `explain-tricky-code` for a difficult one; otherwise leave it for the change that touches the code |
 | a new skill | skill `new-skill` |
+| mannered or unclear wording, when shorter text is not the goal | skill `plain-prose` |
 
 ## Record a baseline first
 
@@ -119,9 +120,12 @@ narration and introductions.
    that the checked parts held, not that the meaning did, so reread the
    diff for any sentence whose claim changed.
 5. After a large trim, run `python3 -m factcheck restatement`. It lists
-   prose that now appears in two files, which is where a later session
-   is most likely to fix one copy and miss the other. It reports REVIEW
-   findings only, and it is opt-in in a repository's config.
+   prose and fenced code that now appear in two files, and sections that
+   retell each other in other words, which is where a later session is
+   most likely to fix one copy and miss the other. It reports REVIEW
+   findings only. It is opt-in in a repository's config; this
+   repository turns it on, paraphrase included, in `.agents/factcheck`,
+   so `scripts/check` prints its findings too.
 
 Name the rung you reached: *self-check passes*, with nothing run on a
 consuming repository.

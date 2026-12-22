@@ -1,17 +1,17 @@
 """Loading out-of-tree check modules.
 
 A plugin is any Python module that imports `factcheck.registry` and
-decorates functions with `@check(...)` at import time -- the same
-side-effect-registration the built-in checks use. Config lists them by
-repo-relative path:
+decorates functions with `@check(...)` at import time, which is how the
+built-in checks register too. Config lists them by repo-relative or
+absolute path:
 
     [plugins]
     load = ["plugins/my-roster.py"]
 
-Each is loaded by file path with a `factcheck_plugin_<stem>` module name,
-so re-running against the same config replaces that plugin's checks (the
-registry's module+qualname rule) instead of asserting -- the property that
-lets callers exec the tool afresh per invocation.
+Each is loaded by file path under the module name
+`factcheck_plugin_<stem>`. Loading the same plugin again in one process,
+as a test suite does, therefore replaces its checks (the registry's
+module+qualname rule) instead of failing the duplicate-name assertion.
 
 `[plugins] paths` lists repo-relative directories put on sys.path once,
 before any plugin loads, so plugins can import code the consuming repo
@@ -71,9 +71,11 @@ def add_paths(cfg):
 
 
 def check_bundled(cfg):
-    """Raises PluginConfigError unless `[plugins] bundled` is a list of
-    bundled check names, and when the config sets a key only a bundled
-    plugin it leaves off would read (`bundled.OWN_KEYS`)."""
+    """Raises PluginConfigError when `[plugins] bundled` is not a list of
+    bundled check names, or when the config sets a bundled plugin's key
+    (`bundled.OWN_KEYS`) while that plugin is listed neither there nor
+    in `[checks] disabled` and no other check that reads the key
+    (`bundled.ALSO_READ_BY`) is on."""
     from . import bundled, checks, registry  # noqa: F401  (registers them)
     listed = cfg.section('plugins').get('bundled', [])
     if not (isinstance(listed, list)
@@ -91,7 +93,10 @@ def check_bundled(cfg):
     # settings may stay.
     orphaned = bundled.orphaned_keys(cfg, set(listed) | cfg.disabled())
     if orphaned:
-        names = sorted({name for name, _, _ in orphaned})
+        # The owner is enough to make the key used again; another
+        # bundled reader would do too, but suggesting every one of them
+        # would turn on checks the config never asked for.
+        names = sorted({owners[0] for owners, _, _ in orphaned})
         keys = ', '.join(f"[{section}] {key}"
                          for _, section, key in orphaned)
         raise PluginConfigError(
@@ -102,11 +107,14 @@ def check_bundled(cfg):
 
 
 def load(cfg):
-    """Load every plugin in `[plugins] load`, in order, path relative to
-    the config's root, after putting `[plugins] paths` on sys.path and
-    checking the `[plugins] bundled` names. The plugin's own directory
-    goes on sys.path first, so a multi-file plugin can import its sibling
-    modules."""
+    """Load every plugin in `[plugins] load`, in order. A relative entry
+    resolves against the config's root; an absolute one is used as given.
+    `[plugins] bundled` is validated and `[plugins] paths` put on sys.path
+    first. Each plugin's own directory goes on sys.path before it loads,
+    so a multi-file plugin can import its sibling modules. Raises
+    PluginConfigError for a value that is not a list of strings or an
+    entry that is not a file; an exception the plugin raises while being
+    imported propagates unchanged."""
     check_bundled(cfg)
     add_paths(cfg)
     listed = cfg.section('plugins').get('load', [])

@@ -1,7 +1,7 @@
 """skills: every "skill `name`" / "`name` skill" mention in the docs scope
 against real skill directories -- same shape and motivation as `recipes`,
 for a skill rename instead of a recipe rename. Plain "the `name`" is
-deliberately NOT matched: most backtick tokens in prose are code
+not matched: most backtick tokens in prose are code
 identifiers, and the word "skill" right next to the backticks is what
 distinguishes a skill mention from one."""
 import re
@@ -36,7 +36,8 @@ def unknown_skill_where(name, dirs):
     return f"names no directory under {', '.join(dirs)}"
 
 
-@check('skills', order=40)
+@check('skills', order=40,
+       reads={'skills': ('dirs',)})
 def check_skills(root, cfg):
     real, dirs = skill_dirs(root, cfg)
 

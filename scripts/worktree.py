@@ -12,7 +12,7 @@ from any linked worktree, so `prune` finds what `new` made whichever one
 it runs in.
 
 `new`: `git fetch origin`, then `git worktree add ROOT/wt-<name> -b
-<branch> <base>` (base default origin/main), where <name> is the branch
+<branch> <base>` (base default origin/experimental), where <name> is the branch
 minus its first `feat/`-style component, remaining `/` as `-`. Prints
 only the absolute path, so `cd "$(scripts/worktree.py new feat/x)"`
 works. Refuses when the branch exists (locally or on origin) or the path
@@ -22,15 +22,15 @@ does.
 makes) -- never the main checkout, never anything outside ROOT, never
 another tool's worktree under ROOT (Claude Code's subagent worktrees can
 live there, and one may belong to a running session), never the worktree
-it runs in, never a locked one, never one on main or master. One line
-each: clean/dirty, branch (or detached), how far ahead of origin/main it
+it runs in, never a locked one, never one on experimental, main or master. One line
+each: clean/dirty, branch (or detached), how far ahead of origin/experimental it
 is and whether those commits landed there, and whether origin still has
 the branch. Removable when clean AND one of:
   - landed: >= 1 commit ahead and every non-merge one's patch-id is in
-    origin/main's last --depth commits (so a rebased or cherry-picked
+    origin/experimental's last --depth commits (so a rebased or cherry-picked
     landing counts); or 0 ahead and gh records a MERGED PR from the
     branch whose head commit is exactly the branch's tip (a
-    merge-commit landing leaves the branch an ancestor of main, with
+    merge-commit landing leaves the branch an ancestor of experimental, with
     nothing for patch-id to match; the name alone is not enough, since
     a new branch can reuse a merged one's name); or detached and 0
     ahead (what `ship.py land` leaves behind);
@@ -60,8 +60,8 @@ import sys
 import time
 from pathlib import Path
 
-BASE = "origin/main"
-PROTECTED = {"main", "master"}
+BASE = "origin/experimental"
+PROTECTED = {"experimental", "main", "master"}
 
 
 def git(*args, cwd=None, check=True):
@@ -143,8 +143,8 @@ def trunk_patch_ids(depth):
 def pr_merged(branch, tip):
     """True when gh records a MERGED PR from `branch` whose head commit is
     exactly `tip`. A name alone proves nothing: a new branch can reuse the
-    name of one merged long ago, and its tip, cut from main, then has
-    that old head as an ancestor. No PR, a gh failure or unreadable
+    name of one merged long ago, and its tip, cut from origin/experimental,
+    then has that old head as an ancestor. No PR, a gh failure or unreadable
     output reads False: the worktree is kept, the safe direction."""
     result = subprocess.run(["gh", "pr", "list", "--head", branch, "--state",
                              "all", "--json", "number,state,headRefOid"],
@@ -159,7 +159,7 @@ def pr_merged(branch, tip):
 
 
 class Landed:
-    """Patch-ids of origin/main, computed once and only if asked."""
+    """Patch-ids of origin/experimental, computed once and only if asked."""
 
     def __init__(self, depth):
         self.depth, self.ids = depth, None
@@ -220,7 +220,7 @@ def verdict(worktree, landed, min_age):
     if ahead:
         why = "landed" if landed.check(ahead) else "NOT landed"
     elif branch is None:
-        why = "landed"  # detached at or behind main: nothing to lose
+        why = "landed"  # detached at or behind origin/experimental: nothing to lose
     else:
         # Nothing ahead: the age guard applies to every verdict that could
         # remove it, the PR record included.
@@ -299,16 +299,26 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="worktree.py",
                                  description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    subparser = sub.add_parser("new")
-    subparser.add_argument("branch")
-    subparser.add_argument("base", nargs="?", default=BASE)
-    subparser.add_argument("--root")
+    root_help = ("directory for worktrees (default $AGENT_SCRATCH, else"
+                 " <main checkout>/.claude/worktrees)")
+    subparser = sub.add_parser(
+        "new", help="create ROOT/wt-<name> on a new branch from origin/experimental")
+    subparser.add_argument("branch", help="new branch name, such as feat/x")
+    subparser.add_argument("base", nargs="?", default=BASE,
+                           help=f"start point (default {BASE})")
+    subparser.add_argument("--root", help=root_help)
     subparser.set_defaults(fn=cmd_new)
-    subparser = sub.add_parser("prune")
-    subparser.add_argument("--yes", action="store_true")
-    subparser.add_argument("--root")
-    subparser.add_argument("--min-age", type=float, default=60, metavar="MIN")
-    subparser.add_argument("--depth", type=int, default=400)
+    subparser = sub.add_parser(
+        "prune", help="list removable wt-* worktrees under ROOT; remove them with --yes")
+    subparser.add_argument("--yes", action="store_true",
+                           help="remove them; without it, only print what would go")
+    subparser.add_argument("--root", help=root_help)
+    subparser.add_argument("--min-age", type=float, default=60, metavar="MIN",
+                           help="keep a worktree with no commits ahead until it"
+                                " has been untouched this many minutes (default 60)")
+    subparser.add_argument("--depth", type=int, default=400,
+                           help="how many origin/experimental commits to search"
+                                " for matching patch ids (default 400)")
     subparser.set_defaults(fn=cmd_prune)
     args = ap.parse_args(argv)
     return args.fn(args)

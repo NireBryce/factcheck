@@ -1,6 +1,7 @@
 """Generated regions: tables a repo can derive from its own facts, written
-into marked regions of the pages that carry them, and kept current by
-generate-then-lint rather than detect-then-hand-fix.
+between marker comments on the pages that carry them. A region is kept
+current by regenerating it and checking that the committed copy matches,
+instead of by finding drift and editing it by hand.
 
 A region is delimited in the markdown by two comment lines:
 
@@ -11,8 +12,9 @@ A region is delimited in the markdown by two comment lines:
 Everything between them is rewritten on a write run, the start marker's
 note included. Hand-written columns (prose nobody can derive -- a role
 description, a "who imports this" note) are preserved per row, matched by
-the row's key cell; a new row's hand cells start empty, which `check`
-reports as a finding until someone fills them in, and a disappeared row's
+the row's key cell. A new row's hand cells start empty, and the
+`generated` check reports each as an EMPTY HAND CELL finding until
+someone fills it in. A disappeared row's
 hand text is reported on the write run so nothing vanishes silently.
 
 Region definitions come from the `REGIONS` registry here: core ships the
@@ -38,11 +40,22 @@ CELL_SPLIT = re.compile(r'(?<!\\)\|')
 REGIONS = {}
 
 
+def _origin(region):
+    """The module and qualified name of the function that renders
+    `region`: what tells a plugin loaded again (the same function) from a
+    second plugin taking the name (a different one)."""
+    fn = getattr(region, 'body_fn', None) or region.rows_fn
+    return fn.__module__, fn.__qualname__
+
+
 def register(region):
-    """Registers a Region/Block definition. Same module+name replaces, so
-    a plugin exec'd afresh updates its entry instead of asserting."""
+    """Registers a Region or Block under its name and returns it. A
+    region whose rendering function has the same module and qualified
+    name replaces the old entry, so a plugin loaded again updates it.
+    Raises AssertionError when a different function takes a name that is
+    already registered, as `registry.check` does for checks."""
     old = REGIONS.get(region.name)
-    if old is not None and old.source_file != region.source_file:
+    if old is not None and _origin(old) != _origin(region):
         raise AssertionError(f"region {region.name!r} registered twice")
     REGIONS[region.name] = region
     return region
@@ -89,23 +102,32 @@ def _same_key(row_id, cell):
     """Does an existing row's key cell belong to `row_id`? The cell itself,
     or the id as a whole word-ish token in it, so a re-rendered key cell (a
     link target that changed, say) still finds its old hand-written
-    cells."""
-    return cell == row_id or row_id in re.findall(r'[\w-]+', cell)
+    cells. A token may contain dots, so a file name such as `build.sh`
+    matches the cell `` `scripts/build.sh` ``; a sentence's final dot is
+    not part of a token."""
+    if cell == row_id:
+        return True
+    tokens = set(re.findall(r'[\w-]+', cell))
+    tokens.update(token.rstrip('.') for token in re.findall(r'[\w.-]+', cell))
+    return row_id in tokens
 
 
 class Region:
-    """One generated table. `rows_fn(root)` yields (row_id, {header: cell})
-    for the derived columns, in display order; `hand` names the columns
-    carried over from the existing table. `needs` names capabilities the
-    row source requires -- a region whose capability is unavailable is
-    skipped with a stated REVIEW finding, never silently and never as a
-    hard failure (the whole point of generating before checking is that a
-    machine missing the generator's tool still checks everything else).
-    `tool_name` is what the marker names as the regenerator; a plugin
-    replacing an ancestor tool's regions passes that tool's command so
-    rendered regions stay byte-identical across the switch."""
-
-    source_file = '<region>'
+    """One generated table, written between the markers of the region
+    called `name` on `page` (a repo-relative posix path). `source` is a
+    short description of where the facts come from; it appears in the
+    marker note and in findings. `headers` are the table's columns in
+    order. `key` is the column whose cell identifies a row, used to match
+    an old row to a new one. `rows_fn(root)` yields (row_id,
+    {header: cell}) for the derived columns, in display order. `hand`
+    names the hand-written columns, carried over from the existing table.
+    `needs` names capabilities the row source requires: where one is
+    unavailable, the region is skipped with a REVIEW finding instead of
+    failing the run, so a machine without the generator's tool still
+    checks everything else. `tool_name` is the command the marker names
+    as the regenerator; a plugin taking over regions another tool used to
+    write passes that tool's name, so the existing marker lines do not
+    change."""
 
     def __init__(self, name, page, source, headers, key, hand, rows_fn,
                  needs=(), tool_name='factcheck'):
@@ -122,7 +144,11 @@ class Region:
         return f'<!-- generated:{self.name} -- {note} -->'
 
     def render(self, root, old_body):
-        """(region text, empty hand cells, dropped old rows)."""
+        """Returns (text, empty, dropped): the region's new text from start
+        marker through end marker; [(row_id, column)] for each empty
+        hand-written cell; and the old rows, as {header: cell} dicts, that
+        no new row matched. `old_body` is the text now between the markers.
+        Raises GenError when it holds a malformed table."""
         old = parse_table(old_body)
         out, empty, used = [], [], set()
         for row_id, cells in self.rows_fn(root):

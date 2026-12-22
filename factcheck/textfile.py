@@ -4,7 +4,11 @@ A check reads each file in its scope as UTF-8. A file that is not UTF-8
 text (a binary file a glob caught, a page saved in another encoding)
 raises NotText, which names the file; the runner reports it as a check
 that could not run, never as a traceback. Reading through here also keeps
-the encoding out of the locale, which `Path.read_text()` would use."""
+the encoding out of the locale, which `Path.read_text()` would use.
+
+This module is public API: consumers' plugins import `read_text`, as the
+README and the plugin guide tell them to, so a changed signature here
+breaks them (AGENTS.md, "The plugin API is public")."""
 
 
 class NotText(UnicodeDecodeError):
@@ -27,7 +31,9 @@ class NotText(UnicodeDecodeError):
 
 
 def read_text(path):
-    """The file's text, decoded as UTF-8. Raises NotText otherwise."""
+    """The text of `path` (a pathlib.Path, not a str), decoded as UTF-8.
+    Raises NotText, naming the file, when it is not UTF-8; an OSError from
+    reading it (a missing file, a directory) propagates unchanged."""
     try:
         return path.read_text(encoding='utf-8')
     except UnicodeDecodeError as error:

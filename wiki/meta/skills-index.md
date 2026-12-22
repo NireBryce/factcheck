@@ -38,10 +38,11 @@ says which skills were adapted from nixos-configs.
 | [`investigate-bug`](../../.agents/skills/investigate-bug/SKILL.md) | Checks whether a reported bug or symptom is already a tracked thread before you investigate it. | Someone reports a false finding, a missed finding, a crash or odd output, before reproducing or diagnosing it. |
 | [`new-skill`](../../.agents/skills/new-skill/SKILL.md) | Writes a new SKILL.md, or fixes the frontmatter of an existing skill. | Creating a SKILL.md, or editing any skill's description or when_to_use. |
 | [`new-wiki-page`](../../.agents/skills/new-wiki-page/SKILL.md) | Creates a wiki page with the date line, Contents block, sibling decision and index entry the self-check requires. | Creating any new page under wiki, such as a topic page, a how-to or a new index. |
+| [`plain-prose`](../../.agents/skills/plain-prose/SKILL.md) | Rewrites mannered or indirect sentences in docs, skills and comments so a reader gets the point on first read, without changing what they say. | Asked to lint prose for mannered, Claude-sounding, indirect or unclear wording, or to make the README, book, wiki or comments plainer. |
 | [`port`](../../.agents/skills/port/SKILL.md) | Ports conventions and scaffolding from other repos into this one, adapted to this repo's own vocabulary rather than copied. | A request to adopt, port, extract or sync templates, CI, branch protection, hooks or skills from other repos into this one. |
 | [`propose-issue`](../../.agents/skills/propose-issue/SKILL.md) | Proposes a GitHub issue for a real bug in this repo's code or docs that you found while doing something else. | Noticing a defect while working on something unrelated, such as a check that misfires, a README example that fails, or a doc claim the code contradicts. |
 | [`review`](../../.agents/skills/review/SKILL.md) | Reviews a change using this repo's own checks and the traps a doc checker falls into. | Reviewing a PR, branch or commit, or before saying your own change is done. |
-| [`ship`](../../.agents/skills/ship/SKILL.md) | Lands work on main through a branch, a PR, green CI, one combined merge-and-delete question, the merge and the branch deletion. | A bare "push", ship it, land this or merge this, or any ask to get changes onto main. |
+| [`ship`](../../.agents/skills/ship/SKILL.md) | Lands work on experimental through a branch, a PR, green CI, one combined merge-and-delete question, the merge and the branch deletion, and opens the promotion PR to main. | A bare "push", ship it, land this or merge this, any ask to get changes onto experimental, or an ask to promote experimental to main. |
 | [`trim-docs`](../../.agents/skills/trim-docs/SKILL.md) | Tightens README, AGENTS.md and skill prose without breaking what the self-check pins or losing facts that matter. | Asked to tighten, trim or make more concise the README, AGENTS.md or a skill. |
 | [`use-a-worktree`](../../.agents/skills/use-a-worktree/SKILL.md) | Sets up an isolated git worktree so work doesn't happen in the shared checkout. | Before any task that will branch, commit, merge or check out, at the first git command that moves a branch or changes what's checked out. |
 | [`wiki-concepts`](../../.agents/skills/wiki-concepts/SKILL.md) | Records new concepts on the wiki's recent-concepts page, rotates old ones into the glossary, and runs Haiku passes that check entries and list missing ones. | A change introduces a new term, convention or mechanism, the self-check reports a CONCEPTS finding, or asked whether the concepts pages are still relevant or complete. |
@@ -55,9 +56,10 @@ says which skills were adapted from nixos-configs.
 Each skill is a plain markdown file at `.agents/skills/<name>/SKILL.md`.
 Claude Code reads them through the `.claude/skills` symlink and lists
 each one by its `description` and `when_to_use` frontmatter; other
-agent harnesses, and people, can read the files directly. The directory
-has no subfolders. Skills that share a prefix (`wiki-*`) sort together,
-and that is the only grouping.
+agent harnesses, and people, can read the files directly. Skills are
+not grouped into category folders: each skill's folder sits directly
+under `.agents/skills/`. Skills that share a prefix (`wiki-*`) sort
+together, and that is the only grouping.
 
 ## Adding or changing a skill
 

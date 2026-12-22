@@ -1,7 +1,7 @@
-"""recipes: every backtick `just <recipe...>` mention in the docs scope
-against the justfile's own recipe names -- a rename or removal silently
-breaks every doc that told someone to run the old name, and nothing about
-`just` itself would complain until someone actually tried it."""
+"""recipes: checks that every backticked `just ...` mention in the docs
+scope names a recipe in the justfile. Renaming or removing a recipe
+breaks every doc that tells the reader to run the old name, and just
+reports nothing until someone runs it."""
 import re
 
 from ..findings import Finding
@@ -116,7 +116,8 @@ def mention_recipe(mention):
     return None
 
 
-@check('recipes', order=30)
+@check('recipes', order=30,
+       reads={'recipes': ('justfile',)})
 def check_recipes(root, cfg):
     """Checks the recipe-naming token of every backtick `just ...` mention
     (see mention_recipe for the forms it steps over); skips `<template>`

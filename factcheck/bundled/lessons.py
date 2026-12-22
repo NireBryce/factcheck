@@ -57,11 +57,13 @@ lessons-map file) as its own plugin, registered as `lessons`.
 import posixpath
 import re
 
+from ..config import without_symlinks
 from ..findings import Finding
 from ..gitfiles import NotAGitCheckout, tracked_files
 from ..mdcore import fences
 from ..registry import check
-from ..checks.paths import DEFAULT_EXTS, all_suffixes, mention_rx, resolves
+from ..checks.paths import (DEFAULT_EXTS, all_suffixes, mention_rx,
+                            normalize, resolves)
 from ..checks.skills import SKILL_MENTION, skill_dirs
 from ..textfile import read_text
 
@@ -76,7 +78,10 @@ def entry_rx(marker):
         + SEPARATOR + r' .+$')
 
 
-@check('lessons-index', order=150)
+@check('lessons-index', order=150,
+       reads={'lessons': ('page', 'dir', 'exempt', 'fields', 'marker',
+                          'shape', 'columns', 'rule-column',
+                          'home-column', 'min-overlap')})
 def check_lessons_index(root, cfg):
     s = cfg.section('lessons')
     page_rel = s.get('page')
@@ -135,7 +140,8 @@ def check_lessons_index(root, cfg):
                     f"{marker}{number} has no `{field}:`"))
 
     articles = {}
-    for article in sorted(art_dir.glob('*.md')) if art_dir.is_dir() else []:
+    for article in (without_symlinks(art_dir.glob('*.md'), art_dir)
+                    if art_dir.is_dir() else []):
         rel = article.relative_to(root).as_posix()
         if article.name in exempt or article == page:
             continue
@@ -265,8 +271,9 @@ def table_findings(root, cfg, page_rel):
                 findings.append(Finding(
                     'UNKNOWN HOME', where, f'skill `{name}` has no directory'))
                 continue
-            bodies += [p.read_text(errors='replace')
-                       for p in sorted(skills[name].rglob('*.md'))]
+            bodies += [skill_file.read_text(errors='replace')
+                       for skill_file in without_symlinks(
+                           skills[name].rglob('*.md'), skills[name])]
         if tracked is not None:
             for m in path_rx.finditer(home):
                 tok = m.group(1)
@@ -275,7 +282,7 @@ def table_findings(root, cfg, page_rel):
                         'UNKNOWN HOME', where,
                         f'`{tok}` names no tracked file'))
                     continue
-                name = tok.lstrip('./')
+                name = normalize(tok)
                 for rel in (t for t in tracked
                             if t == name or t.endswith('/' + name)):
                     try:

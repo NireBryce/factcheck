@@ -10,10 +10,10 @@ line, for files such as skills that keep the date out of their opening
 lines). A scope it does not list is not checked, except `pages`, which is
 checked at `top`.
 
-This is the presence-and-shape half of the convention -- extractable and
-mechanical. It is NOT a claim that the date is still accurate: telling
-whether a page's *content* has moved on since that date needs a human
-reading the diff, which is what the siblings staleness guard is for."""
+This checks that the line is present and well formed, not that the date
+is accurate: whether a page's content changed after its date is not
+something a check can tell. The bundled `siblings` check compares the
+dates of a page and its condensed sibling."""
 import datetime
 import re
 
@@ -29,8 +29,7 @@ POSITIONS = ('top', 'bottom')
 def line_regex(cfg):
     """The configured line template as a whole-line regex; `{date}` in the
     template is where the YYYY-MM-DD group goes. Anchored to the whole
-    line: a stray trailing word or missing underscore is exactly the kind
-    of drift the check exists to catch."""
+    line, so a stray trailing word or a missing underscore is a finding."""
     tpl = cfg.section('dates').get('line', DEFAULT_LINE)
     return re.compile('^' + re.escape(tpl).replace(re.escape('{date}'), DATE)
                       + r'\s*$')
@@ -101,7 +100,8 @@ def _bottom_line(lines):
     return False
 
 
-@check('dates', order=110)
+@check('dates', order=110,
+       reads={'dates': ('line', 'scopes', 'exempt')})
 def check_dates(root, cfg):
     """A page whose only heading is the title itself still needs the line --
     there's no exemption for a short page. A `top` file with no title line
@@ -109,6 +109,8 @@ def check_dates(root, cfg):
     more than one checked scope is checked once, at the position of the
     first scope listed."""
     rx = line_regex(cfg)
+    wanted = cfg.section('dates').get('line', DEFAULT_LINE).replace(
+        '{date}', 'YYYY-MM-DD')
     exempt = [re.compile(pattern)
               for pattern in cfg.section('dates').get('exempt', [])]
     positions, findings = _scope_positions(cfg)
@@ -119,11 +121,14 @@ def check_dates(root, cfg):
             if path in seen:
                 continue
             seen.add(path)
-            findings += _check_one(root, path, position, rx, exempt, today)
+            findings += _check_one(root, path, position, rx, wanted,
+                                   exempt, today)
     return findings
 
 
-def _check_one(root, path, position, rx, exempt, today):
+def _check_one(root, path, position, rx, wanted, exempt, today):
+    """Findings for one page. `wanted` is the configured line with
+    `YYYY-MM-DD` in place of the date, quoted in the missing-line message."""
     rel = path.relative_to(root).as_posix()
     if any(pattern.search(rel) for pattern in exempt):
         return []
@@ -136,7 +141,7 @@ def _check_one(root, path, position, rx, exempt, today):
         if position == 'top':
             return [Finding(
                 'MISSING LAST-MODIFIED', str(path),
-                f"no `{DEFAULT_LINE.format(date='YYYY-MM-DD')}` line right "
+                f"no `{wanted}` line right "
                 f"after the title")]
         elsewhere = [number for number, text in enumerate(lines, 1)
                      if rx.match(text)]
@@ -147,7 +152,7 @@ def _check_one(root, path, position, rx, exempt, today):
                 f"is the last non-blank line of the file")]
         return [Finding(
             'MISSING LAST-MODIFIED', str(path),
-            f"no `{DEFAULT_LINE.format(date='YYYY-MM-DD')}` line as the last "
+            f"no `{wanted}` line as the last "
             f"non-blank line")]
     date = parse_date(match.group(1))
     if date is None:

@@ -3,8 +3,8 @@
 A resolution that kept both halves of a hunk, or forgot one, leaves
 `<<<<<<< ours`, `=======` and `>>>>>>> theirs` lines behind (and, with
 `merge.conflictStyle = diff3` or `zdiff3`, a `||||||| base` line), and a
-page with them still renders; nothing else here notices, since a marker is
-just text to every other check. A `<<<<<<<` or `>>>>>>>` line (seven
+page with them still renders. No other check reports them, since a
+marker is just text to every other check. A `<<<<<<<` or `>>>>>>>` line (seven
 markers, then a space or the line's end) is a finding; a bare `=======` or
 `|||||||` counts only between the two, because on its own `=======` is a
 heading underline.
@@ -33,7 +33,8 @@ SEE = ("a merge's conflict markers are still in the file: resolve the hunk "
        "<!-- conflict-ok: reason --> on the line before it")
 
 
-@check('conflicts', order=10)
+@check('conflicts', order=10,
+       reads={})
 def check_conflicts(root, cfg):
     findings = []
     for path in cfg.scope('docs'):

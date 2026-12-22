@@ -15,7 +15,7 @@ over". The sources are arguments -- any repos, named in the ask.
 
 Not for: fixing a defect noticed along the way (skill `propose-issue`),
 small cleanups inside files already being changed (skill
-`boyscouting`), landing changes on `main` (skill `ship` runs the
+`boyscouting`), landing changes on `experimental` (skill `ship` runs the
 landing), or copying code under the public plugin API -- that is an
 ordinary code change, not a convention port. Reading other repos for
 comparison, changing nothing here, is research: no worktree until

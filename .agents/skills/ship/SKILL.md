@@ -1,17 +1,20 @@
 ---
 name: ship
-description: Lands work on main through a branch, a PR, green CI, one combined merge-and-delete question, the merge and the branch deletion.
-when_to_use: A bare "push", ship it, land this or merge this, or any ask to get changes onto main.
+description: Lands work on experimental through a branch, a PR, green CI, one combined merge-and-delete question, the merge and the branch deletion, and opens the promotion PR to main.
+when_to_use: A bare "push", ship it, land this or merge this, any ask to get changes onto experimental, or an ask to promote experimental to main.
 ---
 
-# Landing work on main
+# Landing work on experimental
 
 ## Applies to
 
-Use this skill when the request is to get changes onto `main`: a bare
-"push", "ship it", "land this" or "merge this". A bare "push" is the
-request most easily misread as permission to push directly to `main`;
-this skill makes sure it goes through a PR instead.
+Use this skill when the request is to get changes onto `experimental`,
+the default branch that every change lands on: a bare "push", "ship it",
+"land this" or "merge this". A bare "push" is the request most easily
+misread as permission to push directly to `experimental`; this skill
+makes sure it goes through a PR instead. `main` is not a target of this
+skill: it moves only when the user promotes `experimental` (see
+"Promoting to `main`" below).
 
 Other git requests ask for less:
 
@@ -20,10 +23,11 @@ Other git requests ask for less:
 | "push this branch" | `git push` that branch. No PR and no checks. |
 | "open a PR" (no mention of merging) | Open the PR and stop. Steps 3 and 4 are not yours to run. |
 | "commit this" | Commit. Nobody asked for a push. |
-| a different branch named explicitly | Push directly to that branch. |
+| a different branch named explicitly | Push directly to that branch, unless it is `main` or `experimental`: those move only by PR. |
+| "promote" or "promote to main" | See "Promoting to `main`" below. |
 | a fork, or a remote other than `origin` | An ordinary push. |
 
-If you are not sure whether a request means landing on `main`, ask.
+If you are not sure whether a request means landing on `experimental`, ask.
 Assuming it doesn't is the mistake this skill exists to prevent.
 
 The steps below use `scripts/ship.py`; the header of that script
@@ -36,9 +40,9 @@ commands. Use those rather than stopping, and say which you used.
 ```sh
 git fetch origin
 git status -sb
-git log --oneline origin/main..HEAD
+git log --oneline origin/experimental..HEAD
 scripts/check
-scripts/ship.py each        # runs scripts/check on each commit in origin/main..HEAD separately
+scripts/ship.py each        # runs scripts/check on each commit in origin/experimental..HEAD separately
 ```
 
 `scripts/check` is exactly what CI runs, so if it fails here, the PR
@@ -50,7 +54,7 @@ worktree however it exits.
 To do the same without the script, run:
 
 ```sh
-for c in $(git rev-list --reverse origin/main..HEAD); do
+for c in $(git rev-list --reverse origin/experimental..HEAD); do
   git worktree add -q --detach /tmp/wt-check "$c"
   /tmp/wt-check/scripts/check >/dev/null 2>&1 && echo "ok   $c" || echo "FAIL $c"
   git worktree remove --force /tmp/wt-check
@@ -59,10 +63,10 @@ done
 
 ## 2. Branch, commit and open the PR
 
-Never commit on `main`. If you already have commits on a local `main`,
+Never commit on `experimental` or `main`. If you already have commits on a local `experimental`,
 move them to a branch: run `git branch <branch>`, then read
 `git status --short` (if anything there isn't yours, stop and ask),
-then reset `main` to `origin/main` and check out `<branch>`.
+then reset `experimental` to `origin/experimental` and check out `<branch>`.
 
 - The branch name and the first line of each commit start with a type
   prefix: `feat/`, `fix/` or `docs/` for the branch, and `feat:`,
@@ -79,7 +83,7 @@ then reset `main` to `origin/main` and check out `<branch>`.
   EOF
   ```
 
-  The script refuses to commit on `main`, `master` or a detached HEAD,
+  The script refuses to commit on `experimental`, `main`, `master` or a detached HEAD,
   and it appends the trailer. The message body describes only what this
   commit contains. Without the script, run `git commit -F <msgfile> --
   <paths>`.
@@ -101,12 +105,12 @@ scripts/ship.py pr <body-file> [--title "<type>: <summary>"]
 scripts/ship.py pr <body-file> --edit <n>    # replace the body of an open PR
 ```
 
-The script pushes the branch if needed and opens the PR against `main`.
+The script pushes the branch if needed and opens the PR against `experimental`.
 It refuses a body that lacks the disclosure line before the first `## `
 heading, or that contains a kaomoji or text face (checked by
 `scripts/no_faces.py`). `--title` is required when the branch has more
 than one commit. Without the script, run `git push -u origin <branch>`, then
-`gh pr create --base main --body-file <body-file> --title "<type>:
+`gh pr create --base experimental --body-file <body-file> --title "<type>:
 <summary>"`.
 
 For a change to a check, the body says what the check now enforces and
@@ -123,7 +127,7 @@ recur in agent-written PR bodies:
   links two places".
 - A claim the final diff contradicts. A count, a file name or a
   comparison written with the first commit goes stale when later commits
-  land. Check each one against `git diff --stat origin/main...HEAD` after
+  land. Check each one against `git diff --stat origin/experimental...HEAD` after
   the last commit, or leave the count out.
 - A body that describes an earlier version of the branch. After a commit
   that changes what the PR does, replace the body with
@@ -134,7 +138,7 @@ recur in agent-written PR bodies:
 ## 3. Check readiness, then ask
 
 Re-read the PR body against the final diff (`git diff --stat
-origin/main...HEAD`). Fix any count, file name or claim that a later
+origin/experimental...HEAD`). Fix any count, file name or claim that a later
 commit made false, and any "Why" that describes the change without the
 problem, with `scripts/ship.py pr <body-file> --edit <n>`.
 
@@ -146,7 +150,7 @@ This waits for CI, then prints READY or NOT READY with the reasons, and
 a summary to use when asking the user. READY means all of these hold:
 
 - the PR is open and not a draft;
-- its base branch is `main`;
+- its base branch is `experimental`;
 - `mergeStateStatus` is `CLEAN`. `mergeable` on its own only means there
   are no conflicts, so don't rely on it;
 - the head branch is in this repository, is not a protected branch, and
@@ -181,15 +185,15 @@ scripts/ship.py land <n> --head <oid>    # the commit id that `ready` printed
 This checks readiness again, and refuses if the PR's head commit is no
 longer `<oid>`. It merges with `--merge --match-head-commit <oid>`
 (never with `--delete-branch`), and deletes nothing until the PR's state
-reads `MERGED`. It then updates local `main`:
+reads `MERGED`. It then updates local `experimental`:
 
-- if this checkout has `main` checked out, it updates it;
+- if this checkout has `experimental` checked out, it updates it;
 - if this checkout is on the head branch and no other checkout has
-  `main`, it switches to `main`;
+  `experimental`, it switches to `experimental`;
 - a checkout on any other branch is left alone, so it isn't pulled away
   from its own task;
-- from a linked worktree whose shared checkout holds `main`, it detaches
-  the worktree at `origin/main` and fast-forwards the shared checkout
+- from a linked worktree whose shared checkout holds `experimental`, it detaches
+  the worktree at `origin/experimental` and fast-forwards the shared checkout
   when that checkout has no changes, untracked files included. A dirty
   or diverged shared checkout is left, with a note giving the
   `pull --ff-only` to run later.
@@ -223,11 +227,42 @@ after `land`. Run `ExitWorktree` with `action: "keep"` (it refuses
 `git -C <shared checkout> worktree remove <path>`, or
 `scripts/worktree.py prune --yes` later.
 
+## Promoting to `main`
+
+`main` is the promoted known-good branch. Consumers' pins and release
+tags point at it, so it moves only when the user decides `experimental`
+is ready. Only the user promotes: an agent opens the promotion PR when
+asked and never merges it without the user's yes. `ship.py ready` and
+`land` refuse a PR from `experimental`, because they would delete its
+head branch afterwards.
+
+```sh
+git fetch origin
+git log --oneline origin/main..origin/experimental   # what the promotion carries
+gh pr create --base main --head experimental \
+  --title "promote: <one line on what was verified>" --body-file <body-file>
+gh pr checks <n> --watch
+gh pr merge <n> --merge      # after the user's yes; never --rebase or --squash
+```
+
+The body says what landed since the last promotion and how it was
+verified, by the highest rung reached (AGENTS.md, "Say which rung you
+reached"), such as a parity run on a consumer. Merge with a merge
+commit and never rebase or squash: either gives the promoted commits new
+ids on `main`, so `origin/main..origin/experimental` would list them as
+unpromoted forever. With a merge commit, that range is exactly the work
+since the last promotion. Never delete `experimental` after the merge.
+
+To release, tag the promotion's merge commit on `main` (`git tag -a
+v<version> <merge commit>`, then `git push origin v<version>`), after the
+user's yes. A pushed tag is permanent in practice: a wrong release gets
+a new patch version, not a moved tag.
+
 ## Stacked PRs
 
 A stacked PR is one whose base is another PR's branch rather than
-`main`. Retarget it to `main` before its base PR merges (`gh pr edit
-<child> --base main`), so it does not depend on what GitHub does when
+`experimental`. Retarget it to `experimental` before its base PR merges (`gh pr edit
+<child> --base experimental`), so it does not depend on what GitHub does when
 the base branch is deleted. `ship.py ready` lists any open PR based on
 the head branch, and while one exists, `land` leaves the remote branch
 in place and says so. Each PR still gets its own merge-and-delete
@@ -235,12 +270,12 @@ question, and its body says which PR it is stacked on.
 
 Merge the base PR with a merge commit like any other, never with a
 rebase. A rebase merge gives the base's commits new commit ids on
-`main`, while the child branch still contains the old ones, so after
+`experimental`, while the child branch still contains the old ones, so after
 retargeting, the child PR shows those commits again.
 
-## A PR branch that conflicts with `main`
+## A PR branch that conflicts with `experimental`
 
-Merge `origin/main` into the branch and push it as a fast-forward
+Merge `origin/experimental` into the branch and push it as a fast-forward
 (`git push origin HEAD:<branch>`). Then wait for CI on the new head and
 merge pinned to that commit. Avoid rebasing: it requires
 `--force-with-lease`, which a cloud session's permission layer may

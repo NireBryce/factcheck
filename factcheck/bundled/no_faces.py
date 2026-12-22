@@ -132,7 +132,9 @@ def from_config(cfg):
                  section.get('allow-marker', ALLOW_MARKER))
 
 
-@check('no-faces', order=190)
+@check('no-faces', order=190,
+       reads={'no-faces': ('glyphs', 'ascii-faces', 'allow-marker',
+                           'exempt')})
 def check_no_faces(root, cfg):
     faces = from_config(cfg)
     exempt = [glob_regex(pattern)

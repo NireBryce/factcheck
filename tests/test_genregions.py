@@ -120,6 +120,60 @@ class GenRegions(Tree):
         self.assertIn('precious', str(notes))
         self.assertNotIn('unit-gone', text)
 
+    def test_row_id_with_a_dot_keeps_its_hand_cells(self):
+        scripts = genregions.Region(
+            'scripts-table', 'README.md', 'the files under scripts/',
+            ['Script', 'What it does'], 'Script', ['What it does'],
+            lambda root: [('build.sh', {'Script': '`scripts/build.sh`'})])
+        genregions.REGIONS['scripts-table'] = scripts
+        self.addCleanup(genregions.REGIONS.pop, 'scripts-table')
+        self.write('README.md', f'# R\n\n{scripts.marker()}\n\n'
+                   '| Script | What it does |\n|---|---|\n'
+                   '| `scripts/build.sh` | builds the site |\n\n'
+                   '<!-- /generated -->\n')
+        page = self.root / 'README.md'
+        _, notes = genregions.run(self.root, [page], write=True)
+        self.assertEqual(notes, [])
+        self.assertIn('| `scripts/build.sh` | builds the site |',
+                      page.read_text())
+
+    def test_same_key_tokens(self):
+        self.assertTrue(genregions._same_key('build.sh', '`scripts/build.sh`'))
+        self.assertTrue(genregions._same_key('unit-a', '[`unit-a`](a.md)'))
+        self.assertTrue(genregions._same_key('foo', 'see foo.md'))
+        self.assertTrue(genregions._same_key('end', 'at the end.'))
+        self.assertFalse(genregions._same_key('build.sh', '`build.shx`'))
+
+
+
+def _rows_a(root):
+    return []
+
+
+def _rows_b(root):
+    return []
+
+
+class RegisterTwice(unittest.TestCase):
+    """A plugin loaded again replaces its region; a second plugin that
+    takes a name already registered is an error."""
+
+    def setUp(self):
+        self.addCleanup(genregions.REGIONS.pop, 'twice', None)
+
+    def region(self, rows_fn):
+        return genregions.Region('twice', 'p.md', 'a test', ['K'], 'K', [],
+                                 rows_fn)
+
+    def test_same_function_replaces(self):
+        genregions.register(self.region(_rows_a))
+        newer = genregions.register(self.region(_rows_a))
+        self.assertIs(genregions.REGIONS['twice'], newer)
+
+    def test_different_function_is_an_error(self):
+        genregions.register(self.region(_rows_a))
+        with self.assertRaisesRegex(AssertionError, 'registered twice'):
+            genregions.register(self.region(_rows_b))
 
 if __name__ == '__main__':
     unittest.main()

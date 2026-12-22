@@ -1,20 +1,30 @@
-"""skill-files: the skill files themselves, turned inward.
+"""skill-files: checks the skill files themselves, meaning every .md file
+under each `[skills] dirs` entry.
 
-Skill prose is re-read even less than the docs (loaded on trigger,
-written once) and rots the same way, so the wiki-side lookups apply to
-it: `just <recipe>` mentions (backticked anywhere, bare inside fenced
-code -- a raw-text scan would drown in prose like "just say what you're
-doing"), skill mentions, relative links, and repo-rooted backtick paths
-(prefix-scoped: bare names are prose shorthand). Plus the things only a
-SKILL.md has: frontmatter `name` matching its directory, a one-sentence
-description with no repo paths, the optional `when_to_use` under the
-harness's listing cap, plain-YAML-safe values, the `**Needs:**` tag
-line, and a ban on dynamic-injection syntax (```! blocks and inline
-!`commands` run at skill load, with no prompt)."""
+Four lookups that other checks run over the docs also run here:
+
+- `just <recipe>` mentions, read when backticked anywhere or bare inside
+  fenced code. Bare prose is skipped, because a phrase such as "just say
+  what you're doing" would otherwise be read as a recipe.
+- skill mentions, which must name an existing skill directory.
+- relative links, whose target file must exist.
+- backticked paths that start with one of `rooted-prefixes`, which must
+  exist at the repo root. A name with no such prefix is not checked.
+
+Each SKILL.md is also checked for: a frontmatter `name` matching its
+directory; a one-sentence `description` with no repo path; an optional
+`when_to_use` whose length plus the description's stays under
+`listing-cap`, the character limit of Claude Code's skill listing; values
+that parse as plain YAML; a `**Needs:**` tag line, if present, placed
+under the H1 with tags from `needs-tags`, and required when the body
+matches `needs-cue`; and no dynamic
+injection (a ```! block or an inline !`command`, which Claude Code runs
+when the skill loads, without asking)."""
 import re
 import subprocess
 
 from ..bundled import dates
+from ..config import without_symlinks
 from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
@@ -24,9 +34,11 @@ from ..textfile import read_text
 
 FRONTMATTER_NAME = re.compile(r'^name: (.+)$', re.M)
 FRONTMATTER_DESC = re.compile(r'^description: (.+)$', re.M)
-# A description or when_to_use may not carry a repo path; this matches the
-# shapes that read as one -- a repo top-level prefix or a leading ./ ../ --
-# without firing on topic shorthand or a mount point.
+# A description or when_to_use may not carry a repo path. _desc_path
+# matches what reads as one: a leading ./ or ../, or one of these prefixes
+# followed by a slash and more path. A bare topic word such as "wiki" does
+# not match. The prefix is not anchored, so it also matches inside an
+# absolute path such as /mnt/wiki/data.
 DESC_PATH_PREFIXES = ('wiki', 'flake', '.agents', '.github', 'scripts')
 
 
@@ -428,7 +440,9 @@ def _check_frontmatter_extras(rel, head, desc, st, unparsed=()):
     return findings
 
 
-@check('skill-files', order=50)
+@check('skill-files', order=50,
+       reads={'skill-files': (*DEFAULTS, 'frontmatter-keys'),
+              'recipes': ('justfile',), 'dates': ('line',)})
 def check_skill_files(root, cfg):
     s = cfg.section('skill-files')
     st = {**DEFAULTS, **s}
@@ -458,7 +472,8 @@ def check_skill_files(root, cfg):
     recipes = (justfile_recipes(jf) if jf is not None and jf.exists()
                else None)
     skill_md_files = sorted({path for skills_dir in existing
-                             for path in skills_dir.rglob('*.md')})
+                             for path in without_symlinks(
+                                 skills_dir.rglob('*.md'), skills_dir)})
 
     findings = []
     for path in skill_md_files:
