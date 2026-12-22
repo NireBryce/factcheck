@@ -30,6 +30,7 @@ of factcheck's own PR bodies.
 - [A reason that describes the feature](#a-reason-that-describes-the-feature)
 - [A table cell that finishes its column header](#a-table-cell-that-finishes-its-column-header)
 - [A problem stated as if the tool still has it](#a-problem-stated-as-if-the-tool-still-has-it)
+- [A nickname the reader has not met](#a-nickname-the-reader-has-not-met)
 
 ## Quick facts
 
@@ -46,6 +47,7 @@ Each habit below has its before and after further down.
 - Make a table cell a full sentence that reads without its header.
 - When a tool reports a problem, don't write that nothing does. Name what
   stays silent, or write "without the tool".
+- Name the thing itself, not a nickname the reader has not met.
 
 ## A section that only gives provenance
 
@@ -513,4 +515,28 @@ After:
 The `links` check
 tests only that the target file exists, so it passes a link whose file
 exists and whose fragment does not; this check reports that link.
+```
+
+## A nickname the reader has not met
+
+From the docstring of `tests/test_counts.py`, rewritten on 2026-12-22. A
+reader who opens the file from a search does not know that "the ancestor
+tool" elsewhere in the tests meant a nixos-configs script, or that a
+"vacuous pass" is a run that reports nothing because nothing is set.
+
+Before:
+
+```
+counts: the claim shapes against a counter, and the three counter
+sources (plugin, config int, config glob) -- plus the rule that config
+declarations win over registered plugins, and that an unconfigured repo
+gets a vacuous pass.
+```
+
+After:
+
+```
+counts: the claim shapes compared with a counter, and the three sources
+of a counter (plugin, config integer, config glob). A counter in the config
+wins over a plugin's, and with none at all the check reports nothing.
 ```
