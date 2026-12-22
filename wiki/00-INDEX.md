@@ -34,13 +34,10 @@ point to.
 | Move a plugin of yours into factcheck | [guides/moving-a-plugin-into-factcheck.md](guides/moving-a-plugin-into-factcheck.md) |
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
-| Change or build the book | [internals/maintaining-the-book.md](internals/maintaining-the-book.md) |
-| Add or edit a wiki page | [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md), then skill `new-wiki-page` or `wiki-sync` |
-| Find the skill for a task | [meta/skills-index.md](meta/skills-index.md) |
+| Maintain the wiki or the book: add or edit a page, find stale ones, or build the book | [meta/00-INDEX.md](meta/00-INDEX.md) |
+| Find the agent skill for a task | [meta/skills-index.md](meta/skills-index.md) |
 | Look up an unfamiliar term | [concepts/recent.md](concepts/recent.md), then [concepts/glossary.md](concepts/glossary.md) |
 | See what changed in the wiki lately | [meta/recent-pages.md](meta/recent-pages.md) |
-| Move finished narrative off a page | skill `wiki-history-sweep` |
-| Find a page that keeps needing hand edits | `wiki/meta/scripts/wiki_churn.py` |
 
 ## Pages
 
@@ -51,24 +48,14 @@ point to.
 - [internals/](internals/00-INDEX.md) holds the pages for a contributor
   changing factcheck: how a run moves through the code, adding a check,
   and maintaining the book.
-- [meta/styleguide.md](meta/styleguide.md) and its condensed sibling
-  [meta/styleguide-for-agents.md](meta/styleguide-for-agents.md) explain
-  where a page goes, what every page must contain, the two-audiences
-  rule, linking, and generated regions.
-- [meta/skills-index.md](meta/skills-index.md) lists every skill with
-  what it does and when to use it. It is generated from the skills'
-  frontmatter.
-- [meta/recent-pages.md](meta/recent-pages.md) holds generated tables
-  of the most recently created and changed pages.
+- [meta/](meta/00-INDEX.md) holds the wiki's own rules and indexes:
+  the style guide, the index of agent skills, the recent-pages tables,
+  the wiki's scripts, and the maintenance tasks for the wiki and the
+  book.
 - [concepts/recent.md](concepts/recent.md) and
-    [concepts/glossary.md](concepts/glossary.md) define the repository's
+  [concepts/glossary.md](concepts/glossary.md) define the repository's
   terms, conventions and mechanisms, each with the files that contain
   it.
-- `wiki/meta/scripts/` holds the wiki's scripts. `recent_pages.py`
-  computes the recent-pages tables, and `concepts.py` parses, rotates
-  and briefs the concept pages for the `concepts` check;
-  `history_candidates.py` and `wiki_churn.py` only print
-  reports.
 
 The lessons index that `AGENTS.md` refers to with "§N" is in the wiki
 of nixos-configs, the repository factcheck was extracted from.

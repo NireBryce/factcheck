@@ -36,9 +36,11 @@ that repository's topic folders.
 
 - **The `wiki/` root** holds only the entry point, `00-INDEX.md`, and a
   `README.md` symlink to it. Every other page is in a folder.
-- **`wiki/meta/`** holds the wiki's own rules and indexes: this page and
-  its sibling, the skills index, the two recent-pages tables, and
-  `scripts/`, which contains the wiki's generators and reports.
+- **`wiki/meta/`** holds the wiki's own rules and indexes: its
+  `00-INDEX.md`, which lists the maintenance tasks for the wiki and the
+  book, this page and its sibling, the skills index, the two
+  recent-pages tables, and `scripts/`, which contains the wiki's
+  generators and reports.
 - **`wiki/concepts/`** holds the concept pages: `recent.md`, with the
   newest entries first and a length limit, and `glossary.md`, which
   receives entries as they move off `recent.md`. Skill `wiki-concepts`

@@ -31,11 +31,11 @@ as created today.
 
 | Page | Path | Created |
 |---|---|---|
+| [Maintaining the wiki and the book](00-INDEX.md) | `wiki/meta/00-INDEX.md` | 2026-12-21 |
 | [Moving a plugin into factcheck](../guides/moving-a-plugin-into-factcheck.md) | `wiki/guides/moving-a-plugin-into-factcheck.md` | 2026-12-21 |
 | [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-21 |
 | [Guides for using factcheck](../guides/00-INDEX.md) | `wiki/guides/00-INDEX.md` | 2026-12-21 |
 | [Rolling out factcheck](../guides/rolling-out-factcheck.md) | `wiki/guides/rolling-out-factcheck.md` | 2026-12-21 |
-| [Writing a plugin](../guides/writing-a-plugin.md) | `wiki/guides/writing-a-plugin.md` | 2026-12-21 |
 
 <!-- /generated -->
 
@@ -61,6 +61,7 @@ doesn't move a page up the list.
 | [Adding a check to factcheck](../internals/adding-a-check.md) | `wiki/internals/adding-a-check.md` | 2026-12-21 |
 | [How a run works in the code](../internals/how-a-run-works.md) | `wiki/internals/how-a-run-works.md` | 2026-12-21 |
 | [Maintaining the book](../internals/maintaining-the-book.md) | `wiki/internals/maintaining-the-book.md` | 2026-12-21 |
+| [Maintaining the wiki and the book](00-INDEX.md) | `wiki/meta/00-INDEX.md` | 2026-12-21 |
 | [Skills index](skills-index.md) | `wiki/meta/skills-index.md` | 2026-12-21 |
 | [Wiki style guide](styleguide.md) | `wiki/meta/styleguide.md` | 2026-12-21 |
 
