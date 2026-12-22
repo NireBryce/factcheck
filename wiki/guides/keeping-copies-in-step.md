@@ -122,9 +122,10 @@ cover these points:
 - **Use the key cell's text as the row id.** A hand cell is carried over
   when the old row's key cell equals the row id, or contains it as a
   whole token of letters, digits, `_`, `-` and `.`. The id `build.sh` <!-- path-ok: example names from the book chapter's plugin -->
-  matches the cell `` `scripts/build.sh` ``, but `scripts/build.sh` <!-- path-ok: example names from the book chapter's plugin -->
-  without backticks does not, because the `/` splits the cell into
-  tokens. A row whose old cells find no match loses its hand-written
+  matches the cell `scripts/build.sh`, with or without backticks, <!-- path-ok: example names from the book chapter's plugin -->
+  because `/` and backticks split the cell into tokens and a token's
+  final dot is dropped. An id that is not a whole token of the old key
+  cell does not match. A row whose old cells find no match loses its hand-written
   text; `fix-generated` prints a `dropped` line for each.
 - **Keep the region's page in the `pages` scope.** The `generated` check
   reads only that scope. `fix-generated` writes any page you name, but

@@ -75,9 +75,10 @@ another's files. The test's docstring gives the rest: the commands run
 under bash, and `factcheck` is this checkout's `bin/factcheck`. Each
 `$ ` line runs in a new `bash -c` with stderr merged into stdout, so
 shell state does not carry from one line to the next. The runner
-handles a line that is exactly `cd DIR` or `echo $?` itself, so those
-two work across lines; `export`, variables and a `cd` inside `a && b`
-do not.
+handles two kinds of line itself, so their effect carries across
+lines: a line that starts with `cd `, whose remainder is the directory,
+and a line that is exactly `echo $?`. `export`, shell variables and
+`cd a && b` do not carry.
 
 To change a step, edit the chapter, then run:
 

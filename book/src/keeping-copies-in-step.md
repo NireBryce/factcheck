@@ -15,8 +15,8 @@ rewrite the copy from the source when you run them.
 
 This chapter builds a small repository and uses two ways of keeping
 copies identical, a block library and a mirror, plus a pin, which keeps
-a reference to a region valid. The fourth way, a generated region, is a
-table rendered by a plugin; the next chapter,
+a reference to a region valid. The third way of keeping copies identical, a
+generated region, is a table rendered by a plugin; the next chapter,
 [Generating a table](generating-a-table.md), builds one. Like the
 [walk-through](walkthrough.md), this chapter is run by the test suite,
 so the output shown is what factcheck prints.
@@ -218,8 +218,8 @@ check: no findings
 mirror's source and target can also be a heading's section, a single
 `line`, or the lines from one matching text to another (`start` and
 `end`). A block on both sides is the safest selector, because a heading
-or `start`/`end` selector includes its boundary lines, so the two
-headings would have to match too.
+or `start`/`end` selector includes its boundary lines, so those
+lines would have to match on both sides too.
 
 ## A pin
 
@@ -271,8 +271,8 @@ $ echo $?
 1
 ```
 
-The `pins` check reports the broken pin, so whatever uses it learns the
-region is gone. Update the pin's `heading` to the new name, or put the
+The `pins` check fails instead of letting the pin point at the wrong
+text. Update the pin's `heading` to the new name, or put the
 heading back.
 
 ## Which to use

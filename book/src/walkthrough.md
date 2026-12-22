@@ -31,8 +31,8 @@ pipx install git+https://github.com/NireBryce/factcheck@main
 ```
 
 With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
-without installing. The pipx and nix commands both install from `main`,
-the branch that holds the tested releases. In a clone of the factcheck repository, `bin/factcheck` runs
+without installing. The pipx and nix commands both use `main`, the
+branch that holds the tested releases. In a clone of the factcheck repository, `bin/factcheck` runs
 the same command with no install step.
 
 ## Make a repository to check
@@ -262,7 +262,7 @@ $ echo $?
 Only the REVIEW finding is left, and the run passes. The last line says
 so, so that a passing run with REVIEW findings is not mistaken for a
 clean one. If `docs/running.md` should name a file that exists, <!-- path-ok: a file of the walk-through's repository -->
-correct the name on its line 3. If the file is meant not to be in git,
+correct the name on line 5, the line the finding names. If the file is meant not to be in git,
 such as one a build creates, add `<!-- path-ok: reason -->` to that line with
 the reason written out. This walk-through leaves the finding in place.
 

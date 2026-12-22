@@ -135,8 +135,7 @@ $ echo $?
 mentions, counts and the like), and `pages` is the set of files that
 follow a page layout (Contents blocks, date lines, siblings); each
 check's row in the tables below names the scope it reads. Without a
-config file, the `docs` and `pages` scopes (the sets of files the checks
-read) include every markdown file under the root, skipping
+config file, the `docs` and `pages` scopes include every markdown file under the root, skipping
 symlinks, files inside symlinked directories, and `.git`. Most real repositories need explicit
 scopes:
 
@@ -440,7 +439,8 @@ factcheck pin-show              # one line per pin: "id file:lo-hi" and the regi
 
 `pin-show` exits 1 when any pin does not resolve, so a script can treat
 that as drift. Without `--contains`, `pin-gen` sets the pin's `contains`
-to the region's first non-blank line.
+to the region's first non-blank line, or, for a `heading` pin, the first
+non-blank line under the heading.
 
 ## Marked blocks and mirrors
 
@@ -542,14 +542,13 @@ load = ["plugins/my-checks.py"]
 paths = ["scripts/lib"]   # optional: directories plugins import from
 ```
 
-A plugin's own directory is on `sys.path` while it loads, so a plugin
-can be split across files. `paths` adds more repository directories to
+A plugin's own directory is put first on `sys.path` before it loads,
+so a plugin can be split across files. `paths` adds more repository directories to
 `sys.path`, once each and before any plugin loads, for code a plugin
 shares with the rest of the repository, such as a parser that both a
 check and a script import. Entries resolve against the
-root; an absolute one is used as given. A plugin's own directory comes
-first on `sys.path`, so a module beside the plugin shadows a same-named
-one in `paths`. A value that isn't a list of strings, or an entry that
+root; an absolute one is used as given. A module beside a plugin therefore
+shadows a same-named one in `paths`. A value that isn't a list of strings, or an entry that
 isn't a directory, stops the run with exit 2 and names it.
 
 ```python
@@ -687,8 +686,9 @@ Each of these notes records a decision made after a bug.
   skills or rules directory, filters the result through
   `config.without_symlinks`, which applies the same rule.
 - **There is one definition of a code fence** (`mdcore.fences`,
-  following CommonMark's line rules). Every check uses it, so no two
-  checks disagree about whether a line is inside a fence; the scripts
+  following CommonMark's line rules). Every check that needs to know
+  whether a line is inside a fence uses it, so no two checks disagree
+  about that; the scripts
   factcheck replaced had six definitions.
 - **Heading slugs follow GitHub's renderer**, worked out by
   testing the renderer rather than assumed. Punctuation is removed

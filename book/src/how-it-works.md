@@ -122,8 +122,6 @@ table lists for it; most take the files to rewrite:
 - `fix-mirrors` and `fix-blocks` copy a passage kept in one place over
   its copies.
 
-The README's checks table lists each fixer and its arguments.
-
 ## Plugins
 
 A plugin is a Python module that registers checks when factcheck imports
