@@ -23,10 +23,10 @@ HOST_LINE = re.compile(r'^\s*((?:nire-)?[\w-]+)\s*=\s*(mkHost|mkDarwinHost)\b',
 
 
 def hosts(root, cfg):
-    s = cfg.section('roster')
-    p = root / s.get('file', 'flake/modules/host-config/hosts.nix')
-    prefix = s.get('name-prefix', 'nire-')
-    text = re.sub(r'#[^\n]*', '', p.read_text())
+    settings = cfg.section('roster')
+    path = root / settings.get('file', 'flake/modules/host-config/hosts.nix')
+    prefix = settings.get('name-prefix', 'nire-')
+    text = re.sub(r'#[^\n]*', '', path.read_text())
     out = {}
     for name, ctor in HOST_LINE.findall(text):
         if prefix and not name.startswith(prefix):
@@ -42,9 +42,11 @@ def total(root, cfg):
 
 @register_counter('nixos')
 def nixos(root, cfg):
-    return sum(1 for c in hosts(root, cfg).values() if c == 'nixos')
+    return sum(1 for host_class in hosts(root, cfg).values()
+               if host_class == 'nixos')
 
 
 @register_counter('darwin')
 def darwin(root, cfg):
-    return sum(1 for c in hosts(root, cfg).values() if c == 'darwin')
+    return sum(1 for host_class in hosts(root, cfg).values()
+               if host_class == 'darwin')

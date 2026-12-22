@@ -18,9 +18,9 @@ class DocRefs(Tree):
     def test_unknown_helper(self):
         self.write('docs/guide.md', 'run `just agent show` and `just agent '
                                     'shipx`.\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'UNKNOWN HELPER')
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'UNKNOWN HELPER')
 
     def test_a_variadic_or_quiet_helper_is_known(self):
         self.write('.agents/scripts/agent.just',
@@ -36,8 +36,9 @@ class DocRefs(Tree):
     def test_skill_path_and_plain_mention(self):
         self.write('docs/guide.md',
                    'see `.agents/skills/nope-x/` and skill nope-y now.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
 
     def test_skill_file_in_the_docs_scope_is_read_once(self):
         # The default docs scope, **/*.md, covers .agents/skills too.
@@ -80,15 +81,15 @@ class DocRefs(Tree):
 
     def test_moved_dir_table(self):
         self.write('docs/guide.md', 'guards live in `.claude/hooks/x.sh`.\n')
-        f = self.findings({'docrefs': {
+        findings = self.findings({'docrefs': {
             'moved-dirs': {'.claude/hooks': '.agents/hooks'}}})
-        self.assertEqual([x.tag for x in f], ['MOVED PATH'])
+        self.assertEqual([finding.tag for finding in findings], ['MOVED PATH'])
 
     def test_bare_count_flagged_and_opted_out(self):
         self.write('docs/guide.md',
                    'The repo has six modules like this.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['BARE COUNT'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings], ['BARE COUNT'])
         for text in ('The repo has six modules: `a`, `b`, `c`, `d`, `e`, '
                      '`f`.\n',
                      'As of 2026-10-01 the repo has six modules.\n',
@@ -117,8 +118,9 @@ class DocRefs(Tree):
         self.assertEqual(self.findings(), [])
         self.write('docs/guide.md',
                    'Read `docs/target.md` "The Fake Deal" section.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNKNOWN SECTION'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN SECTION'])
 
     def test_ambiguous_page_reference_is_skipped(self):
         self.write('docs/x/dup.md', '# A\n\n## One\n')
@@ -142,8 +144,8 @@ class Defaults(Tree):
         # config exempts the page (#20). `exempt` applies only to BARE
         # COUNT findings.
         self.write('wiki/thing-history.md', 'six modules moved here.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['BARE COUNT'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings], ['BARE COUNT'])
         found = self.findings({'docrefs': {'exempt': [r'-history\.md$']}})
         self.assertEqual(found, [])
 

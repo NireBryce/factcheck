@@ -37,7 +37,7 @@ class LessonsIndex(Tree):
 
     def tags(self, page, data=CFG):
         self.write('docs/lessons.md', page)
-        return sorted(f.tag for f in
+        return sorted(finding.tag for finding in
                       lessons.check_lessons_index(self.root, self.cfg(data)))
 
     def test_real_entries_are_clean(self):
@@ -55,7 +55,7 @@ class LessonsIndex(Tree):
 
     def test_configured_page_missing(self):
         self.assertEqual(
-            [f.tag for f in lessons.check_lessons_index(
+            [finding.tag for finding in lessons.check_lessons_index(
                 self.root, self.cfg({'lessons': {'page': 'nope.md'}}))],
             ['MISSING LESSONS PAGE'])
 
@@ -102,11 +102,11 @@ class LessonsLayouts(Tree):
     each other, and the remaining findings."""
 
     def run_check(self, data):
-        return sorted(f.tag for f in
+        return sorted(finding.tag for finding in
                       lessons.check_lessons_index(self.root, self.cfg(data)))
 
-    def entry(self, link, n=1):
-        return f'- **§{n}** [T]({link}) — r. Home: x. Enforced: y.\n'
+    def entry(self, link, number=1):
+        return f'- **§{number}** [T]({link}) — r. Home: x. Enforced: y.\n'
 
     def test_article_dir_outside_the_page_dir(self):
         self.write('wiki/arts/1-a.md', '# 1. A\n')

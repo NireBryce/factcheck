@@ -32,9 +32,9 @@ class Anchors(Tree):
     def test_broken_anchor(self):
         self.write('docs/page.md', PAGE)
         self.write('docs/a.md', '[x](page.md#the-two-apps-)\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'BROKEN ANCHOR')
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'BROKEN ANCHOR')
 
     def test_repeated_heading_counter(self):
         # The second `## Setup` renders as #setup-1 on GitHub.

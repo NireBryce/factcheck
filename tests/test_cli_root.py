@@ -23,8 +23,8 @@ class CheckRoot(unittest.TestCase):
         self.root = Path(self.tmp.name)
         (self.root / 'page.md').write_text('# p\n')
         # Keep git from finding an enclosing repo or a hook's GIT_DIR.
-        env = {k: os.environ.pop(k) for k in list(os.environ)
-               if k.startswith('GIT_')}
+        env = {key: os.environ.pop(key) for key in list(os.environ)
+               if key.startswith('GIT_')}
         self.addCleanup(os.environ.update, env)
         os.environ['GIT_CEILING_DIRECTORIES'] = str(self.root.parent)
         self.addCleanup(os.environ.pop, 'GIT_CEILING_DIRECTORIES', None)

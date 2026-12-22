@@ -46,12 +46,14 @@ def _blanket_phrase(count, tail):
     page may write instead of naming every host. The number must equal the
     roster's count, so after someone adds a host the old phrase no longer
     matches and the unnamed hosts are reported."""
-    spelled = [w for w, n in NUMWORD.items() if n == count] + [str(count)]
+    spelled = [word for word, number in NUMWORD.items()
+               if number == count] + [str(count)]
     return re.compile(rf'\ball\s+(?:{"|".join(spelled)})\s+{tail}\b', re.I)
 
 
 def _clauses_mentioning(section, host):
-    return [c for c in _CLAUSE_SPLIT.split(section) if host in c]
+    return [clause for clause in _CLAUSE_SPLIT.split(section)
+            if host in clause]
 
 
 def imported_by_findings(where, category, hosts, section, shorts, nixos,
@@ -87,12 +89,12 @@ def imported_by_findings(where, category, hosts, section, shorts, nixos,
 
 
 def _settings(cfg):
-    s = cfg.section('imports')
+    section = cfg.section('imports')
     return {
-        'pages': s.get('pages-dir', 'wiki/config-structure/categories'),
-        'class_label': s.get('class-label', 'NixOS'),
-        'index': s.get('index-page',
-                       'wiki/config-structure/categories/00-INDEX.md'),
+        'pages': section.get('pages-dir', 'wiki/config-structure/categories'),
+        'class_label': section.get('class-label', 'NixOS'),
+        'index': section.get('index-page',
+                             'wiki/config-structure/categories/00-INDEX.md'),
     }
 
 
@@ -100,8 +102,8 @@ def _by_category(root, categories):
     imports = tree.host_imports(root, categories, tree.roster(root)[0])
     by_category = {}
     for host, names in imports.items():
-        for n in names:
-            by_category.setdefault(n, set()).add(host)
+        for name in names:
+            by_category.setdefault(name, set()).add(host)
     return by_category
 
 
@@ -127,11 +129,11 @@ def check_imports(root, cfg):
             if not candidate.exists():
                 continue
             text = candidate.read_text()
-            m = IMPORTED_BY_HEADING.search(text)
-            if not m:
+            heading = IMPORTED_BY_HEADING.search(text)
+            if not heading:
                 continue
             checked = True
-            rest = text[m.end():]
+            rest = text[heading.end():]
             end = NEXT_HEADING.search(rest)
             section = rest[:end.start()] if end else rest
             findings += imported_by_findings(
@@ -155,10 +157,10 @@ def check_table(root, cfg):
 
     index_page = root / st['index']
     text = index_page.read_text()
-    m = INDEX_HEADING.search(text)
-    if not m:
+    heading = INDEX_HEADING.search(text)
+    if not heading:
         return [Finding("NO 'Index' SECTION", str(index_page), "")]
-    rest = text[m.end():]
+    rest = text[heading.end():]
     end = NEXT_HEADING.search(rest)
     section = rest[:end.start()] if end else rest
     findings = []

@@ -18,12 +18,13 @@ class Restatement(Tree):
         self.write('AGENTS.md', f'# A\n\nIntro words here. {FACT}.\n')
         self.write('docs/guide.md', f'# G\n\nElsewhere, {FACT}. Also more.\n')
         self.write('docs/other.md', '# O\n\nnothing in common at all here.\n')
-        f = self.findings()
+        findings = self.findings()
         # path:line at the longest span in one doc, the other's in the
         # message.
-        self.assertEqual([(x.path, x.review) for x in f],
+        self.assertEqual([(finding.path, finding.review)
+                          for finding in findings],
                          [('AGENTS.md:3', True)])
-        self.assertIn('docs/guide.md:3', f[0].message)
+        self.assertIn('docs/guide.md:3', findings[0].message)
 
     def test_text_inside_marked_blocks_is_not_matched(self):
         block = f'<!-- block:notice -->\n{FACT}.\n<!-- /block:notice -->\n'
@@ -103,13 +104,13 @@ class Restatement(Tree):
     def test_repeated_boilerplate_is_bounded(self):
         # A sentence repeated inside every doc: one finding per pair, and
         # the shared total can't exceed what either doc has.
-        for i in range(4):
-            self.write(f'd{i}.md', (FACT + '. ') * 30 + '\n')
-        f = self.findings()
-        self.assertEqual(len(f), 6)
+        for number in range(4):
+            self.write(f'd{number}.md', (FACT + '. ') * 30 + '\n')
+        findings = self.findings()
+        self.assertEqual(len(findings), 6)
         doc_words = len(restatement.words_of((FACT + '. ') * 30))
-        for x in f:
-            words = int(x.message.split('~')[1].split()[0])
+        for finding in findings:
+            words = int(finding.message.split('~')[1].split()[0])
             self.assertLessEqual(words, doc_words)
 
     def test_malformed_exempt_pairs_is_a_config_finding(self):
@@ -117,7 +118,7 @@ class Restatement(Tree):
         for bad in (['only-one'], [['a', 'b', 'c']], [['(', 'x']]):
             data = {**ON, 'restatement': {'enable': True,
                                           'exempt-pairs': bad}}
-            self.assertEqual([x.tag for x in self.findings(data)],
+            self.assertEqual([finding.tag for finding in self.findings(data)],
                              ['BAD CONFIG'])
 
     def test_off_unless_enabled(self):

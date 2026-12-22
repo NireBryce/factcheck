@@ -241,8 +241,8 @@ def cmd_ready(args):
         say(f"note: gh could not list the PRs based on {head}; check for"
             f" stacked PRs yourself (gh pr list --base {head})")
     elif children:
-        say(f"note: open PR(s) {', '.join(f'#{n}' for n in children)} are"
-            f" based on {head}; retarget them to {BASE} before this merges"
+        say(f"note: open PR(s) {', '.join(f'#{child}' for child in children)}"
+            f" are based on {head}; retarget them to {BASE} before this merges"
             " (skill ship, Stacked PRs)")
     say("\nREADY: ask the one combined question (merge, and delete the"
         " branch afterward?). After a yes, land exactly this head:\n"
@@ -429,7 +429,8 @@ def cmd_land(args):
     children = stacked_on(head)
     if children is None or children:
         which = ("gh could not list the PRs based on it" if children is None
-                 else "open PR(s) " + ", ".join(f"#{n}" for n in children)
+                 else "open PR(s) " + ", ".join(
+                     f"#{child}" for child in children)
                  + " are based on it")
         say(f"note: origin/{head} left: {which}. Deleting it would close"
             f" them. Retarget them (gh pr edit <n> --base {BASE}), then:"

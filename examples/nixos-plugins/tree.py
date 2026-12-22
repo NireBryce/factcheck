@@ -43,17 +43,20 @@ def cfg(root, section='tree'):
 
 
 def _settings(root):
-    s = cfg(root)
+    section = cfg(root)
     return {
-        'modules': s.get('modules', 'flake/modules'),
-        'areas': tuple(s.get('areas', ['general-config', 'hardware-config',
-                                       'homelab-config', 'users-config'])),
-        'hosts_file': s.get('hosts-file',
-                            'flake/modules/host-config/hosts.nix'),
-        'host_dir': s.get('host-config-dir', 'flake/modules/host-config'),
-        'prefix': s.get('name-prefix', 'nire-'),
-        'ctors': s.get('host-constructors',
-                       {'nixos': 'mkHost', 'darwin': 'mkDarwinHost'}),
+        'modules': section.get('modules', 'flake/modules'),
+        'areas': tuple(section.get('areas',
+                                   ['general-config', 'hardware-config',
+                                    'homelab-config',
+                                    'users-config'])),
+        'hosts_file': section.get('hosts-file',
+                                  'flake/modules/host-config/hosts.nix'),
+        'host_dir': section.get('host-config-dir',
+                                'flake/modules/host-config'),
+        'prefix': section.get('name-prefix', 'nire-'),
+        'ctors': section.get('host-constructors',
+                             {'nixos': 'mkHost', 'darwin': 'mkDarwinHost'}),
     }
 
 
@@ -88,10 +91,11 @@ def all_categories(root):
     a test edits between calls is read afresh."""
     st = _settings(root)
     modules = root / st['modules']
-    files = [p for p in modules.rglob('*.nix') if _visible(p, modules)]
+    files = [path for path in modules.rglob('*.nix')
+             if _visible(path, modules)]
     key = (str(pathlib.Path(root).resolve()),
-           tuple((str(p), s.st_mtime_ns, s.st_size)
-                 for p in files for s in [p.stat()]))
+           tuple((str(path), stat.st_mtime_ns, stat.st_size)
+                 for path in files for stat in [path.stat()]))
     if key not in _CATEGORIES:
         _CATEGORIES.clear()
         _CATEGORIES[key] = _read_categories(modules, files)
@@ -102,26 +106,26 @@ def _read_categories(modules, files):
     # Compare paths as strings relative to modules/, because pathlib's
     # ancestor checks are slow here.
     base = len(str(modules)) + 1
-    texts = {p: COMMENT.sub('', p.read_text()) for p in files}
-    rel = {p: str(p)[base:] for p in files}
-    module_dirs = {rel[p].rpartition('/')[0]
-                   for p in files if module_classes(p, texts[p])}
+    texts = {path: COMMENT.sub('', path.read_text()) for path in files}
+    rel = {path: str(path)[base:] for path in files}
+    module_dirs = {rel[path].rpartition('/')[0]
+                   for path in files if module_classes(path, texts[path])}
     flags_in, folders = {}, set()
-    for p in files:
-        d = rel[p].rpartition('/')[0]
-        flags_in.setdefault(d, set()).update(FLAG.findall(texts[p]))
-        while d:
-            folders.add(d)
-            d = d.rpartition('/')[0]
+    for path in files:
+        folder = rel[path].rpartition('/')[0]
+        flags_in.setdefault(folder, set()).update(FLAG.findall(texts[path]))
+        while folder:
+            folders.add(folder)
+            folder = folder.rpartition('/')[0]
     cats = {}
-    for d in sorted(folders):
-        if '/' not in d:
+    for folder in sorted(folders):
+        if '/' not in folder:
             continue                                   # an area
-        flags = flags_in.get(d, set())
+        flags = flags_in.get(folder, set())
         if flags == {'true'} or (flags != {'false'}
-                                 and any(m.startswith(d + '/')
-                                         for m in module_dirs)):
-            cats[d.rpartition('/')[2]] = modules / d
+                                 and any(module_dir.startswith(folder + '/')
+                                         for module_dir in module_dirs)):
+            cats[folder.rpartition('/')[2]] = modules / folder
     return cats
 
 
@@ -131,8 +135,8 @@ def find_categories(root):
     area, because the docs do not cover it."""
     st = _settings(root)
     modules = root / st['modules']
-    return {n: d for n, d in all_categories(root).items()
-            if d.relative_to(modules).parts[0] in st['areas']}
+    return {name: directory for name, directory in all_categories(root).items()
+            if directory.relative_to(modules).parts[0] in st['areas']}
 
 
 def actual_hosts(root):
@@ -143,9 +147,11 @@ def actual_hosts(root):
     ctors = st['ctors']
     rx = re.compile(
         r'^\s*(' + re.escape(st['prefix']) + r'[\w-]+)\s*=\s*('
-        + '|'.join(re.escape(c) for c in ctors.values()) + r')\b', re.M)
+        + '|'.join(re.escape(ctor_name)
+                   for ctor_name in ctors.values()) + r')\b', re.M)
     text = COMMENT.sub('', (root / st['hosts_file']).read_text())
-    by_ctor = {v: k for k, v in ctors.items()}
+    by_ctor = {ctor_name: host_class
+               for host_class, ctor_name in ctors.items()}
     return {name: by_ctor[ctor]
             for name, ctor in rx.findall(text)}
 
@@ -156,17 +162,18 @@ def category_classes(category_dir):
     umbrella's tree too, so their classes count as well, because the
     Class(es) column says what including this name brings in."""
     classes = set()
-    for p in category_dir.rglob('*.nix'):
-        if _visible(p, category_dir):
-            classes |= module_classes(p)
+    for path in category_dir.rglob('*.nix'):
+        if _visible(path, category_dir):
+            classes |= module_classes(path)
     return classes
 
 
-def categories_under(root, d):
-    """The categories nested anywhere under category directory `d`."""
-    prefix = str(d) + '/'
-    return [c for c in all_categories(root).values()
-            if str(c).startswith(prefix)]
+def categories_under(root, directory):
+    """The categories nested anywhere under `directory`, a category's own
+    directory."""
+    prefix = str(directory) + '/'
+    return [category for category in all_categories(root).values()
+            if str(category).startswith(prefix)]
 
 
 def nested_category_names(root, categories, name):
@@ -177,8 +184,9 @@ def nested_category_names(root, categories, name):
     in the host's own `includes`."""
     if name not in categories:
         return {name}
-    d = categories[name]
-    return {name} | {c.name for c in categories_under(root, d)}
+    directory = categories[name]
+    return {name} | {category.name
+                     for category in categories_under(root, directory)}
 
 
 def roster(root):
@@ -189,8 +197,8 @@ def roster(root):
     hosts = actual_hosts(root)
     short = lambda name: name.removeprefix(st['prefix']) if st['prefix'] \
         else name
-    return ([short(n) for n in hosts],
-            {short(n) for n, cls in hosts.items() if cls == 'nixos'})
+    return ([short(host) for host in hosts],
+            {short(host) for host, cls in hosts.items() if cls == 'nixos'})
 
 
 def host_imports(root, categories, hosts):
@@ -200,17 +208,17 @@ def host_imports(root, categories, hosts):
     st = _settings(root)
     out = {}
     for host in hosts:
-        p = root / st['host_dir'] / f'{host}-configuration.nix'
-        if not p.exists():
-            print(f"WARN  expected host file missing: {p}")
+        host_file = root / st['host_dir'] / f'{host}-configuration.nix'
+        if not host_file.exists():
+            print(f"WARN  expected host file missing: {host_file}")
             continue
-        text = COMMENT.sub('', p.read_text())
+        text = COMMENT.sub('', host_file.read_text())
         literal = set()
         for _, names in INCLUDES.findall(text):
             literal.update(re.findall(r'"([\w-]+)"', names))
         effective = set()
-        for n in literal:
-            effective |= nested_category_names(root, categories, n)
+        for category in literal:
+            effective |= nested_category_names(root, categories, category)
         out[host] = effective
     return out
 
@@ -221,22 +229,25 @@ def static_document(root):
     without nix."""
     st = _settings(root)
     modules = root / st['modules']
-    rel = lambda p: p.relative_to(modules).as_posix()
+    rel = lambda path: path.relative_to(modules).as_posix()
     doc = {'version': 1, 'classes': list(CLASS_KEYS), 'folders': [],
-           'categories': {n: {'dir': rel(d), 'members': [], 'nested': [],
-                              'flag': None}
-                          for n, d in all_categories(root).items()},
+           'categories': {
+               category: {'dir': rel(directory), 'members': [], 'nested': [],
+                          'flag': None}
+               for category, directory in all_categories(root).items()},
            'modules': {}, 'includes': {}, 'enables': {}}
-    for p in sorted(modules.rglob('*.nix')):
-        if not _visible(p, modules):
+    for path in sorted(modules.rglob('*.nix')):
+        if not _visible(path, modules):
             continue
-        classes = module_classes(p)
+        classes = module_classes(path)
         if not classes:
             continue
-        name = p.parent.name if p.name == 'default.nix' else p.stem
+        name = path.parent.name if path.name == 'default.nix' else path.stem
         doc['modules'][name] = {
-            'path': rel(p), 'classes': [c for c in CLASS_KEYS if c in classes]}
-        text = COMMENT.sub('', p.read_text())
+            'path': rel(path),
+            'classes': [class_name for class_name in CLASS_KEYS
+                        if class_name in classes]}
+        text = COMMENT.sub('', path.read_text())
         for kind, pattern in (('includes', INCLUDES), ('enables', ENABLES)):
             for cls, names in pattern.findall(text):
                 doc[kind].setdefault(name, {})[cls] = \

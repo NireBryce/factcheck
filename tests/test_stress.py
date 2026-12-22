@@ -161,8 +161,8 @@ OPS = {
     'date_removed': (
         lambda files: files.update(
             {'wiki/page.md': '\n'.join(
-                l for l in files['wiki/page.md'].splitlines()
-                if 'Last modified' not in l) + '\n'}),
+                line for line in files['wiki/page.md'].splitlines()
+                if 'Last modified' not in line) + '\n'}),
         'MISSING LAST-MODIFIED'),
     'date_in_the_future': (
         lambda files: files.update(
@@ -221,7 +221,7 @@ class Stress(Tree):
             files = dict(CORPUS)
             if op_name is not None:
                 OPS[op_name][0](files)
-            for rel in [r for r, t in files.items() if t is None]:
+            for rel in [name for name, text in files.items() if text is None]:
                 del files[rel]
             write_corpus(self.root, files, seed)
             if op_name == 'generated_region_edited':

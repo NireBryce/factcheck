@@ -57,13 +57,14 @@ class History(Tree):
 
     def test_cited_removed_number_is_a_review_finding(self):
         sha = self.plant()
-        f = self.run_check(self.cfg_data())
-        self.assertEqual([x.tag for x in f], ['GHOST LESSON'])
-        self.assertTrue(f[0].review)
-        self.assertIn('cites §2', f[0].message)
-        self.assertIn(sha, f[0].message)
+        findings = self.run_check(self.cfg_data())
+        self.assertEqual([finding.tag for finding in findings],
+                         ['GHOST LESSON'])
+        self.assertTrue(findings[0].review)
+        self.assertIn('cites §2', findings[0].message)
+        self.assertIn(sha, findings[0].message)
         # §1 still stands; only the §2 citation is a ghost
-        self.assertIn('docs/cite.md', f[0].path)
+        self.assertIn('docs/cite.md', findings[0].path)
 
     def test_readded_number_is_not_a_ghost(self):
         self.plant()

@@ -18,13 +18,13 @@ SCRIPT = REPO_ROOT / 'bin' / 'factcheck'
 class EveryBuiltinIsRegistered(unittest.TestCase):
     def test_every_check_function_is_registered(self):
         import types
-        registered = {c.fn.__name__ for _, c in registry.registered()}
+        registered = {entry.fn.__name__ for _, entry in registry.registered()}
         defined = set()
         for mod in vars(builtin_checks).values():
             if not isinstance(mod, types.ModuleType):
                 continue
-            defined |= {n for n, fn in vars(mod).items()
-                        if n.startswith('check_') and callable(fn)}
+            defined |= {name for name, fn in vars(mod).items()
+                        if name.startswith('check_') and callable(fn)}
         self.assertTrue(defined)
         self.assertEqual(defined - registered, set())
 
@@ -97,9 +97,9 @@ class Cli(unittest.TestCase):
         return code, out.getvalue()
 
     def test_unknown_subcommand_exits_2(self):
-        r = subprocess.run([sys.executable, str(SCRIPT), 'nope'],
-                           capture_output=True, text=True)
-        self.assertEqual(r.returncode, 2)
+        result = subprocess.run([sys.executable, str(SCRIPT), 'nope'],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
 
     def test_unknown_flag_exits_2(self):
         code, outtext = self.run_cli('--bogus')
@@ -228,10 +228,10 @@ class Cli(unittest.TestCase):
         self.assertIn('STALE SIBLING', out.getvalue())
 
     def test_skip_rejects_an_unknown_check(self):
-        r = subprocess.run(
+        result = subprocess.run(
             [sys.executable, str(SCRIPT), 'check', '--skip=nope'],
             capture_output=True, text=True)
-        self.assertEqual(r.returncode, 2)
+        self.assertEqual(result.returncode, 2)
 
     def test_config_disabled_unknown_name_exits_2(self):
         # An unknown name in `disabled` is an error, as in --skip (#21). A

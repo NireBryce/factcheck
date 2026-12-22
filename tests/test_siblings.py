@@ -55,9 +55,9 @@ class Siblings(Tree):
 
     def test_stale_sibling(self):
         self.write_pair(OLD, OLDER)
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'STALE SIBLING')
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'STALE SIBLING')
 
     def test_reviewed_line_satisfies_staleness(self):
         self.write_pair(OLD, OLDER,
@@ -67,17 +67,18 @@ class Siblings(Tree):
     def test_reviewed_line_older_than_source_is_stale(self):
         self.write_pair(OLD, OLDER,
                         sib_text=sib_page(OLDER, reviewed=OLDER))
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['STALE SIBLING'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['STALE SIBLING'])
 
     def test_future_review_date_does_not_satisfy_the_guard(self):
         future = TODAY + datetime.timedelta(days=2)
         self.write_pair(OLD, OLDER,
                         sib_text=sib_page(OLDER, reviewed=future))
-        f = self.findings()
+        findings = self.findings()
         # The impossible date is a finding, and the pair is still reported
         # as stale.
-        self.assertEqual(sorted(x.tag for x in f),
+        self.assertEqual(sorted(finding.tag for finding in findings),
                          ['FUTURE REVIEW', 'STALE SIBLING'])
 
     def test_impossible_page_date_does_not_crash(self):
@@ -87,20 +88,21 @@ class Siblings(Tree):
     def test_impossible_review_date_is_a_finding_and_excuses_nothing(self):
         self.write_pair(OLD, OLDER,
                         sib_text=sib_page(OLDER, reviewed='2026-02-30'))
-        f = self.findings()
-        self.assertEqual(sorted(x.tag for x in f),
+        findings = self.findings()
+        self.assertEqual(sorted(finding.tag for finding in findings),
                          ['INVALID REVIEW DATE', 'STALE SIBLING'])
 
     def test_orphan_sibling(self):
         self.write('wiki/lost-for-agents.md', page(OLD, 'x'))
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['ORPHAN SIBLING'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['ORPHAN SIBLING'])
 
     def test_missing_sibling_over_word_line(self):
         self.write('wiki/long.md', page(OLD, LONG_BODY))
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['MISSING SIBLING'])
-        self.assertIn('long.md', f[0].path)
+        findings = self.findings()
+        self.assertEqual([item.tag for item in findings], ['MISSING SIBLING'])
+        self.assertIn('long.md', findings[0].path)
         # The advice is about creating the pair, not about a stale one.
         self.assertEqual([finding.see for finding in self.findings()],
                          [siblings.PAIR_SEE])
@@ -116,28 +118,29 @@ class Siblings(Tree):
         self.write('wiki/long-history.md', page(OLD, LONG_BODY))
         self.assertEqual(
             self.findings({'siblings': {'exempt': ['-history\\.md$']}}), [])
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'MISSING SIBLING')
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'MISSING SIBLING')
 
     def test_budget_overrun_is_review_not_hard(self):
         self.write_pair(OLD, OLD, sib_text=(
             sib_page(OLD).replace(SIB_BODY, 'word ' * 600)))
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertTrue(f[0].review)
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertTrue(findings[0].review)
 
     def test_back_links_required_both_ways(self):
         self.write_pair(OLD, OLD, src_text=page(OLD, LONG_BODY),
                         sib_text=page(OLD, SIB_BODY))
-        f = self.findings()
-        self.assertEqual(sorted(x.tag for x in f),
+        findings = self.findings()
+        self.assertEqual(sorted(finding.tag for finding in findings),
                          ['NO SIBLING LINK', 'NO SOURCE LINK'])
 
     def test_thresholds_are_configurable(self):
         self.write('wiki/short.md', page(OLD, 'word ' * 30))
-        f = self.findings({'siblings': {'required-words': 10}})
-        self.assertEqual([x.tag for x in f], ['MISSING SIBLING'])
+        findings = self.findings({'siblings': {'required-words': 10}})
+        self.assertEqual([finding.tag for finding in findings],
+                         ['MISSING SIBLING'])
 
     def test_suffix_is_configurable(self):
         self.write_pair(

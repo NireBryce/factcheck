@@ -22,8 +22,8 @@ OTHER = 'Co-Authored-By: ZCode'
 
 
 def git_env():
-    env = {k: v for k, v in os.environ.items()
-           if not k.startswith('GIT_')}
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith('GIT_')}
     env.update(GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
                GIT_COMMITTER_NAME='t',
                GIT_COMMITTER_EMAIL='t@example.invalid',
@@ -72,35 +72,36 @@ class RangeTest(unittest.TestCase):
 
     def test_clean_range_exits_zero(self):
         self.commit(f'feat: ok\n\n{GOOD}')
-        r = self.run_check()
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn('1 commit(s)', r.stdout)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('1 commit(s)', result.stdout)
 
     def test_bad_commit_in_range_exits_one(self):
         self.commit(f'feat: bad\n\n{BAD}')
-        r = self.run_check()
-        self.assertEqual(r.returncode, 1)
-        self.assertIn('feat: bad', r.stderr)
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('feat: bad', result.stderr)
 
     def test_bad_range_exits_two(self):
-        r = subprocess.run(
+        result = subprocess.run(
             ['python3', str(ROOT / 'scripts' / 'check_trailers.py'),
              'nope..HEAD'], cwd=self.repo, env=self.env,
             capture_output=True, text=True)
-        self.assertEqual(r.returncode, 2)
+        self.assertEqual(result.returncode, 2)
 
 
 class CommitMsgHookTest(unittest.TestCase):
     def rewrite(self, body):
         with tempfile.NamedTemporaryFile('w+', suffix='.msg',
-                                         delete=False) as f:
-            f.write(body)
+                                         delete=False) as message_file:
+            message_file.write(body)
         try:
-            subprocess.run([str(ROOT / '.githooks' / 'commit-msg'), f.name],
+            subprocess.run([str(ROOT / '.githooks' / 'commit-msg'),
+                            message_file.name],
                            check=True, capture_output=True)
-            return Path(f.name).read_text()
+            return Path(message_file.name).read_text()
         finally:
-            os.unlink(f.name)
+            os.unlink(message_file.name)
 
     def test_rewrites_model_and_email(self):
         self.assertEqual(self.rewrite(f'feat: x\n\n{BAD}\n'),
@@ -144,11 +145,11 @@ class WiringTest(unittest.TestCase):
         named = set()
         for groups in settings.get('hooks', {}).values():
             for group in groups:
-                for h in group['hooks']:
-                    cmd = h['command'].replace('"', '')
+                for hook in group['hooks']:
+                    cmd = hook['command'].replace('"', '')
                     named.add(cmd.replace('$CLAUDE_PROJECT_DIR/', ''))
-        on_disk = {f'.agents/hooks/{p.name}'
-                   for p in (ROOT / '.agents' / 'hooks').iterdir()}
+        on_disk = {f'.agents/hooks/{script.name}'
+                   for script in (ROOT / '.agents' / 'hooks').iterdir()}
         self.assertEqual(named, on_disk)
         for rel in named | {'.githooks/commit-msg', '.githooks/pre-push',
                             '.githooks/pre-commit',
@@ -158,17 +159,17 @@ class WiringTest(unittest.TestCase):
     def test_check_script_drops_a_hooks_git_env(self):
         # pre-push runs scripts/check with GIT_DIR exported; a stub python3
         # on PATH reports what the steps would inherit.
-        with tempfile.TemporaryDirectory() as d:
-            stub = Path(d) / 'python3'
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / 'python3'
             stub.write_text('#!/bin/sh\necho "GIT_DIR=${GIT_DIR-unset}"\n')
             stub.chmod(0o755)
-            env = dict(os.environ, PATH=f'{d}:{os.environ["PATH"]}',
+            env = dict(os.environ, PATH=f'{tmp}:{os.environ["PATH"]}',
                        GIT_DIR='/nonexistent/.git',
                        GIT_INDEX_FILE='/nonexistent/index')
-            r = subprocess.run([str(ROOT / 'scripts' / 'check')], env=env,
-                               capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(set(r.stdout.split()), {'GIT_DIR=unset'})
+            result = subprocess.run([str(ROOT / 'scripts' / 'check')], env=env,
+                                    capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(set(result.stdout.split()), {'GIT_DIR=unset'})
 
     def test_claude_dir_is_real_with_symlinks_into_agents(self):
         claude = ROOT / '.claude'

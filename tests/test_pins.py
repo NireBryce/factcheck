@@ -146,26 +146,27 @@ class Check(Tree):
              'contains': 'alpha'}]), [])
 
     def test_drifted_contains_is_a_hard_finding(self):
-        f = self.run_check([
+        findings = self.run_check([
             {'id': 't', 'file': 'docs/p.md', 'heading': 'Target',
              'contains': 'long gone'}])
-        self.assertEqual([x.tag for x in f], ['DRIFTED PIN'])
-        self.assertFalse(f[0].review)
+        self.assertEqual([finding.tag for finding in findings],
+                         ['DRIFTED PIN'])
+        self.assertFalse(findings[0].review)
 
     def test_unresolved_ambiguous_and_unknown_file(self):
-        self.assertEqual([x.tag for x in self.run_check([
+        self.assertEqual([finding.tag for finding in self.run_check([
             {'id': 'a', 'file': 'docs/p.md', 'heading': 'Nope'},
             {'id': 'b', 'file': 'docs/p.md', 'line': 999},
             {'id': 'c', 'file': 'docs/none.md', 'line': 1},
         ])], ['UNRESOLVED PIN', 'UNRESOLVED PIN', 'UNKNOWN PIN FILE'])
 
     def test_bad_table_names_the_config_file(self):
-        f = pins_check.check_pins(
+        findings = pins_check.check_pins(
             self.root, self.cfg({'pins': [{'id': 'x'}]}))
-        self.assertEqual([x.tag for x in f], ['BAD PIN'])
+        self.assertEqual([finding.tag for finding in findings], ['BAD PIN'])
         # A dict-config has no source file; the fallback label is
         # 'config'. A file-backed config names itself.
-        self.assertEqual(f[0].path, 'config')
+        self.assertEqual(findings[0].path, 'config')
 
 
 class Tools(Tree):
