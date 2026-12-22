@@ -1,8 +1,8 @@
 """links: every relative markdown link in the docs scope resolves to a real
-file. Fully general -- a link target is unambiguously either a real path or
-not, no historical-prose judgement call needed. The fragment half of a link
-is `anchors`' job; this one deliberately only checks the file half and says
-so."""
+file. It fits any repository: a link target either is a real path or is
+not, so no judgement about historical prose is needed. The `anchors` check
+tests the `#fragment` part of a link; this check tests only the file
+part."""
 import urllib.parse
 
 from ..findings import Finding
@@ -21,8 +21,7 @@ def check_links(root, cfg):
     (`[t](page.md "Title")`) is not part of the path. Percent-decodes
     the target first -- a link to a directory whose name contains a space is
     written percent-encoded, and comparing the raw encoded string against
-    the filesystem is what would make this check wrong about a link that
-    actually works."""
+    the filesystem would make this check report a link that works."""
     findings = []
     for path in cfg.scope('docs'):
         for link in link_targets(read_text(path)):

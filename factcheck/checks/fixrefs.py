@@ -24,8 +24,8 @@ file:
                     moved to one common new location maps as a whole.
 
 It does NOT rewrite paths a program builds from pieces. Those print as
-`REVIEW` lines, because they are where a move quietly breaks things after
-every link checker is green:
+`REVIEW` lines, because a move can break them while every link check
+still passes:
 
   - in a .py, .sh, .bash, .just, .justfile or .nix file, a quoted
     segment of a moved path next to a path join (`root / 'docs' /

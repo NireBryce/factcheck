@@ -7,12 +7,11 @@ categories pages directory, the "Imported by" heading, the Index table
 shape -- are this repo's conventions, so this is a plugin, configured
 under `[imports]`.
 
-The exclusion-cue heuristic is deliberately narrow, and the narrowness is
-the point: prose legitimately names a host to say it does NOT import the
-category, and the docs do that constantly and on purpose. Flagging every
-such mention produced 25 findings that were every one of them correct
-prose -- exactly the volume that trains a reader to skim past the one
-real stale inclusion. Only a mention with no exclusion/indirect cue in
+The exclusion-cue heuristic is narrow because prose often names a host
+to say it does NOT import the category. Flagging every such mention
+produced 25 findings, all of them on correct prose, and a reader who
+learns to skip that many findings also skips the one real stale
+inclusion. Only a mention with no exclusion/indirect cue in
 its own clause is flagged, and a clause is bounded by punctuation, blank
 line, or table pipe -- a bare newline is NOT a boundary, because the docs
 hard-wrap prose and a wrapped sentence once read as two clauses.

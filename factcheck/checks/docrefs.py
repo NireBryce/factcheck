@@ -13,10 +13,11 @@ bare-count rule.
   where that page has no such heading (normalized substring,
   case-insensitive; an ambiguous page reference is skipped, never
   flagged).
-- BARE COUNT: a number (from three up -- "two" is the pair idiom, not a
-  tally that rots) directly before a countable noun, unless the sentence
-  names that many items itself, ends in a colon, carries a date or "as
-  of", or opts out with `<!-- count-ok: reason -->`. Quoted examples and
+- BARE COUNT: a number (from three up, because "two" usually means a
+  pair rather than a count that can go out of date) directly before a
+  countable noun, unless the sentence names that many items itself, ends
+  in a colon, carries a date or "as of", or opts out with
+  `<!-- count-ok: reason -->`. Quoted examples and
   `code` spans are mentions, not claims; fenced code and generated
   regions are never scanned."""
 import re

@@ -61,8 +61,8 @@ def expected_contents_items(text):
 
 
 def actual_contents_items(text):
-    """[(heading_text, slug), ...] the page's existing block actually
-    lists, read back from the file rather than assumed -- or `None` if the
+    """[(heading_text, slug), ...] the page's existing block lists,
+    read back from the file rather than assumed -- or `None` if the
     page has no such section at all."""
     m = CONTENTS_HEADING.search(text)
     if not m:

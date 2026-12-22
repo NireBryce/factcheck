@@ -29,7 +29,7 @@
 #    --permission-mode auto, while a deny reaches the model in every mode.
 #    `clean` counts untracked files (plus ignored ones under -x/-X), the
 #    others count tracked changes only (-uno), since that's what each
-#    actually removes. Which repo: the payload's .cwd, moved by any literal
+#    removes. Which repo: the payload's .cwd, moved by any literal
 #    `cd <dir>` segment before the git one, then by `git -C <dir>`. A dir
 #    that can't be resolved statically (`cd "$W"`, `cd -`), or a status that
 #    fails, falls back to the ask -- unknown is not clean. The status runs
@@ -652,7 +652,8 @@ main_segment() {
             fi
             return 0 ;;
         gh)
-            # gh pr checkout switches the branch to one only GitHub knows.
+            # gh pr checkout switches to a branch whose name is known only
+            # from GitHub, so the branch is recorded as unknown ('?').
             if [ "${w[k+1]:-}" = pr ] && [ "${w[k+2]:-}" = checkout ] && [ -n "$dir" ]; then
                 gd=$(git_dir_of "$dir"); [ -n "$gd" ] && BR[$gd]='?'
             fi

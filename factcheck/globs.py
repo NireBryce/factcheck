@@ -1,7 +1,8 @@
 """Glob-to-regex translation for path-glob semantics.
 
-One definition, deliberately: more than one consumer translating the same
-glob shape differently is exactly the drift this tool exists to catch.
+Every scope and check uses this one translation, so the same glob
+matches the same paths everywhere; two translations could disagree, the
+kind of mismatch between two copies that factcheck reports in docs.
 Semantics: `**/` is zero or more directories, `**` is anything, `*` and
 `?` stay within one path segment, `{a,b}` is alternation; brackets are
 taken literally."""

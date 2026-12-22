@@ -20,7 +20,7 @@ class Finding:
 
     `tag` is a short upper-case label for the kind of problem, such as
     `BROKEN LINK`; `path` is the file it is in, with `:line` appended when
-    the check knows the line; `message` says what is wrong.
+    the check has a line number; `message` says what is wrong.
     `review=True` makes it a REVIEW finding: printed with `REVIEW` in
     place of the tag, and never failing a run. `see`, when set, is advice
     the runner prints after all findings, once per distinct advice text,

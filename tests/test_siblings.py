@@ -1,4 +1,4 @@
-"""siblings: the staleness guard, the reviewed-line escape hatch, the
+"""siblings: the staleness guard, the reviewed line, the
 budget REVIEW, and the missing/orphan/link halves."""
 import datetime
 import unittest
@@ -11,7 +11,7 @@ TODAY = datetime.date.today()
 OLD = TODAY - datetime.timedelta(days=7)
 OLDER = TODAY - datetime.timedelta(days=14)
 
-# Over the default 1000-word line where "requires a sibling" bites.
+# Over the default 1000-word line, where a page requires a sibling.
 LONG_BODY = 'word ' * 1100
 SIB_BODY = 'x ' * 100
 
@@ -23,8 +23,7 @@ def page(date, body, title='# P', extra=''):
 def sib_page(date, reviewed=None):
     """A sibling with the reviewed line where it belongs -- directly under
     the last-modified line (the read window is the file's first 8 lines,
-    so a reviewed line at the bottom of a long page is decoration, not an
-    escape hatch)."""
+    so a reviewed line at the bottom of a long page is never read)."""
     line = f'\n_Sibling reviewed: {reviewed} -- check_\n' if reviewed else ''
     return (f'# P\n\n_Last modified: {date}_{line}\n\n## A\n\n{SIB_BODY}\n\n'
             f'[source](guide.md)\n')
