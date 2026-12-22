@@ -89,8 +89,14 @@ def _same_key(row_id, cell):
     """Does an existing row's key cell belong to `row_id`? The cell itself,
     or the id as a whole word-ish token in it, so a re-rendered key cell (a
     link target that changed, say) still finds its old hand-written
-    cells."""
-    return cell == row_id or row_id in re.findall(r'[\w-]+', cell)
+    cells. A token may contain dots, so a file name such as `build.sh`
+    matches the cell `` `scripts/build.sh` ``; a sentence's final dot is
+    not part of a token."""
+    if cell == row_id:
+        return True
+    tokens = set(re.findall(r'[\w-]+', cell))
+    tokens.update(token.rstrip('.') for token in re.findall(r'[\w.-]+', cell))
+    return row_id in tokens
 
 
 class Region:
