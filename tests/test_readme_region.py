@@ -16,12 +16,12 @@ from factcheck.config import Config
 PLUGIN = (pathlib.Path(__file__).resolve().parent.parent / 'plugins'
           / 'readme_checks_table.py')
 TABLE = ('<!-- generated:checks-table -->\n'
-         '| check | claims it checks | bindings (config) |\n|---|---|---|\n'
+         '| check | what it checks | settings it reads |\n|---|---|---|\n'
          '| `alpha` | alpha prose | `[alpha]` |\n'
          '| `gone` | gone prose | `[gone]` |\n'
          '<!-- /generated -->\n')
 BUNDLED_TABLE = ('<!-- generated:bundled-table -->\n'
-                 '| check | claims it checks | bindings (config) |\n'
+                 '| check | what it checks | settings it reads |\n'
                  '|---|---|---|\n'
                  '<!-- /generated -->\n')
 
@@ -76,7 +76,7 @@ class ReadmeRegion(unittest.TestCase):
     def test_new_check_row_is_empty_and_fails_removed_row_reported(self):
         rc, out = self.fix()
         self.assertEqual(rc, 1)
-        self.assertIn("row 'beta' has no claims it checks", out)
+        self.assertIn("row 'beta' has no what it checks", out)
         self.assertIn("dropped  README.md: region 'checks-table' row "
                       "'`gone`'", out)
         text = self.readme.read_text()

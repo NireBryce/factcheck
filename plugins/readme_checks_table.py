@@ -9,7 +9,7 @@ plugins.load names each plugin's module `factcheck_plugin_<stem>`. A
 check that registers without a row gets one with empty hand-written
 cells, which the `generated` check reports until someone describes it; a
 check that is removed loses its row. The two prose columns, what it
-checks and what config binds it, are hand-written and kept per row.
+checks and the settings it reads, are hand-written and kept per row.
 
 Loaded through .agents/factcheck's `[plugins]`, so it applies to this repo
 only: a consumer's run never sees it. Regenerate with
@@ -18,7 +18,7 @@ only: a consumer's run never sees it. Regenerate with
 from factcheck import fixers, genregions, registry
 
 KEY = 'check'
-HAND = ['claims it checks', 'bindings (config)']
+HAND = ['what it checks', 'settings it reads']
 
 
 PLUGIN_MODULE = 'factcheck_plugin_'
