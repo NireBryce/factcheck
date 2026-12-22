@@ -6,7 +6,7 @@ import os
 import unittest
 from unittest import mock
 
-from factcheck.config import Config, load
+from factcheck.config import Config, load, without_symlinks
 
 from .helpers import Tree
 
@@ -32,6 +32,17 @@ class Scopes(Tree):
         (self.root / 'link.md').symlink_to(self.root / 'real.md')
         cfg = Config(self.root)
         self.assertEqual([p.name for p in cfg.scope('docs')], ['real.md'])
+
+    def test_without_symlinks_drops_linked_files_and_directories(self):
+        self.write('docs/a.md', '')
+        self.write('docs/sub/b.md', '')
+        (self.root / 'docs/link.md').symlink_to('a.md')
+        (self.root / 'docs/linked').symlink_to('sub')
+        docs = self.root / 'docs'
+        self.assertEqual(
+            [path.relative_to(docs).as_posix()
+             for path in without_symlinks(docs.rglob('*.md'), docs)],
+            ['a.md', 'sub/b.md'])
 
     def test_git_is_never_descended_into(self):
         self.write('.git/objects/xx.md')

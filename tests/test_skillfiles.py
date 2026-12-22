@@ -20,6 +20,13 @@ class SkillFiles(Tree):
     def test_clean(self):
         self.assertEqual(self.findings(), [])
 
+    def test_symlinked_skill_file_is_read_once(self):
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\n[nope](nope.md)\n')
+        (self.root / '.agents/skills/s/alias.md').symlink_to('SKILL.md')
+        (self.root / '.agents/skills/t').symlink_to('s')
+        self.assertEqual([finding.tag for finding in self.findings()], ['MISSING LINK'])
+
     def test_missing_link(self):
         self.write('.agents/skills/s/SKILL.md',
                    FM + '# S\n\n[nope](nope.md)\n')

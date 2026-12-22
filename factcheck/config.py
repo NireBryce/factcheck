@@ -111,6 +111,24 @@ class Config:
         return set(self.section('checks').get('disabled', []))
 
 
+def without_symlinks(paths, under):
+    """`paths`, sorted, minus any that is a symlink or lies inside a
+    symlinked directory between `under` and the file: the rule the scopes
+    follow (Config._files), for a check that globs a directory itself. A
+    symlinked page, such as a README.md pointing at an index, would
+    otherwise be read twice."""
+    kept = []
+    for path in paths:
+        current = Path(under)
+        for part in path.relative_to(under).parts:
+            current = current / part
+            if current.is_symlink():
+                break
+        else:
+            kept.append(path)
+    return sorted(kept)
+
+
 class ConfigError(ValueError):
     """The config file cannot be used: an explicit path that names no
     file, or text that is not valid TOML. The CLI prints it and exits 2."""

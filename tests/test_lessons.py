@@ -44,6 +44,11 @@ class LessonsIndex(Tree):
     def test_real_entries_are_clean(self):
         self.assertEqual(self.tags(f'# Lessons\n\n{REAL_1}\n{REAL_2}\n'), [])
 
+    def test_symlinked_article_is_not_an_article(self):
+        (self.root / 'docs/lessons/3-alias.md').symlink_to(
+            '1-success-is-not-tested.md')
+        self.assertEqual(self.tags(f'# Lessons\n\n{REAL_1}\n{REAL_2}\n'), [])
+
     def test_unconfigured_is_vacuous(self):
         self.write('docs/lessons.md', 'anything\n')
         self.assertEqual(lessons.check_lessons_index(self.root, self.cfg()),

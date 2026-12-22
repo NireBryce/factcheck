@@ -34,8 +34,9 @@ it moves, and the page keeps a one- or two-sentence summary and a link.
    not for a mechanical change. The `dates` check fails a missing or
    misplaced line, a malformed or impossible date, and a future date;
    it cannot tell whether the date is still accurate.
-3. The one-line `llm-notice` block, copied from
-   `.agents/blocks/llm-notice.md`.
+3. The one-line `llm-notice` block from `.agents/blocks/llm-notice.md`.
+   Add it as two empty markers, then `python3 -m factcheck fix-blocks
+   <page>` fills in the text.
    `required-blocks` fails a page without it or with text above it;
    `blocks` fails a copy that differs. Edit the library file, then
    `python3 -m factcheck fix-blocks <pages>`.

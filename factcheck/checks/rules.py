@@ -11,6 +11,7 @@ because a harness without rule support reads only that file. Every
 finding is hard."""
 import re
 
+from ..config import without_symlinks
 from ..findings import Finding
 from ..globs import glob_regex
 from ..gitfiles import tracked_files
@@ -31,7 +32,8 @@ def rule_files(root, rules_dir):
     """`<rules_dir>/**/*.md`, sorted. Missing dir means the repo has no
     path-scoped rules: nothing to check."""
     rules_path = root / rules_dir
-    return sorted(rules_path.rglob('*.md')) if rules_path.is_dir() else []
+    return (without_symlinks(rules_path.rglob('*.md'), rules_path)
+            if rules_path.is_dir() else [])
 
 
 def rule_globs(root, rules_dir):

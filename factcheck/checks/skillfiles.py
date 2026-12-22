@@ -22,6 +22,7 @@ import re
 import subprocess
 
 from ..bundled import dates
+from ..config import without_symlinks
 from ..findings import Finding
 from ..mdcore import fences
 from ..registry import check
@@ -467,7 +468,8 @@ def check_skill_files(root, cfg):
     recipes = (justfile_recipes(jf) if jf is not None and jf.exists()
                else None)
     skill_md_files = sorted({path for skills_dir in existing
-                             for path in skills_dir.rglob('*.md')})
+                             for path in without_symlinks(
+                                 skills_dir.rglob('*.md'), skills_dir)})
 
     findings = []
     for path in skill_md_files:

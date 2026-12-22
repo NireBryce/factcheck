@@ -99,8 +99,12 @@ several definitions of a fence that disagreed.
 - `Config.scope` (`factcheck/config.py`) returns a scope's files: sorted,
   without symlinks and without anything under `.git`. Every check that
   reads a scope's files does so through this method, so none of them can
-  bring back the double-counting of a symlinked page. Checks that read
-  all git-tracked files use `gitfiles` instead.
+  bring back the double-counting of a symlinked page. A check that globs
+  a directory itself (`docrefs`, `rules`, `skill-files`, `lessons-index`,
+  and `counts` for a declared glob) passes the result through
+  `config.without_symlinks`, which drops symlinks and anything under a
+  symlinked directory the same way. Checks that read all git-tracked
+  files use `gitfiles` instead.
 - `factcheck/gitfiles.py` lists git-tracked files. A check that calls it
   outside a git checkout raises `NotAGitCheckout`, which the run reports
   as a check that could not run.

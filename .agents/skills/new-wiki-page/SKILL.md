@@ -34,12 +34,19 @@ need them.
    `wiki/00-INDEX.md`.
 2. **Write the skeleton.** Start with `# Title`, then
    `_Last modified: YYYY-MM-DD_` with today's date written out in full,
-   then the LLM notice (copy the `llm-notice` block, markers included,
-   from any existing page; its source is
-   `.agents/blocks/llm-notice.md`), then a short introduction, then
-   `## Contents`. Generate the Contents block with
-   `python3 -m factcheck fix-contents <page>` rather than writing it by
-   hand, and pass only the page you created.
+   then the two markers of the LLM notice with nothing between them:
+
+   ```md
+   <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
+   <!-- /block:llm-notice -->
+   ```
+
+   Then write a short introduction, then `## Contents`. Fill in the
+   notice with `python3 -m factcheck fix-blocks <page>`, which copies
+   the text from `.agents/blocks/llm-notice.md`, and generate the
+   Contents block with `python3 -m factcheck fix-contents <page>`
+   rather than writing it by hand. Pass both fixers only the page you
+   created.
 3. **Decide whether the page needs a condensed version.** A page under
    about 1,000 words does not. A longer page needs either a
    `<page>-for-agents.md` sibling (for long explanatory pages) or a

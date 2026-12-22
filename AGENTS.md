@@ -356,9 +356,10 @@ Every wiki page and every book chapter opens with a one-line notice
 that an LLM wrote it, kept in `.agents/blocks/llm-notice.md`. The
 README opens with the full notice, `.agents/blocks/llm-notice-full.md`,
 which says who wrote the repository's text and how it is checked. A new
-page copies the one-line block's markers and text under its title and
-date line;
-the `required-blocks` check fails a page without it, and the `blocks`
+page gets the notice by placing the block's two markers, with nothing
+between them, under its title and date line, then running
+`python3 -m factcheck fix-blocks <page>` to fill in the text. The
+`required-blocks` check fails a page without it, and the `blocks`
 check fails a copy that differs from the library file. To change the
 notice, edit the library file and run `python3 -m factcheck fix-blocks`
 on every page that carries it.
