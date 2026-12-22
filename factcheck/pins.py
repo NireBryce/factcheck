@@ -114,59 +114,68 @@ def resolve(root, pin):
     except NotText:
         raise PinError(f"{pin['file']}: not UTF-8 text") from None
     lines = text.splitlines()
-
     if 'line' in pin:
-        if pin['line'] > len(lines):
-            raise PinError(f"{pin['file']}: line {pin['line']} of a "
-                           f"{len(lines)}-line file")
-        return pin['line'], pin['line'], lines
+        lo, hi = _line_span(pin, lines)
+    elif 'block' in pin:
+        lo, hi = _block_span(pin, text, markers.is_markdown(path))
+    elif 'start' in pin:
+        lo, hi = _start_span(pin, lines)
+    else:
+        lo, hi = _heading_span(pin, text, len(lines))
+    return lo, hi, lines
 
-    if 'block' in pin:
-        try:
-            found = markers.scan(text, markers.is_markdown(path))
-        except markers.MarkerError as error:
-            raise PinError(f"{pin['file']}: {error}", f"{error.tag} PIN")
-        if pin['block'] not in found:
-            raise PinError(f"{pin['file']}: no block {pin['block']!r} "
-                           f"(no `block:{pin['block']}` marker line)")
-        lo, hi = found[pin['block']]
-        return lo, hi, lines
 
-    if 'start' in pin:
-        hits = [number for number, text_line in enumerate(lines, 1)
-                if pin['start'] in text_line]
-        if not hits:
-            raise PinError(f"{pin['file']}: start {pin['start']!r} "
-                           f"matches no line")
-        if len(hits) > 1:
-            raise PinError(f"{pin['file']}: start {pin['start']!r} "
-                           f"matches {len(hits)} lines "
-                           f"(first {hits[0]}, last {hits[-1]})",
-                           'AMBIGUOUS PIN')
-        lo = hits[0]
-        if 'end' not in pin:
-            return lo, lo, lines
-        after = [number for number, text_line in enumerate(lines[lo:], lo + 1)
-                 if pin['end'] in text_line]
-        if not after:
-            raise PinError(f"{pin['file']}: end {pin['end']!r} matches "
-                           f"no line after {lo}")
-        if len(after) > 1:
-            raise PinError(f"{pin['file']}: end {pin['end']!r} matches "
-                           f"{len(after)} lines after {lo} "
-                           f"(first {after[0]}, last {after[-1]})",
-                           'AMBIGUOUS PIN')
-        return lo, after[0], lines
+# Each function below returns the (lo, hi) of one kind of selector, or
+# raises PinError.
 
+def _line_span(pin, lines):
+    if pin['line'] > len(lines):
+        raise PinError(f"{pin['file']}: line {pin['line']} of a "
+                       f"{len(lines)}-line file")
+    return pin['line'], pin['line']
+
+
+def _block_span(pin, text, markdown):
+    try:
+        found = markers.scan(text, markdown)
+    except markers.MarkerError as error:
+        raise PinError(f"{pin['file']}: {error}", f"{error.tag} PIN")
+    if pin['block'] not in found:
+        raise PinError(f"{pin['file']}: no block {pin['block']!r} "
+                       f"(no `block:{pin['block']}` marker line)")
+    return found[pin['block']]
+
+
+def _start_span(pin, lines):
+    lo = _only_match(pin, 'start', lines)
+    hi = _only_match(pin, 'end', lines, after=lo) if 'end' in pin else lo
+    return lo, hi
+
+
+def _only_match(pin, key, lines, after=0):
+    """The number of the one line after line `after` that contains the
+    pin's `key` text. Raises PinError when no line or several do."""
+    hits = [number for number, line in enumerate(lines[after:], after + 1)
+            if pin[key] in line]
+    where = f" after {after}" if after else ''
+    if not hits:
+        raise PinError(f"{pin['file']}: {key} {pin[key]!r} matches no "
+                       f"line{where}")
+    if len(hits) > 1:
+        raise PinError(f"{pin['file']}: {key} {pin[key]!r} matches "
+                       f"{len(hits)} lines{where} "
+                       f"(first {hits[0]}, last {hits[-1]})",
+                       'AMBIGUOUS PIN')
+    return hits[0]
+
+
+def _heading_span(pin, text, line_count):
+    """The section under the pin's heading: from the heading line to the
+    line before the next heading of the same or a higher level."""
     want, level = pin['heading'], pin.get('level')
-    matches = []
-    for no, line, fenced in fences.iter_lines(text):
-        if fenced:
-            continue
-        match = HEADING.match(line)
-        if (match and match.group(2).strip() == want
-                and level in (None, len(match.group(1)))):
-            matches.append((no, len(match.group(1))))
+    headings = _headings(text)
+    matches = [(number, depth) for number, depth, title in headings
+               if title == want and level in (None, depth)]
     label = f"heading {want!r}" + (f" at level {level}" if level else '')
     if not matches:
         raise PinError(f"{pin['file']}: no {label}")
@@ -174,16 +183,23 @@ def resolve(root, pin):
         raise PinError(f"{pin['file']}: {len(matches)} {label} lines "
                        f"(first {matches[0][0]}) -- set level",
                        'AMBIGUOUS PIN')
-    lo, lvl = matches[0]
-    hi = len(lines)
-    for no, line, fenced in fences.iter_lines(text):
-        if fenced or no <= lo:
-            continue
-        match = HEADING.match(line)
-        if match and len(match.group(1)) <= lvl:
-            hi = no - 1
-            break
-    return lo, hi, lines
+    lo, own_depth = matches[0]
+    next_heading = next(
+        (number for number, depth, _ in headings
+         if number > lo and depth <= own_depth), line_count + 1)
+    return lo, next_heading - 1
+
+
+def _headings(text):
+    """[(line number, level, title)] for each heading outside fenced
+    code."""
+    found = []
+    for number, line, fenced in fences.iter_lines(text):
+        match = None if fenced else HEADING.match(line)
+        if match:
+            found.append((number, len(match.group(1)),
+                          match.group(2).strip()))
+    return found
 
 
 def span_text(lines, lo, hi):
