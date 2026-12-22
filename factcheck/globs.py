@@ -1,11 +1,11 @@
-"""Glob-to-regex translation for path-glob semantics.
+"""Translates a path glob to a regex.
 
-Every scope and check uses this one translation, so the same glob
-matches the same paths everywhere; two translations could disagree, the
-kind of mismatch between two copies that factcheck reports in docs.
-Semantics: `**/` is zero or more directories, `**` is anything, `*` and
-`?` stay within one path segment, `{a,b}` is alternation; brackets are
-taken literally."""
+The scopes and the `caps`, `rules` and `no-faces` checks use this
+translation, so a glob matches the same paths in each. Two settings do not
+use it: a glob under `[counts.counters]` goes to `Path.glob`, and
+`[fix-refs] exclude` to `fnmatch`. In a glob, `**/` is zero or more
+directories, `**` is anything, `*` and `?` stay within one path segment,
+`{a,b}` is alternation; brackets are taken literally."""
 import re
 
 

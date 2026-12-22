@@ -10,7 +10,7 @@ plugin-provided sources).
 
 Layout:
 
-- `registry`   the `@check` registry; registration is the subcommand table
+- `registry`   the `@check` registry, which is also the subcommand table
 - `findings`   the Finding model: tags, soft REVIEW findings, see-advice
 - `config`     the config file (.agents/factcheck): file scopes, per-check bindings, plugins
 - `mdcore`     markdown mechanics: fences, headings, GitHub slugs
@@ -30,8 +30,8 @@ Layout:
 The public plugin API is `findings`, `registry`, `fixers`, `mdcore`,
 `textfile` and `testing`; a changed signature there breaks consumers.
 
-Runs on the standard library alone (3.11+), from a checkout, with no
-install step, so it can run in git hooks and CI without a package
-manager.
+factcheck needs only the standard library (Python 3.11+) and runs from a
+checkout with no install step, so it can run in git hooks and CI without a
+package manager.
 """
 __version__ = '0.2.0'

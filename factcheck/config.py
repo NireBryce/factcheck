@@ -1,31 +1,27 @@
-"""factcheck's config file: scopes, per-check bindings, disabled checks,
-plugins.
+"""factcheck's config file: scopes, each check's settings, disabled checks
+and plugins.
 
-The file is TOML (stdlib `tomllib`): hand-editable, comments allowed, and
-the only config language the stdlib-only rule permits -- YAML or JSON
-with comments would need a dependency, and plain JSON has no comments
-for the why-lines every non-obvious binding needs. It lives at
-`<root>/.agents/factcheck`, beside the skills directory that already
-uses that path. The file was originally `factcheck.toml` at the root,
-and that name is still read when `.agents/factcheck` is absent, so a
-repository can upgrade factcheck without moving its config in the same
-change (issue #21).
+The file is TOML, read with the standard library's `tomllib`. YAML, or JSON
+with comments, would need a dependency, and plain JSON has no comments to
+say why a setting has its value. The file is at `<root>/.agents/factcheck`,
+beside the skills directory that already uses that path. The file was
+originally `factcheck.toml` at the root, and that name is still read when
+`.agents/factcheck` is absent, so a repository can upgrade factcheck
+without moving its config in the same change (issue #21).
 
 A scope is a named list of root-relative glob patterns resolving to the
 markdown files a check scans. Checks read their scope by name, so a repo
-composes them once (`docs` for claim checks, `pages` for the page-shape
-checks) instead of each check re-deriving its file list.
+defines each list once: `docs` for the checks that read what docs claim,
+and `pages` for the checks on a page's own layout.
 
-Patterns match with the one glob translation the repo has
-(`globs.glob_regex`, the same one rule files use): `**/` is zero or more
-directories, `**` is anything, `*` and `?` stay inside one segment,
-`{a,b}` alternates, brackets are literal. `[scopes] exclude` drops paths
-from every scope, and a per-scope `<name>-exclude` from one; an exclude
-wins over any include.
+Patterns are matched by `globs.glob_regex`, which the `rules` check uses
+too: `**/` is zero or more directories, `**` is anything, `*` and `?` stay
+inside one segment, `{a,b}` alternates, brackets are literal.
+`[scopes] exclude` drops paths from every scope, and a per-scope
+`<name>-exclude` from one; an exclude wins over any include.
 
-The walker enforces two rules, which every check that reads a scope
-gets; a check that globs a directory itself applies the first with
-`without_symlinks`:
+A scope follows two rules. A check that globs a directory itself applies
+the first one with `without_symlinks`:
 
 - **Symlinks are never returned.** Repositories keep symlinks such as
   `CLAUDE.md -> AGENTS.md` so each tool finds a file under the name it
@@ -65,8 +61,9 @@ class Config:
         self.source = source
 
     def section(self, name):
-        """The `[name]` table, or {} -- checks read their bindings out of
-        their own section and every binding is optional."""
+        """The `[name]` table, or {} when the config has none. Every
+        setting is optional, so checks give a default for each key they
+        read."""
         return self.data.get(name) or {}
 
     def scope(self, name):
@@ -107,10 +104,9 @@ class Config:
                 yield (rel_dir / name).as_posix(), Path(full)
 
     def disabled(self):
-        """Check names switched off in `[checks] disabled = [...]`. Used
-        where a check's convention isn't this repo's -- a disabled check is
-        a decision recorded in the config, not a silent gap. The names are
-        validated where checks dispatch: an unknown one is an error."""
+        """Check names switched off in `[checks] disabled = [...]`. A repo
+        disables a check whose convention it does not follow. The CLI
+        reports a name here that is no check as an error."""
         return set(self.section('checks').get('disabled', []))
 
 

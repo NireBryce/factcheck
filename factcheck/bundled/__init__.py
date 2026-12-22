@@ -20,12 +20,12 @@ available, because a fixer only rewrites the files it is given.
 from . import contents, dates, history, lessons, no_faces, siblings  # noqa: F401
 
 # The config keys a bundled plugin reads, by check name. A config that
-# sets one while the plugin is off has most likely lost (or never gained)
-# its `[plugins] bundled` line, and the run would silently stop checking
-# what the config describes; `plugins.check_bundled` makes that an error.
-# A key some other check also reads is listed in ALSO_READ_BY, and one a
-# built-in always reads is left out (`[siblings] required-words`, which a
-# `caps` limit can name).
+# sets one while the plugin is off is most likely missing its
+# `[plugins] bundled` line, and the run would not check what the config
+# describes, so `plugins.check_bundled` makes that an error. A key some
+# other check also reads is listed in ALSO_READ_BY, and a key a built-in
+# always reads is left out (`[siblings] required-words`, which a `caps`
+# limit can name).
 OWN_KEYS = {
     'contents': ('contents', ('exempt', 'min-headings')),
     'dates': ('dates', ('exempt', 'scopes', 'line')),
@@ -38,12 +38,13 @@ OWN_KEYS = {
     'no-faces': ('no-faces', ('exempt', 'glyphs', 'ascii-faces',
                               'allow-marker')),
 }
-# (section, key) -> the other checks that read it. A reader is a bundled
-# plugin's name, on when the config turns it on, or a (built-in check,
-# setting) pair, on when that setting in the built-in's section is true.
-# An owned key set while its owner is off is still fine while any reader
-# here is on. tests/test_bundled.py fails when a module reads an owned
-# section without being listed here.
+# (section, key) -> the other checks that read it. Each reader is either
+# the name of a bundled plugin, which is on when the config turns it on, or
+# a (built-in check, setting) pair, which is on when that setting in the
+# built-in's section is true. A config may set a key in OWN_KEYS while the
+# plugin that owns it is off, as long as one of the key's readers here is
+# on. tests/test_bundled.py fails when a module reads the section of an
+# owned key and is not listed here.
 ALSO_READ_BY = {
     ('dates', 'line'): ('contents', 'siblings', ('drift', 'enable'),
                         ('skill-files', 'last-modified')),
@@ -54,8 +55,8 @@ ALSO_READ_BY = {
 
 def orphaned_keys(cfg, turned_on):
     """[(names, section, key)] for each key the config sets that no check
-    it turns on would read: `names` are the bundled plugins that would,
-    any one of which the config could turn on. `turned_on` holds the
+    it turns on reads. `names` are the bundled plugins that read the key;
+    turning on any one of them makes the key used. `turned_on` holds the
     bundled names the config lists or disables."""
     found = []
     for name, (section, keys) in OWN_KEYS.items():
@@ -72,7 +73,8 @@ def orphaned_keys(cfg, turned_on):
 
 
 def reader_on(cfg, turned_on, reader):
-    """Is an ALSO_READ_BY reader on under this config?"""
+    """True when `reader`, an entry of ALSO_READ_BY, is on under this
+    config."""
     if isinstance(reader, str):
         return reader in turned_on
     check, setting = reader

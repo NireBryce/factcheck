@@ -1,6 +1,6 @@
 """blocks: every marked block whose name is a file in the block library
-holds that file's text, so one passage kept in the library can appear in
-any number of documents without drifting.
+holds that file's text, so documents can repeat a passage from the library
+and a copy that no longer matches it is reported.
 
 The library is the directory `[blocks] dir`; each file in it (not in
 subdirectories) is one block, named by its filename without the
@@ -9,13 +9,12 @@ document includes it by marking a region with `<!-- block:write-plainly -->`
 and `<!-- /block:write-plainly -->` (factcheck/markers.py). The check
 reads the files in the `blocks` scope (default `**/*.md`, set under
 `[scopes]`), skipping the library itself. Blocks are compared with blank
-edge lines and trailing whitespace ignored. Blocks whose name is not in
-the library are left alone; a mirror (checks/mirrors.py) may own them.
-A library file that no document includes is a REVIEW finding. Every
-library file must be UTF-8 text, or the binding is BAD BLOCKS; a document
-that is not UTF-8 is checked but never rewritten.
-`factcheck fix-blocks <file...>` rewrites the named files' blocks from the
-library; the check never writes.
+edge lines and trailing whitespace ignored. The check ignores a block whose
+name is not in the library, because a mirror (checks/mirrors.py) may use
+it. A library file that no document includes is a REVIEW finding. A library
+file that is not UTF-8 text is a BAD BLOCKS finding; a document that is not
+UTF-8 is checked but never rewritten. `factcheck fix-blocks <file...>`
+rewrites the named files' blocks from the library; the check never writes.
 """
 from pathlib import Path, PurePosixPath
 
@@ -28,7 +27,7 @@ from ..textfile import read_text
 
 
 class LibraryError(ValueError):
-    """The `[blocks]` binding cannot be used. BAD BLOCKS."""
+    """The `[blocks]` settings cannot be used; reported as BAD BLOCKS."""
 
 
 def library(root, cfg):
@@ -102,7 +101,7 @@ def _drift(rel, text, texts):
 @check('blocks', order=107,
        reads={'blocks': ('dir',)})
 def check_blocks(root, cfg):
-    """Vacuous with no `[blocks] dir` configured."""
+    """Reports nothing when `[blocks] dir` is not set."""
     try:
         library_dir, texts = library(root, cfg)
     except LibraryError as error:
@@ -131,9 +130,9 @@ def check_blocks(root, cfg):
 
 @fixer('fix-blocks')
 def fix_blocks(root, cfg, files):
-    """Rewrites the named files' library blocks from the block library:
-    the write half of `blocks`. Prints each file it rewrote. Returns 1
-    when a file has broken markers or is not UTF-8 text, and still
+    """Rewrites the named files' library blocks from the block library; the
+    `blocks` check only reports them. Prints each file it rewrote. Returns
+    1 when a file has broken markers or is not UTF-8 text, and still
     rewrites the other files; returns 2 at once on a bad config or a
     missing file."""
     try:
@@ -167,8 +166,8 @@ def fix_blocks(root, cfg, files):
                 print(finding)
             status = 1
             continue
-        # Bottom-up, so an earlier block's line numbers still hold after a
-        # later one is rewritten.
+        # Rewrite from the bottom up, so the line numbers of the blocks
+        # still to be rewritten stay correct.
         for block_name, lo, hi in sorted(stale, key=lambda item: -item[1]):
             new_body = texts[block_name]
             if lo > hi and is_markdown(rel):

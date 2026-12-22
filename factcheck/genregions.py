@@ -1,7 +1,6 @@
-"""Generated regions: tables a repo can derive from its own facts, written
-between marker comments on the pages that carry them. A region is kept
-current by regenerating it and checking that the committed copy matches,
-instead of by finding drift and editing it by hand.
+"""Generated regions: tables that a program writes from the repo's own
+files, between marker comments on a page. The `generated` check regenerates
+each region and reports a committed copy that differs.
 
 A region is delimited in the markdown by two comment lines:
 
@@ -10,17 +9,17 @@ A region is delimited in the markdown by two comment lines:
     <!-- /generated -->
 
 Everything between them is rewritten on a write run, the start marker's
-note included. Hand-written columns (prose nobody can derive -- a role
-description, a "who imports this" note) are preserved per row, matched by
-the row's key cell. A new row's hand cells start empty, and the
-`generated` check reports each as an EMPTY HAND CELL finding until
-someone fills it in. A disappeared row's
-hand text is reported on the write run so nothing vanishes silently.
+note included. A table can also have hand-written columns, for text no
+program can derive, such as a description of a host's role. A write run
+keeps their cells, matching old rows to new ones by the key cell. A new
+row's hand cells start empty, and the `generated` check reports each as an
+EMPTY HAND CELL finding until someone fills it in. When a row is dropped,
+the write run prints its hand-written text so someone can reuse it.
 
-Region definitions come from the `REGIONS` registry here: core ships the
-engine, plugins ship the regions (they encode the repo's own facts --
-roster files, module trees). The `generated` check wraps `run`; the
-`fix-generated` fixer is the write half, calling it with `write=True`.
+Region definitions come from the `REGIONS` registry here: this module holds
+the engine, and plugins define the regions, because each region reads files
+that belong to one repo. The `generated` check calls `run` with
+`write=False`, and the `fix-generated` fixer calls it with `write=True`.
 """
 import re
 
@@ -41,9 +40,9 @@ REGIONS = {}
 
 
 def _origin(region):
-    """The module and qualified name of the function that renders
-    `region`: what tells a plugin loaded again (the same function) from a
-    second plugin taking the name (a different one)."""
+    """The module and qualified name of the function that renders `region`.
+    `register` compares them to tell a plugin that was loaded again from a
+    second plugin that uses the same region name."""
     fn = getattr(region, 'body_fn', None) or region.rows_fn
     return fn.__module__, fn.__qualname__
 
@@ -62,8 +61,8 @@ def register(region):
 
 
 class GenError(Exception):
-    """A source the generator needs is missing or unreadable -- reported
-    as a finding rather than rendering a table from half the facts."""
+    """A source the generator needs is missing or unreadable. `run` reports
+    it as a finding instead of writing an incomplete table."""
 
 
 def render_table(headers, rows):
@@ -99,12 +98,12 @@ def parse_table(body):
 
 
 def _same_key(row_id, cell):
-    """Does an existing row's key cell belong to `row_id`? The cell itself,
-    or the id as a whole word-ish token in it, so a re-rendered key cell (a
-    link target that changed, say) still finds its old hand-written
-    cells. A token may contain dots, so a file name such as `build.sh`
-    matches the cell `` `scripts/build.sh` ``; a sentence's final dot is
-    not part of a token."""
+    """True when an existing row's key cell belongs to `row_id`: the cell
+    is the id, or contains it as a whole token. So a row keeps its
+    hand-written cells when its key cell is rendered differently, for
+    example with a new link target. A token may contain dots, so a file
+    name such as `build.sh` matches the cell `` `scripts/build.sh` ``; a
+    sentence's final dot is not part of a token."""
     if cell == row_id:
         return True
     tokens = set(re.findall(r'[\w-]+', cell))
@@ -170,8 +169,8 @@ class Region:
 
 class Block(Region):
     """A generated region that is not a table: `body_fn(root)` is the whole
-    text, rewritten as a unit. No hand-written cells, so no dropped
-    rows."""
+    text, rewritten as a unit. It has no hand-written cells and no rows to
+    drop."""
 
     def __init__(self, name, page, source, body_fn, needs=(),
                  tool_name='factcheck'):
@@ -185,17 +184,17 @@ class Block(Region):
 
 
 def _unfenced(text):
-    """Text with every fenced line blanked, length kept -- a marker shown
-    as an example inside a fence is not a region, and offsets still index
-    the original."""
+    """`text` with every fenced line blanked, because a marker shown as an
+    example inside a fence is not a region. The length is kept, so offsets
+    still index the original."""
     return fences.blank_fences(text)
 
 
 def run(root, pages, write):
     """Walks `pages` (a file list, typically the `pages` scope) for regions.
-    Returns (findings as Finding, notes) -- findings are what `check`
-    fails on; notes are what a write run reports (dropped rows' hand
-    text). With `write`, stale regions are rewritten in place."""
+    Returns (findings, notes). `notes` are lines a write run prints: the
+    pages it updated and the hand-written text of dropped rows. With
+    `write`, stale regions are rewritten in place."""
     from .findings import Finding
     findings, notes, seen = [], [], {}
     for page in pages:

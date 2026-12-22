@@ -15,8 +15,8 @@ indented 4 or more spaces is not recognized:
   fence.
 - It closes on a line indented at most 3 spaces made of the SAME
   character, at least as many as the opener, and nothing else but
-  whitespace. A shorter run, or the other character, is content -- which
-  is how a 4-backtick block shows a 3-backtick one.
+  whitespace. A shorter run, or the other character, is content, so a
+  4-backtick block can show a 3-backtick one.
 - An unclosed fence runs to the end of the text.
 """
 import re
@@ -60,9 +60,9 @@ def iter_lines(text):
 
 
 def blank_fences(text):
-    """`text` with every fenced line -- delimiters included -- blanked to
-    spaces, newlines kept: line numbers and character offsets still index
-    the original."""
+    """`text` with every fenced line, the opening and closing lines
+    included, replaced by spaces. Newlines are kept, so line numbers and
+    character offsets still index the original."""
     out = []
     kinds = {lineno: kind for lineno, _, kind in scan_lines(text)}
     for lineno, line in enumerate(text.splitlines(keepends=True), 1):

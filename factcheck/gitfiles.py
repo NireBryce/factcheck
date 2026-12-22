@@ -1,9 +1,9 @@
 """Git-tracked file listing.
 
-Checks that must tell "on disk" from "in the repository" go through
-here: an untracked file is missing from every clone, so a glob or link
-that matches only untracked files is broken everywhere else. Needs git;
-a check calling it should say so in its docstring."""
+Checks call `tracked_files` when a file on disk is not enough: an untracked
+file is missing from every clone, so a glob that matches only untracked
+files matches nothing there. It needs git, and a check that calls it should
+say so in its docstring."""
 import subprocess
 
 

@@ -1,14 +1,14 @@
 """Argument handling and dispatch.
 
-The subcommand table IS the check registry: `factcheck <check-name>` runs
+The subcommands come from the check registry: `factcheck <check-name>` runs
 one check, `factcheck check` runs them all in registered order, and
 `factcheck checks` lists what is registered (built-ins and plugins). A
 `--skip=name` that names no check is an error. Every `--skip` and every
 capability skip is printed; a check in `[checks] disabled` is left out of
-`check` without a line, because the config already records that
-decision. A bundled plugin (`factcheck.bundled`) is registered but runs
-only where `[plugins] bundled` lists it; run by name while off, it refuses rather
-than report a findings-less pass.
+`check` without a line, because the config already records that decision. A
+bundled plugin (`factcheck.bundled`) is registered but runs only where
+`[plugins] bundled` lists it; naming it as the command while it is off
+exits 2, because "no findings" would suggest that it ran.
 
 Exit codes: 0 = no findings or only REVIEW findings (the output says
 which), 1 = at least one hard finding, 2 = the run could not do its job:
@@ -26,8 +26,8 @@ from .findings import Finding, see_lines
 from .textfile import NotText
 
 # Commands that had another name in the nixos-configs script factcheck
-# was extracted from. A user (or a doc) reaching for the old name gets
-# the new one, not "unknown command".
+# was extracted from. The CLI answers an old name with the new one instead
+# of "unknown command".
 RENAMED = {
     'gen-contents': (
         "`gen-contents` is now `factcheck fix-contents <page.md...>`: it "
@@ -80,8 +80,7 @@ def _findings_of(name, entry, result):
 
     A plugin that cannot import factcheck (a stdlib-only hook module) can
     hand back plain strings, and a check with no `return` statement hands
-    back None. Without this, the run died later in `see_lines` with an
-    AttributeError that named neither the check nor its plugin."""
+    back None. The error raised here names the check and its function."""
     where = f"check {name!r} ({entry.fn.__module__}.{entry.fn.__qualname__})"
     want = "; a check must return a list of factcheck.findings.Finding"
     if (result is None or isinstance(result, (str, bytes))
@@ -98,8 +97,9 @@ def _findings_of(name, entry, result):
 
 
 def _not_text_line(name, error, root):
-    """The could-not-run line for a NotText: the check or command, then
-    the file relative to `root` when it is under it."""
+    """The line printed when `name`, a check or command, could not run
+    because of a file that is not UTF-8. The file is written relative to
+    `root` when it is under it."""
     try:
         shown = error.path.relative_to(root).as_posix()
     except ValueError:
@@ -154,10 +154,10 @@ def _refusal(cmd, cfg, skip):
     if cmd != 'check' and cmd not in names:
         return f"unknown command {cmd!r} -- try `factcheck checks`"
 
-    # `disabled` is validated strictly too, like --skip: the config
-    # records decisions, and a name nothing answers to is a stale
-    # decision the run should surface, not silently drop. It sits after
-    # plugins.load (cli.main), so plugin-registered names are legal here.
+    # A name in `disabled` that is no check is an error, as in --skip,
+    # because the check it named was likely renamed or removed. cli.main
+    # has already loaded the plugins, so the names of their checks are
+    # valid here.
     disabled = cfg.disabled()
     if unknown := disabled - names:
         return f"unknown check(s) in [checks] disabled: {sorted(unknown)}"
@@ -186,7 +186,7 @@ def _report(cmd, findings, no_git, out):
         out.write(line + '\n')
     hard = [finding for finding in findings if not finding.review]
     if no_git:
-        # A check that couldn't run is not a pass: say so in the status.
+        # A check that couldn't run has not passed, so the run exits 2.
         out.write(f"{cmd}: {len(no_git)} check(s) could not run without "
                   f"a git checkout -- pass the repository with --root\n")
         return 2
@@ -202,8 +202,6 @@ def _run_checks(cmd, root, cfg, skip, out):
     if cmd == 'checks':
         return _list_checks(cfg, out)
 
-    # Probed before anything can refuse the run, so every run with a
-    # command pays the same probes.
     cap_skip = _capability_skips()
     if refusal := _refusal(cmd, cfg, skip):
         out.write(refusal + '\n')
@@ -234,8 +232,8 @@ def _run_checks(cmd, root, cfg, skip, out):
             out.write(_not_text_line(name, error, root))
             return 2
         except UnicodeDecodeError as error:
-            # A plugin that reads with Path.read_text(): the error does not
-            # carry the file, so say how to get it named.
+            # A plugin that reads with Path.read_text(): its error does not
+            # name the file, so the message says how to get the name.
             out.write(f"{name}: could not run -- a file it read is not "
                       f"UTF-8 text ({error.reason} at byte {error.start}); "
                       f"read files with factcheck.textfile.read_text to "
@@ -390,11 +388,11 @@ def main(argv=None, out=None):
                 return 2
             plugins_loaded = True
     # A check command takes an optional positional repo-root --
-    # `factcheck siblings /path/to/repo`, the shape hooks and scripts
-    # call with. It must never be silently dropped: a root that stays
-    # cwd makes the check scan the wrong repository and exit 0.
-    # A fixer's or pin tool's arguments are its files, never the root:
-    # taking the first one as the root would load config from
+    # `factcheck siblings /path/to/repo`, which is how hooks and scripts
+    # call it. Ignoring that argument would run the check on the current
+    # directory instead, and it could exit 0 without reading the right
+    # repository. A fixer's or pin tool's arguments are its files, never
+    # the root: taking the first one as the root would load config from
     # `<page>/.agents/factcheck`.
     root_arg = (positional[1] if len(positional) > 1
                 and cmd not in fixers.FIXERS and cmd not in pintool.COMMANDS

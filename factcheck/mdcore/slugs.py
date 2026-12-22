@@ -1,30 +1,26 @@
-"""GitHub's own heading-anchor algorithm."""
+"""The anchor GitHub generates for a heading."""
 
 
 def github_slug(raw, seen):
-    """The slug a GitHub render of heading `raw` gets, reverse-engineered
-    against real rendered output rather than assumed: lowercase, drop every
-    character that isn't a letter/digit/space/hyphen/underscore -- backticks,
-    colons, periods, em-dashes, quotes, slashes, asterisks all just
-    disappear, nothing put in their place, so a removed character sitting
-    between two spaces leaves a double hyphen once spaces become hyphens,
-    and one with no surrounding space glues its two neighbors together with
-    none (`` `VMs/_lib/libvirt-vm.nix` `` slugs to `vms_liblibvirt-vmnix`,
-    confirmed against a live page, not the `vmslib-libvirt-vmnix` a first
-    guess produced) -- then turn each remaining space into a hyphen.
+    """The slug GitHub gives heading `raw`, worked out from pages GitHub
+    rendered. The text is lowercased, every character that isn't a letter,
+    digit, space, hyphen or underscore is removed, and then each space
+    becomes a hyphen. Nothing replaces a removed character. So one between
+    two spaces leaves a double hyphen, and one between two letters joins
+    them: `` `VMs/_lib/libvirt-vm.nix` `` becomes `vms_liblibvirt-vmnix`,
+    confirmed on a rendered page.
 
-    `seen` is a dict this function mutates so repeated headings on one page
-    get GitHub's own `-1`/`-2` suffix instead of colliding; pass a fresh
-    `{}` per page, not per heading, and feed it every heading in document
-    order (including ones you don't otherwise care about) so the counters
-    land where GitHub's would.
+    `seen` is a dict this function updates, so that a repeated heading gets
+    the `-1` or `-2` suffix GitHub gives it. Pass a new `{}` for each page,
+    and call the function for every heading on the page in document order,
+    even one whose slug you don't need. Skipping a heading makes the later
+    suffixes wrong.
 
-    Known gap: operates on the heading's raw source characters, not a
-    markdown-aware plain-text extraction -- a heading containing an actual
-    `[text](url)` link would slug wrong, since the URL's characters aren't
-    stripped as a unit. Backticks, `**bold**`, and `*italic*` are fine,
-    since stripping their marker characters one at a time happens to
-    produce the same result GitHub's real markdown-aware slugger gives."""
+    Known gap: the function reads the heading's markdown source, not its
+    rendered text, so a heading that contains a `[text](url)` link gets a
+    wrong slug with the URL's letters in it. Backticks, `**bold**` and
+    `*italic*` give the right slug, because their marker characters are
+    among those removed."""
     slug = raw.lower()
     slug = ''.join(char for char in slug if char.isalnum() or char in ' -_')
     slug = slug.replace(' ', '-')

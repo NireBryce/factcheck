@@ -1,4 +1,4 @@
-"""Loading out-of-tree check modules.
+"""Loads check modules that live outside this package.
 
 A plugin is any Python module that imports `factcheck.registry` and
 decorates functions with `@check(...)` at import time, which is how the
@@ -27,9 +27,9 @@ which the CLI reports and exits 2 on.
 
 `[plugins] bundled` turns on plugins that ship with factcheck, by the
 name of the check each registers (`factcheck.bundled` says what they
-are). They are imported with the built-ins, so loading one is only
-validating its name: a name that is no bundled check is a
-PluginConfigError, like a missing `paths` directory.
+are). They are imported with the built-in checks, so this module only
+checks the names: a name that is no bundled check is a PluginConfigError,
+like a missing `paths` directory.
 
     [plugins]
     bundled = ["contents", "dates", "siblings"]
@@ -93,9 +93,9 @@ def check_bundled(cfg):
     # settings may stay.
     orphaned = bundled.orphaned_keys(cfg, set(listed) | cfg.disabled())
     if orphaned:
-        # The owner is enough to make the key used again; another
-        # bundled reader would do too, but suggesting every one of them
-        # would turn on checks the config never asked for.
+        # Suggest only the plugin that owns the key. Turning on another
+        # plugin that reads it would also make the key used, but it would
+        # add checks the config never asked for.
         names = sorted({owners[0] for owners, _, _ in orphaned})
         keys = ', '.join(f"[{section}] {key}"
                          for _, section, key in orphaned)

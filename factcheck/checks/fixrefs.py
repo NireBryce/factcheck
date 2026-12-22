@@ -1,5 +1,6 @@
 """fix-refs: rewrite references to files and directories you just moved
-with `git mv`. A fixer, not a check: it writes files, never joins `check`.
+with `git mv`. It is a fixer, not a check: it writes files and is never
+part of `factcheck check`.
 
   factcheck fix-refs apply   [OLD=NEW ...]
   factcheck fix-refs dry-run [OLD=NEW ...]
@@ -23,9 +24,9 @@ file:
                     Directories are inferred: a directory whose every file
                     moved to one common new location maps as a whole.
 
-It does NOT rewrite paths a program builds from pieces. Those print as
-`REVIEW` lines, because a move can break them while every link check
-still passes:
+It does not rewrite paths that a program builds from pieces. It prints
+those as `REVIEW` lines, because a move can break them while the link
+checks still pass:
 
   - in a .py, .sh, .bash, .just, .justfile or .nix file, a quoted
     segment of a moved path next to a path join (`root / 'docs' /
@@ -36,15 +37,14 @@ still passes:
     directories up (`parents[2]`, `dirname`, `BASH_SOURCE`, `..`): the script
     is now at a different depth
 
-Rerunning is not safe if a NEW path is also some other move's OLD path (a
-swap or a chain): the second pass would map it again. Run once, and review
-the diff (`dry-run` lists what would change and writes nothing).
+Do not run it twice when a NEW path is also another move's OLD path (a swap
+or a chain): the second run would map the path again. Run it once and
+review the diff. `dry-run` lists what would change and writes nothing.
 
 Config (`[fix-refs]`): `exclude = ["vendor/**", ...]`, fnmatch globs of
 tracked files never rewritten.
 
-Adapted from the move_refs.py helper of the repo factcheck was extracted
-from, written for a reorganisation that rewrote about 165 files.
+Adapted from nixos-configs' move_refs.py helper.
 """
 import fnmatch
 import os
@@ -60,8 +60,9 @@ USAGE = "usage: factcheck fix-refs apply|dry-run [OLD=NEW ...]\n"
 
 
 def git(root, *args):
-    # quotepath off: otherwise git prints a non-ASCII path as a quoted
-    # octal escape, which then matches nothing and is silently skipped.
+    # With quotepath on, git prints a non-ASCII path as a quoted octal
+    # escape, which matches no file, so its references would not be
+    # rewritten.
     return subprocess.run(["git", "-C", root, "-c", "core.quotepath=off",
                            *args], check=True,
                           capture_output=True, text=True).stdout
@@ -78,8 +79,8 @@ def staged_renames(root):
 
 
 def infer_dirs(ren, old_files):
-    """Directory moves: old dir -> new dir where EVERY file under the old dir
-    at HEAD was renamed to the same relative place under the new dir."""
+    """{old dir: new dir} for each directory where every file under it at
+    HEAD was renamed to the same relative place under the new one."""
     cands = set()
     for old, new in ren.items():
         old_dir, new_dir = posixpath.dirname(old), posixpath.dirname(new)
@@ -93,7 +94,7 @@ def infer_dirs(ren, old_files):
         if under and all(ren.get(name) == new_dir + name[len(old_dir):]
                          for name in under):
             dirs[old_dir] = new_dir
-    # keep only outermost: a dir inside an already-mapped dir adds nothing
+    # Keep only the outermost directories, which cover the ones inside them.
     return {old_dir: new_dir for old_dir, new_dir in dirs.items()
             if not any(old_dir != other and old_dir.startswith(other + "/")
                        for other in dirs)}
@@ -186,7 +187,8 @@ def fix_bare(text, rx, mapper):
 
 
 def segment_review(text, name, segments):
-    """Lines that build a moved path from quoted pieces."""
+    """A REVIEW line for each line that builds a moved path from quoted
+    pieces."""
     out = []
     for lineno, line in enumerate(text.splitlines(), 1):
         for seg in segments:
@@ -205,8 +207,8 @@ DEPTH = re.compile(r"parents\[\d+\]|\.parent\.parent|os\.path\.dirname|dirname\b
 @fixer('fix-refs', usage=USAGE, reads={'fix-refs': ('exclude',)})
 def fix_refs(root, cfg, args):
     """Returns 0 on success, 2 on a usage error or when there is nothing to
-    map (no staged renames and no OLD=NEW): a silent success there would
-    read as "nothing referenced the moved files"."""
+    map (no staged renames and no OLD=NEW): a success there would read as
+    "nothing referenced the moved files"."""
     mode, pairs = args[0], args[1:]
     if mode not in ('apply', 'dry-run'):
         print(USAGE, end='')

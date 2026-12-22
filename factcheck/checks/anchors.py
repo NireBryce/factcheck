@@ -1,7 +1,8 @@
-"""anchors: every `#fragment` on a markdown link resolves to a real heading
-on the target page, slugged the way GitHub renders it. The `links` check
-tests only that the target file exists, so it passes a link whose file
-exists and whose fragment does not; this check reports that link."""
+"""anchors: every `#fragment` on a markdown link names a heading on the
+target page, using the anchor GitHub generates for that heading. The
+`links` check tests only that the target file exists, so it passes a link
+whose file exists and whose fragment does not; this check reports that
+link."""
 import urllib.parse
 
 from ..findings import Finding
@@ -15,8 +16,8 @@ SEE = "a rename left a reference behind: fix the link or restore the target"
 
 
 def _page_anchors(path):
-    """Every heading anchor a real GitHub render of `path` would produce, as
-    a set of slugs."""
+    """The set of heading anchors GitHub generates for the page at
+    `path`."""
     from ..mdcore.headings import iter_headings
     seen = {}
     return {github_slug(text, seen)
@@ -26,10 +27,9 @@ def _page_anchors(path):
 @check('anchors', order=90,
        reads={})
 def check_anchors(root, cfg):
-    """Same-file (`(#see-also)`) and into-another-page fragments both.
-    Skips a target `links` would already flag as a broken file path --
-    nothing to check the fragment against, and no point duplicating that
-    finding -- and a target that is not a markdown file, which has no
+    """Checks fragments within a page (`(#see-also)`) and into another
+    page. Skips a link whose target file does not exist, which `links`
+    reports, and a target that is not a markdown file, which has no
     headings to match."""
     cache = {}
     findings = []
@@ -44,10 +44,10 @@ def check_anchors(root, cfg):
             file_part = urllib.parse.unquote(file_part)
             frag = urllib.parse.unquote(frag)
             if not frag:
-                continue  # a bare (#) with nothing after it -- not real
+                continue  # a bare (#) names no anchor
             resolved = (path.parent / file_part) if file_part else path
             if not resolved.exists():
-                continue  # links already reports this
+                continue  # the `links` check reports this
             if not resolved.is_file() or not is_markdown(resolved):
                 # Only a markdown page has heading anchors. A fragment on
                 # a code file (`app.py#L12`) is a line anchor GitHub's

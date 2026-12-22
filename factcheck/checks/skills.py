@@ -1,9 +1,8 @@
 """skills: every "skill `name`" / "`name` skill" mention in the docs scope
-against real skill directories -- same shape and motivation as `recipes`,
-for a skill rename instead of a recipe rename. Plain "the `name`" is
-not matched: most backtick tokens in prose are code
-identifiers, and the word "skill" right next to the backticks is what
-distinguishes a skill mention from one."""
+names a skill directory that exists. Renaming a skill leaves the old name
+in the docs, and this check reports it. A backticked name without the word
+"skill" next to it is not read, because most backticked words in prose are
+code identifiers."""
 import re
 
 from ..findings import Finding

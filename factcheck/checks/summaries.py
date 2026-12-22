@@ -1,11 +1,10 @@
 """summaries: every tracked file under a configured directory carries a
 configured marker line.
 
-The general shape: "a file in this family states in one comment what it
-is, where a browser can see it without opening anything else". The
-defaults are the convention factcheck was extracted from -- one-line
-`# package summary:` comments on package modules -- and every part is
-config."""
+A repo can require each file of some kind to say what it is in one comment,
+so a reader who opens the file learns it at once. The defaults are
+nixos-configs' convention, a one-line `# package summary:` comment in each
+package module, and the config can change every part."""
 import re
 
 from ..findings import Finding

@@ -3,8 +3,8 @@
 A fixer is not part of `check`'s aggregate and never gates a run: `check`
 must not change the files it reports on. Findings that a fixer resolves
 (`STALE CONTENTS`) name the fixer in their message instead. Fixers have
-their own table, separate from the check registry, because the two kinds
-share nothing but the CLI.
+their own table, separate from the check registry, because only the CLI
+uses both.
 """
 FIXERS = {}
 # Per-fixer usage line, for a fixer whose arguments aren't files.
