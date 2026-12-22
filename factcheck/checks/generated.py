@@ -1,7 +1,7 @@
-"""generated: every registered region is present on its page and holds
-exactly what its source produces today. Plugins define the regions,
-because the facts they render belong to the consuming repo. This check
-only reports; `factcheck fix-generated <page>` rewrites stale regions."""
+"""generated: every registered region is on its page and holds what its
+source produces today. Plugins define the regions, because the facts they
+render belong to the consuming repo. This check only reports;
+`factcheck fix-generated <page>` rewrites stale regions."""
 from pathlib import Path
 
 from .. import genregions, plugins
@@ -19,7 +19,7 @@ def check_generated(root, cfg):
 @fixer('fix-generated')
 def fix_generated(root, cfg, files):
     """Rewrites every registered region on the named pages from its source,
-    keeping hand-written cells per row: the write half of `generated`.
+    keeping hand-written cells per row; the `generated` check only reports.
     Plugins are loaded first, since they are where regions come from.
     Prints what it updated, any hand text a dropped row carried, and the
     findings still standing after the write (an empty hand cell to fill
@@ -29,8 +29,9 @@ def fix_generated(root, cfg, files):
     except plugins.PluginConfigError as error:
         print(f"fix-generated: {error}")
         return 2
-    pages = [(Path(f) if Path(f).is_absolute() else Path.cwd() / f).resolve()
-             for f in files]
+    pages = [(Path(name) if Path(name).is_absolute()
+              else Path.cwd() / name).resolve()
+             for name in files]
     root = Path(root).resolve()
     for page in pages:
         if not page.is_file():
@@ -41,13 +42,14 @@ def fix_generated(root, cfg, files):
                   f"(file arguments resolve against the current directory)")
             return 2
     findings, notes = genregions.run(root, pages, write=True)
-    named = {p.relative_to(root).as_posix() for p in pages}
-    # A region whose home page wasn't named isn't missing, just not asked
-    # about.
-    findings = [f for f in findings
-                if not (f.tag == 'MISSING REGION' and f.path not in named)]
+    named = {named_page.relative_to(root).as_posix() for named_page in pages}
+    # Drop MISSING REGION for a region whose page the user did not name:
+    # this run never read that page.
+    findings = [finding for finding in findings
+                if not (finding.tag == 'MISSING REGION'
+                        and finding.path not in named)]
     for line in notes:
         print(line)
-    for f in findings:
-        print(f)
+    for finding in findings:
+        print(finding)
     return 1 if findings else 0

@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: README
-    url: https://github.com/NireBryce/factcheck#readme
-    about: The checks table documents what each check enforces -- check whether the behavior is already documented before filing.
+  - name: The checks
+    url: https://github.com/NireBryce/factcheck/blob/experimental/book/src/checks.md
+    about: The checks chapter of the book documents what each check enforces -- check whether the behavior is already documented before filing.

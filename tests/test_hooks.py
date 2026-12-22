@@ -2,10 +2,10 @@
 synthetic stdin JSON, against throwaway git repos where it reads git
 state, and the assertion is on the exact field the harness reads
 (hookSpecificOutput.permissionDecision, additionalContext). A guard that
-stops matching fails silently in real use, so every shape here is a
-regression pin: what must trip and what must pass.
+stops matching gives no error in use, so these tests list the commands that
+must trigger it and the ones that must pass.
 
-Also pins the wiring: every .agents/hooks/*.sh is referenced by
+They also check the settings: every .agents/hooks/*.sh is referenced by
 .agents/settings.json and executable, every hook command there names a
 script that exists, and every hook parses under `bash -n`.
 
@@ -52,10 +52,10 @@ from .hook_fixtures import (
 
 @needs_jq
 class UntrustedOutputPostToolUse(unittest.TestCase):
-    """Advisory only: after a command or tool that returns third-party text
-    the model gets a reminder in additionalContext; commands that return
-    only local data get nothing. Decided from the command or tool name,
-    never from the output. It never blocks."""
+    """After a command or tool that returns third-party text, the model
+    gets a reminder in additionalContext, and a command that returns only
+    local data gives none. The hook decides from the command or tool name,
+    never from the output, and never blocks."""
     script = UNTRUSTED
 
     def run_tool(self, command, output='some output\n'):
@@ -142,8 +142,8 @@ class Wiring(unittest.TestCase):
         self.assertEqual(on_disk, referenced)
 
     def test_no_fail_open_wrappers(self):
-        # Exit code and JSON are the decision channel; a crash should show
-        # up as a hook error, not vanish.
+        # The harness reads the exit code and the JSON, so a hook that
+        # crashes should show as a hook error.
         for _, _, cmd in self.hook_commands():
             self.assertNotIn('|| true', cmd)
             self.assertNotIn('2>/dev/null', cmd)
@@ -183,8 +183,8 @@ def path_without_jq():
 
 
 class MissingJq(unittest.TestCase):
-    """No jq means no guard can read its input. Each must say so and exit
-    0, never allow silently."""
+    """Without jq, no guard can read its input. Each must say so and exit
+    0."""
 
     def test_every_hook_warns_without_jq(self):
         directory = path_without_jq()
@@ -265,7 +265,7 @@ class SessionStart(unittest.TestCase):
         git(self.repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
         git(self.repo, 'reset', '-q', '--hard', 'HEAD~1')
         self.assertIn('behind origin/main: 1 commit', self.context(self.repo))
-        # Only on main itself: a feature branch is behind by design.
+        # Only on main, because a feature branch is expected to be behind.
         git(self.repo, 'switch', '-q', '-c', 'feat/x')
         self.assertNotIn('behind origin/main', self.context(self.repo))
 

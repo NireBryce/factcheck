@@ -59,8 +59,8 @@ def python_lines(text):
         if token.type == tokenize.COMMENT:
             found.append((token.start[0], token.string))
     with warnings.catch_warnings():
-        # An invalid escape in the file being read is its own problem,
-        # not this listing's.
+        # Don't print a warning about an invalid escape in the file being
+        # read, because this script only lists comments.
         warnings.simplefilter('ignore', SyntaxWarning)
         tree = ast.parse(text)
     holders = [tree] + [node for node in ast.walk(tree) if isinstance(
@@ -111,7 +111,8 @@ def main(arguments):
     missing = [argument for argument in arguments
                if not Path(argument).exists()]
     if missing:
-        # An empty listing must mean "no comments", never "wrong path".
+        # Exit with an error for a wrong path, because an empty listing
+        # would read as "no comments".
         print(f"no such file or directory: {', '.join(missing)}",
               file=sys.stderr)
         return 2

@@ -1,7 +1,6 @@
-"""history: the ghost-lesson check -- a number planted in a fixture's
-git history, removed from the index, still cited, and the shapes that
-must not read as ghosts (re-added, migrated entry-to-section, uncited,
-self-cited)."""
+"""history: a number that a commit removed from the index and a doc still
+cites is a finding. A number is not one when it was added back, moved from
+an entry to a section, is cited nowhere, or is cited only by the index."""
 import subprocess
 import unittest
 
@@ -73,8 +72,8 @@ class History(Tree):
         self.assertEqual(self.run_check(self.cfg_data()), [])
 
     def test_entry_to_section_migration_is_not_a_ghost(self):
-        # The consumer's restructure: the **§N** entry shape leaves and
-        # the same number arrives as a `## N.` section, in one commit.
+        # One commit removes the **§N** entry and adds the same number as a
+        # `## N.` section, as a real consumer's restructure did.
         self.plant()
         self.write('wiki/lessons.md',
                    '# Lessons\n\n## 1. First\n\n## 2. Second\n')

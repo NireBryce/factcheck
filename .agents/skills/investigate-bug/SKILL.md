@@ -31,7 +31,7 @@ the situation does.
    ```sh
    gh issue list --repo NireBryce/factcheck --state all --search "<keywords>"
    git log --all --oneline -i --grep "<keywords>"
-   grep -rn "<keywords>" README.md AGENTS.md tests/ examples/
+   grep -rn "<keywords>" README.md AGENTS.md book/ tests/ examples/
    ```
 
    A finding that appears only in a consuming repository may come from

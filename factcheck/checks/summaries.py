@@ -1,11 +1,10 @@
 """summaries: every tracked file under a configured directory carries a
 configured marker line.
 
-The general shape: "a file in this family states in one comment what it
-is, where a browser can see it without opening anything else". The
-defaults are the convention factcheck was extracted from -- one-line
-`# package summary:` comments on package modules -- and every part is
-config."""
+A repo can require each file of some kind to say what it is in one comment,
+so a reader who opens the file learns it at once. The defaults are
+nixos-configs' convention, a one-line `# package summary:` comment in each
+package module, and the config can change every part."""
 import re
 
 from ..findings import Finding
@@ -21,16 +20,16 @@ SEE = "add the marker line the convention requires"
        reads={'summaries': ('dir', 'suffix', 'marker', 'tag', 'message',
                             'exclude-files', 'exclude-underscore')})
 def check_summaries(root, cfg):
-    s = cfg.section('summaries')
-    directory = s.get('dir', 'flake/modules/packages-config/')
-    suffix = s.get('suffix', '.nix')
-    marker = re.compile(s.get('marker', DEFAULT_MARKER))
-    tag = s.get('tag', 'NO PACKAGE SUMMARY')
-    message = s.get(
+    settings = cfg.section('summaries')
+    directory = settings.get('dir', 'flake/modules/packages-config/')
+    suffix = settings.get('suffix', '.nix')
+    marker = re.compile(settings.get('marker', DEFAULT_MARKER))
+    tag = settings.get('tag', 'NO PACKAGE SUMMARY')
+    message = settings.get(
         'message',
         "no marker line -- the summary convention requires one")
-    exclude_files = set(s.get('exclude-files', ['defaults.nix']))
-    exclude_underscore = bool(s.get('exclude-underscore', True))
+    exclude_files = set(settings.get('exclude-files', ['defaults.nix']))
+    exclude_underscore = bool(settings.get('exclude-underscore', True))
 
     findings = []
     for rel in sorted(tracked_files(root)):
@@ -39,7 +38,7 @@ def check_summaries(root, cfg):
         parts = rel.split('/')
         if parts[-1] in exclude_files:
             continue
-        if exclude_underscore and any(p.startswith('_') for p in parts):
+        if exclude_underscore and any(part.startswith('_') for part in parts):
             continue
         if not marker.search(read_text(root / rel)):
             findings.append(Finding(tag, rel, message, see=SEE))

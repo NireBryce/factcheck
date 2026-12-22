@@ -1,26 +1,27 @@
-"""concepts: the recent-concepts page and the glossary, checked cheaply.
+"""concepts: checks the recent-concepts page and the glossary, without
+calling a model.
 
 wiki/concepts/recent.md lists newly introduced concepts, newest first,
 and is capped at the wiki's long-page word count ([siblings]
 required-words). glossary.md takes what overflows, alphabetically. The
 format, the cap and the rotation live in wiki/meta/scripts/concepts.py,
-imported here rather than copied, so the check and `wiki/meta/scripts/concepts.py`
-can't disagree about what an entry is.
+which this file imports, so the check and that script read an entry the
+same way.
 
 Hard findings (a run fails):
 - recent.md over the cap: run `wiki/meta/scripts/concepts.py rotate`.
 - an entry missing its date line, definition, `Where:` or `Anchor:`.
 - a `Where:` path that doesn't exist, or an anchor found in none of the
-  `Where` files: the zero-token relevance check. The concept was renamed,
-  moved or removed; fix or delete the entry.
+  `Where` files. The concept was likely renamed, moved or removed; fix or
+  delete the entry.
 - recent.md out of newest-first order, the glossary out of alphabetical
   order, or one term on both pages.
 
 REVIEW (never fails): entries whose Checked date is REVIEW_DAYS old or
-more, and a `_Last swept for new concepts:_` date as old. Those are the
-triggers for the two Haiku passes in skill `wiki-concepts`; no model runs
-inside the lint, so CI stays deterministic and free. A missing or future
-sweep date is a hard finding.
+more, and a `_Last swept for new concepts:_` date as old. They mean it is
+time to run the two Haiku passes in skill `wiki-concepts`. This check never
+calls a model, so CI gives the same result each time and costs nothing. A
+missing or future sweep date is a hard finding.
 """
 import datetime
 import sys
@@ -33,7 +34,8 @@ SEE = 'skill `wiki-concepts`'
 
 def _load(root):
     sys.path.insert(0, str(root / 'wiki' / 'meta' / 'scripts'))
-    # The shared parser; see the docstring.
+    # The parser this check shares with the script; see the module
+    # docstring.
     import concepts
     return concepts
 

@@ -1,7 +1,6 @@
-"""Scope resolution: globs, excludes, dedupe, and the two walker rules
-(no symlinks, nothing under .git) that exist because scanning the wrong
-files produced real false findings in the ancestor tool; plus where the
-config file is looked for."""
+"""Scope resolution: globs, excludes, dedupe, and the two rules for walking
+the tree (no symlinks, nothing under .git), plus where the config file is
+looked for."""
 import os
 import unittest
 from unittest import mock
@@ -51,8 +50,8 @@ class Scopes(Tree):
         self.assertEqual([p.name for p in cfg.scope('docs')], ['a.md'])
 
     def test_the_walk_does_not_enter_git(self):
-        # A repository's history lives under .git; walking it and
-        # filtering afterwards made every scope cost a walk of all of it.
+        # A repository's history is under .git, so walking into it would
+        # make every scope slow.
         self.write('.git/objects/ab/cdef')
         self.write('docs/a.md')
         visited = []
@@ -119,8 +118,7 @@ class Excludes(Tree):
         self.assertEqual(cfg.scope('docs'), [])
 
     def test_exclude_leaves_the_walker_rules_alone(self):
-        # An exclude is a claim about paths, not a licence to rescan
-        # symlinks or .git.
+        # Setting an exclude must not bring symlinks or .git back in.
         self.write('real.md')
         self.write('.git/objects/xx.md')
         (self.root / 'link.md').symlink_to(self.root / 'real.md')

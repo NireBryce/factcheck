@@ -8,13 +8,13 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 <!-- /block:llm-notice -->
 
-This wiki holds the guides and notes that are too long for the README
+This wiki holds the guides and notes that are too long for the book
 or `AGENTS.md`: how to roll factcheck out and write plugins for it, how
 its code is laid out, the wiki's own rules, its generated indexes, and
 definitions of terms used across the repository. `README.md` at the
-repository root is the user manual, `AGENTS.md` is the contributor guide
-that agents load automatically, and the book under `book/` is a short
-introduction with a walk-through. This wiki holds the detail all of them
+repository root is an overview, `AGENTS.md` is the contributor guide that
+agents load automatically, and the book under `book/` is the user manual:
+a walk-through, then a reference. This wiki holds the detail all of them
 point to.
 
 ## Contents

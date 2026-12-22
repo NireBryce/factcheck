@@ -1,4 +1,5 @@
-"""issue-refs: a closed issue cited in a sentence that reads as pending.
+"""issue-refs: reports a closed issue cited in a sentence that says its
+work is still to come.
 
 "Reshaping this repo is tracked in issue 24" goes on describing future
 work after issue 24 ships and closes. This check looks up the state of the
@@ -11,20 +12,22 @@ speaks of it as not done.
     all = false              # true: every closed reference, pending or not
     foreign = ["name"]       # project names whose "name issue N" is not ours
 
-References read, outside fenced code: `issue N`, `#N` (not part of
-`owner/repo#N`, an HTML entity or a longer token) and an issue or pull URL
-into the same repo. A reference is skipped when the word before it names
-another project: one with a hyphen, dot or slash in it (`other-project
-issue 24`; plain English like `follow-up` and `e.g.` excepted) or one
-listed in `foreign`. A sentence reads as pending when it carries `tracked
-in`, `see issue`, `until`, `planned`, `TODO`, `pending`, `not yet`,
-`future` or `the <words> work`. Every finding is REVIEW: whether a closed
-issue's sentence is stale is a human's call, and a citation kept as
-history is fine. A line with `<!-- issue-ok: reason -->` is skipped.
+The check reads these references, outside fenced code: `issue N`, `#N` (not
+part of `owner/repo#N`, an HTML entity or a longer token) and an issue or
+pull URL into the same repo. A reference is skipped when the word before it
+names another project: one with a hyphen, dot or slash in it
+(`other-project issue 24`; plain English like `follow-up` and `e.g.`
+excepted) or one listed in `foreign`. A sentence reads as pending when it
+carries `tracked in`, `see issue`, `until`, `planned`, `TODO`, `pending`,
+`not yet`, `future` or `the <words> work`. Every finding is REVIEW: a
+reader has to decide whether the sentence is out of date, and a citation
+kept as history is fine. A line with `<!-- issue-ok: reason -->` is
+skipped.
 
-Needs `gh` (capability `gh`): without it the run prints a skip line,
-never a silent pass. A lookup `gh` fails is reported once, as REVIEW, and
-the references it covered are left unjudged. Lookups are cached per run.
+The check needs `gh`; without it, the run prints a line saying the check
+was skipped. Issues that `gh` could not look up are listed in one REVIEW
+finding, and the check does not judge the references to them. Each issue is
+looked up once per run.
 """
 import json
 import re
@@ -53,28 +56,30 @@ SEE = ("a closed issue cited as pending: update the sentence to say what "
 
 def lookup(root, repo, number):
     """(state, reason) of issue or PR `number`, or None when `gh` cannot
-    say. The one call out to GitHub; tests replace it."""
-    r = subprocess.run(
+    say. Tests replace this function so they don't call GitHub."""
+    result = subprocess.run(
         ['gh', 'api', f'repos/{repo}/issues/{number}'],
         cwd=root, capture_output=True, text=True)
-    if r.returncode != 0:
+    if result.returncode != 0:
         return None
     try:
-        data = json.loads(r.stdout)
+        data = json.loads(result.stdout)
     except ValueError:
         return None
     return data.get('state'), data.get('state_reason')
 
 
 def own_repo(root):
-    r = subprocess.run(
+    result = subprocess.run(
         ['gh', 'repo', 'view', '--json', 'nameWithOwner', '-q',
          '.nameWithOwner'], cwd=root, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+    name = result.stdout.strip()
+    return name if result.returncode == 0 and name else None
 
 
 def other_project(line, start, foreign):
-    """Does the word just before offset `start` name another project?"""
+    """True when the word just before offset `start` names another
+    project."""
     words = line[:start].split()
     if not words:
         return False
@@ -91,10 +96,10 @@ def other_project(line, start, foreign):
 def sentence_around(line, start):
     """The sentence of `line` that holds offset `start`."""
     lo = 0
-    for m in SENTENCE_END.finditer(line):
-        if m.end() > start:
-            return line[lo:m.start()]
-        lo = m.end()
+    for match in SENTENCE_END.finditer(line):
+        if match.end() > start:
+            return line[lo:match.start()]
+        lo = match.end()
     return line[lo:]
 
 
@@ -120,13 +125,13 @@ def check_issue_refs(root, cfg):
         for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT or ISSUE_OK.search(line):
                 continue
-            for m in REF.finditer(line):
-                if m.group(3) and m.group(3) != repo:
+            for match in REF.finditer(line):
+                if match.group(3) and match.group(3) != repo:
                     continue            # another repo's issue
-                if not m.group(3) and other_project(line, m.start(),
+                if not match.group(3) and other_project(line, match.start(),
                                                     foreign):
                     continue            # "other-project issue N"
-                num = int(m.group(1) or m.group(2) or m.group(4))
+                num = int(match.group(1) or match.group(2) or match.group(4))
                 if num not in cache:
                     cache[num] = lookup(root, repo, num)
                 got = cache[num]
@@ -136,7 +141,7 @@ def check_issue_refs(root, cfg):
                 state, reason = got
                 if state != 'closed':
                     continue
-                sentence = sentence_around(line, m.start())
+                sentence = sentence_around(line, match.start())
                 if not (every or PENDING.search(sentence)):
                     continue
                 why = f" ({reason.replace('_', ' ')})" if reason else ''
@@ -146,7 +151,7 @@ def check_issue_refs(root, cfg):
                 findings.append(Finding('CLOSED ISSUE', f'{rel}:{lineno}', msg,
                                         review=True, see=SEE))
     if failed:
-        nums = ', '.join(f'#{x}' for x in sorted(failed))
+        nums = ', '.join(f'#{number}' for number in sorted(failed))
         findings.append(Finding(
             'ISSUE LOOKUP', 'gh',
             f"could not look up {nums} in {repo}; left unjudged",

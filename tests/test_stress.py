@@ -1,19 +1,16 @@
-"""Doc-rot stress suite: seeded mutations against a small corpus that
-exercises every core check's trigger shape.
+"""Stress tests: each run breaks one thing in a small set of docs that has
+an example of what each core check reads.
 
-This is the stdlib-only stand-in for property testing (#22): no
-hypothesis, so determinism comes from `random.Random(seed)` and the
-property is stated as a loop -- for every mutation operator and every
-seed, exactly one rot is applied to a corpus that was clean, and
-`factcheck check` must catch it with the expected finding tag. Cosmetic
-noise (seeded filler sentences) rides along with each mutation so no
-trigger is pinned to one byte position. The corpus stays clean under
-noise alone.
+This does property testing with the standard library only (#22).
+`random.Random(seed)` makes each run repeatable. For every mutation and
+every seed, the test breaks one thing in docs that had no findings, and
+`factcheck check` must report it with the expected tag. Each run also adds
+seeded filler sentences, so the broken text is not always at the same
+position. With the filler alone, the docs have no findings.
 
-What tests cannot do here is prove fitness for a real repo's prose; the
-parity runs against the consumer checkout are that instrument. Every
-tag these operators expect was read off the checks themselves, not
-assumed.
+These tests do not show how the checks do on a real repo's docs; for that,
+compare the findings on a consumer before and after a change. The expected
+tags were read from the checks' code.
 """
 import io
 import random
@@ -28,8 +25,8 @@ from factcheck import cli, genregions
 PAST_DATE = '2026-01-01'
 
 REGION_BODY = 'A generated line that must stay current.\n'
-# The region's place in the page is hand-authored -- genregions rewrites
-# inside the markers, it does not insert them.
+# The markers are written here by hand, because genregions rewrites the
+# text between them and does not insert them.
 REGION_TEXT = (
     '<!-- generated:stress-block -- from the stress corpus, by factcheck; '
     'change the source, not this table -->\n\n'
@@ -73,7 +70,7 @@ A short page needs no sibling and no more prose than this.
 LESSONS_PAGE = """- **§1** [First](lessons/1-first.md) — the first rule. Home: AGENTS.md. Enforced: hook.
 """
 
-# Cosmetic filler: sentences no check has a claim about.
+# Filler sentences that no check reports on.
 NOISE = [
     'A plain sentence with no claims at all.',
     'Prose continues below this line, unchanged in meaning.',
@@ -104,9 +101,9 @@ CFG = {
 
 
 def git_init(root):
-    """The corpus as a checkout: the git-reading checks skip (loudly,
-    exit 2) without one. tests/__init__ has stripped any inherited
-    hook's GIT_* env, so this lands in the temp repo only."""
+    """Makes the docs a git checkout. Without one, the checks that read git
+    are skipped and the run exits 2. tests/__init__ has stripped any
+    inherited hook's GIT_* env, so this lands in the temp repo only."""
     for args in (('git', 'init', '-q', str(root)),
                  ('git', '-C', str(root), 'config', 'user.email',
                   'stress@test'),
@@ -140,8 +137,7 @@ def run_check(root, cfg_data):
     return code, buf.getvalue()
 
 
-# Every operator: one rot, and the tag that must catch it. Tags were
-# read off each check's findings, not assumed.
+# Each mutation, and the tag of the finding that must report it.
 OPS = {
     'recipe_renamed': (
         lambda files: files.update(
@@ -212,9 +208,9 @@ OPS = {
 
 class Stress(Tree):
     def corpus(self, op_name, seed):
-        """The corpus with `seed`'s noise, plus operator `op_name`'s rot
-        (None: noise alone), in a root wiped clean of every earlier
-        subTest's files."""
+        """The docs with `seed`'s filler, plus the mutation `op_name` (None
+        for the filler alone), in a root with no files from an earlier
+        subTest."""
         import shutil
         shutil.rmtree(self.root)
         self.root.mkdir()
@@ -229,8 +225,8 @@ class Stress(Tree):
                 del files[rel]
             write_corpus(self.root, files, seed)
             if op_name == 'generated_region_edited':
-                # The rot lands after the region exists: the mutator
-                # cannot edit what factcheck has not yet rendered.
+                # Apply this mutation after factcheck has written the
+                # region it edits.
                 other = self.root / 'wiki/other.md'
                 other.write_text(other.read_text().replace(
                     REGION_BODY.rstrip(),

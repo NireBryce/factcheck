@@ -15,8 +15,8 @@ indented 4 or more spaces is not recognized:
   fence.
 - It closes on a line indented at most 3 spaces made of the SAME
   character, at least as many as the opener, and nothing else but
-  whitespace. A shorter run, or the other character, is content -- which
-  is how a 4-backtick block shows a 3-backtick one.
+  whitespace. A shorter run, or the other character, is content, so a
+  4-backtick block can show a 3-backtick one.
 - An unclosed fence runs to the end of the text.
 """
 import re
@@ -35,15 +35,17 @@ def scan_lines(text):
     fence = None  # (char, length) of the open fence
     for lineno, line in enumerate(text.splitlines(), 1):
         if fence is None:
-            m = OPEN.match(line)
-            if m and not (m.group(1)[0] == '`' and '`' in m.group(2)):
-                fence = (m.group(1)[0], len(m.group(1)))
+            match = OPEN.match(line)
+            if match and not (match.group(1)[0] == '`'
+                              and '`' in match.group(2)):
+                fence = (match.group(1)[0], len(match.group(1)))
                 yield lineno, line, OPENER
             else:
                 yield lineno, line, TEXT
             continue
-        m = CLOSE.match(line)
-        if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1]:
+        match = CLOSE.match(line)
+        if (match and match.group(1)[0] == fence[0]
+                and len(match.group(1)) >= fence[1]):
             fence = None
             yield lineno, line, CLOSER
         else:
@@ -58,13 +60,13 @@ def iter_lines(text):
 
 
 def blank_fences(text):
-    """`text` with every fenced line -- delimiters included -- blanked to
-    spaces, newlines kept: line numbers and character offsets still index
-    the original."""
+    """`text` with every fenced line, the opening and closing lines
+    included, replaced by spaces. Newlines are kept, so line numbers and
+    character offsets still index the original."""
     out = []
-    kinds = {n: kind for n, _, kind in scan_lines(text)}
-    for n, line in enumerate(text.splitlines(keepends=True), 1):
-        if kinds.get(n, TEXT) == TEXT:
+    kinds = {lineno: kind for lineno, _, kind in scan_lines(text)}
+    for lineno, line in enumerate(text.splitlines(keepends=True), 1):
+        if kinds.get(lineno, TEXT) == TEXT:
             out.append(line)
         else:
             out.append(re.sub(r'[^\r\n]', ' ', line))

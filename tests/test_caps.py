@@ -1,5 +1,5 @@
 """caps: a page over its word limit, limits named by another setting, the
-`fix` hint, and the config mistakes that would otherwise pass silently."""
+`fix` hint, and the config mistakes it reports."""
 from .helpers import Tree
 
 from factcheck.checks.caps import check_caps

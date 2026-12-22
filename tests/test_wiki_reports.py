@@ -1,7 +1,7 @@
 """The wiki's two reporting scripts, history_candidates.py and
 wiki_churn.py: each is shown a case it exists to report, and one it must
-leave out. Neither fails a run, so these tests are the only proof that
-either can say anything at all."""
+leave out. Neither script fails a run, so only these tests show that they
+can report anything."""
 
 import os
 import pathlib

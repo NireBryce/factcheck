@@ -286,7 +286,5 @@ heading back.
   as a table of every check; it needs a plugin
   ([Generating a table](generating-a-table.md)).
 
-The README's sections
-[Pins](../../README.md#pins) and
-[Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
-list every selector and setting.
+[Blocks, mirrors and pins](blocks-mirrors-pins.md) lists every selector
+and setting.

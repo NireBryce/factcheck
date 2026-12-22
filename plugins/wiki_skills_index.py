@@ -8,8 +8,9 @@ else has to be edited. The `generated` check fails when the table is stale;
 Loaded through .agents/factcheck's `[plugins]`; adapted from nixos-configs'
 tools/docchecks/skills_index.py.
 
-Rows are sorted by name. Skills that share a prefix (`wiki-*`) end up adjacent, which is the only grouping the table has: the
-skills directory is flat on purpose (see the page).
+Rows are sorted by name. Skills that share a prefix (`wiki-*`) are
+therefore next to each other. The table has no other grouping, because the
+skills directory is flat (the page says why).
 """
 import re
 

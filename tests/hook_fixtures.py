@@ -46,8 +46,8 @@ GIT_ENV = {
 
 def hook_env(**extra):
     """The environment a hook runs in: no CLAUDE_PROJECT_DIR from whatever
-    harness ran this suite (the commit-on-main rule keys on it), unless a
-    test sets one."""
+    harness ran this suite (the hook's rule about commits on main reads
+    it), unless a test sets one."""
     env = {key: value for key, value in os.environ.items() if key != 'CLAUDE_PROJECT_DIR'}
     env.update(GIT_ENV)
     env.update({key: str(value) for key, value in extra.items()})
@@ -64,7 +64,8 @@ def run_hook_raw(script, payload, env=None, cwd=None):
 
 def run_guard(script, payload, env=None):
     """Run a hook; return parsed stdout JSON or None. A non-zero exit fails
-    the calling test: a guard that errors is a guard that no longer runs."""
+    the calling test, because a guard that exits with an error blocks
+    nothing."""
     proc = subprocess.run(
         ['bash', str(script)], input=json.dumps(payload).encode(),
         capture_output=True, timeout=60, env=env or hook_env())

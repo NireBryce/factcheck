@@ -1,8 +1,7 @@
 """pins: the selectors (line, start/end, heading+level), the ambiguity
 and drift findings, the malformed-table cases, and the pin-gen / pin-show
-tools. Fixture texts are shaped like real prose pages -- a heading with
-body lines and a following sibling -- because a selector keyed on a shape
-no consumer has tests nothing."""
+tools. The fixture texts have the structure of real pages: a heading, lines
+of body text and another heading after them."""
 import io
 
 from .helpers import Tree
@@ -59,8 +58,8 @@ class Engine(Tree):
         self.assertEqual(amb.exception.tag, 'AMBIGUOUS PIN')
 
     def test_end_matched_only_after_start(self):
-        # The same text sits before the start line, too: an end search
-        # that included it would resolve backwards.
+        # The end text also appears before the start line, and the search
+        # must begin after the start.
         self.write('docs/after.md', 'zz y\n## A\nzz y\n')
         lo, hi, _ = self.resolve(
             {'file': 'docs/after.md', 'start': '## A', 'end': 'zz y'})
@@ -175,7 +174,7 @@ class Tools(Tree):
         self.write('docs/p.md', PAGE)
 
     def run_cli(self, *argv):
-        # Not `run` -- that name is TestCase's own machinery.
+        # Not named `run`, because TestCase has a method of that name.
         out = io.StringIO()
         code = cli.main(['--root', str(self.root), *argv], out=out)
         return code, out.getvalue()
@@ -186,7 +185,7 @@ class Tools(Tree):
         self.assertEqual(code, 0)
         self.assertIn('[[pins]]', out)
         self.assertIn('heading = "Target"', out)
-        # auto-contains trips on the body, not the guarded heading line
+        # pin-gen takes `contains` from the body, not the heading line
         self.assertIn('contains = "alpha body line"', out)
 
     def test_pin_gen_write_appends_to_the_config(self):

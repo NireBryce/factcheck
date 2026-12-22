@@ -16,8 +16,9 @@ small and local: an out-of-date comment, an unused import, a badly
 named variable, or a short block of code that is duplicated. It does not apply to the following cases:
 
 - a defect worth tracking: use `propose-issue`;
-- a README claim that your own change made out of date: fix it as part
-  of the change (AGENTS.md, "A change that makes the README stale");
+- a README or book claim that your own change made out of date: fix it as part
+  of the change (AGENTS.md, "A change that makes the README or the book
+  stale");
 - a wiki page that your own change made out of date: `wiki-sync`, in the
   same change;
 - an intentional broad cleanup: say that is what you are doing and make

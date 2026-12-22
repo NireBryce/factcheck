@@ -18,8 +18,8 @@ from ..gitfiles import tracked_files
 from ..registry import check
 from ..textfile import read_text
 
-# A rule's frontmatter: `---\n...\n---\n` opening the file, strict on
-# purpose.
+# A rule's frontmatter: `---\n...\n---\n` at the start of the file. No
+# other form is accepted.
 RULE_FRONTMATTER = re.compile(r'\A---\n(.*?)\n---\n', re.S)
 # A `paths:` item: `  - "glob"`, nothing else.
 RULE_PATH_ITEM = re.compile(r'^\s+-\s+"([^"]+)"\s*$')
@@ -29,17 +29,17 @@ SEE = ("a rule that never loads protects nothing: fix the frontmatter or "
 
 
 def rule_files(root, rules_dir):
-    """`<rules_dir>/**/*.md`, sorted. Missing dir means the repo has no
-    path-scoped rules: nothing to check."""
+    """`<rules_dir>/**/*.md`, sorted, or [] when the directory is missing,
+    which means the repo has no path-scoped rules."""
     rules_path = root / rules_dir
     return (without_symlinks(rules_path.rglob('*.md'), rules_path)
             if rules_path.is_dir() else [])
 
 
 def rule_globs(root, rules_dir):
-    """{path relative to rules_dir: [globs]}, read without validating;
-    the `rules` check reports malformed frontmatter. Nothing in factcheck
-    or its tests calls this."""
+    """{path relative to rules_dir: [globs]}, read without checking the
+    format; the `rules` check reports malformed frontmatter. Nothing in
+    factcheck or its tests calls this."""
     out = {}
     base = root / rules_dir
     for path in rule_files(root, rules_dir):
@@ -62,8 +62,8 @@ def check_rules(root, cfg):
     if not rules:
         return findings
     tracked = tracked_files(root)
-    # A missing pointer file is one finding, not one per rule: every rule
-    # is unlisted for the same reason.
+    # A missing pointer file is one finding, not one per rule, because
+    # every rule is unlisted for the same reason.
     pointer_path = root / pointer
     if pointer_path.is_file():
         pointer_text = read_text(pointer_path)

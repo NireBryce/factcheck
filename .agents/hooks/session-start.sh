@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# SessionStart hook (Claude Code). Puts the repo state AGENTS.md asks an
-# agent to check -- branch, whether this is a linked worktree, dirty-path
-# count, how far a local experimental or main is behind its last-fetched
-# origin copy,
-# `git worktree list` -- into context before the first tool call, and wires
-# .githooks/ when core.hooksPath is unset (same command as in AGENTS.md
-# "Commands"; repo-local, idempotent). A different existing value is
-# reported and left alone. Says so when jq is missing: the guard hooks in
-# this directory can't read their input without it.
+# SessionStart hook (Claude Code). Before the first tool call, it adds to
+# the agent's context the repo state that AGENTS.md asks an agent to check:
+# the branch, whether this is a linked worktree, the count of dirty paths,
+# how far a local experimental or main is behind its last-fetched origin
+# copy, and `git worktree list`. When core.hooksPath is unset, it sets it
+# to .githooks for this repo, as AGENTS.md "Commands" describes. When
+# core.hooksPath has another value, it reports the value and leaves it. It
+# also reports a missing jq, because the guard hooks in this directory
+# can't read their input without it.
 #
-# Never fails: no `set -e`, every git call guarded, exit 0 always. No
-# network: the behind count is against whatever was last fetched. Plain
-# stdout, which SessionStart adds to the agent's context.
+# It always exits 0: there is no `set -e`, and every git call is guarded.
+# It does not use the network, so the behind count compares with the last
+# fetch. It prints plain text, which SessionStart adds to the agent's
+# context.
 #
 # Adapted from nixos-configs' .agents/hooks/session-start.sh.
 set -uo pipefail
@@ -41,8 +42,8 @@ fi
 dirty=$(git -C "$root" --no-optional-locks status --porcelain 2>/dev/null | wc -l | tr -d ' ')
 echo "dirty paths: $dirty"
 
-# Only on the trunk (experimental) or main itself: a feature branch is
-# behind them by design.
+# Report this only on experimental or main, because a feature branch is
+# expected to be behind them.
 if { [ "$branch" = experimental ] || [ "$branch" = main ]; } \
     && behind=$(git -C "$root" --no-optional-locks rev-list --count "HEAD..origin/$branch" 2>/dev/null) \
     && [ "${behind:-0}" -gt 0 ] 2>/dev/null; then

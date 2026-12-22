@@ -5,11 +5,11 @@ whose docstring says what each table counts and why. This file is not
 named recent_pages.py: factcheck puts a plugin's own directory first on
 sys.path, so a same-named plugin would shadow the module it imports.
 
-Bumping a wiki page's `_Last modified:` line, or adding a page under
+Changing a wiki page's `_Last modified:` line, or adding a page under
 wiki/, makes a table stale; the `generated` check then fails until
 `python3 -m factcheck fix-generated wiki/meta/recent-pages.md` runs.
-.githooks/pre-commit runs that when a commit stages a wiki page, so with
-the hooks wired the tables move in the same commit.
+.githooks/pre-commit runs that when a commit stages a wiki page, so in a
+clone with the git hooks turned on, the same commit updates the tables.
 
 Loaded through .agents/factcheck's `[plugins]`; adapted from nixos-configs'
 tools/docchecks/recent_regions.py.

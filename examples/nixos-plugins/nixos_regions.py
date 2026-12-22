@@ -1,18 +1,16 @@
 """The fleet's generated regions: the host table, the categories index
 tables, the module-counts table, and the module-tree diagram.
 
-These are the actual tables the docs carry, so this file is the most
-repo-shaped plugin in the examples -- it reads the tree plugin and the
-docs' page layout, and every fleet fact in its OUTPUT comes from the
-configured sources at runtime, not from anything in this file. It exists
-to show what "moving the regions at flip time" looks like: copy, wire the
-config, and the rendered regions are byte-identical to the tool they
-replace (the regions pass `tool_name` so even the marker note is
-unchanged).
+These are the tables nixos-configs' docs contain, so of the examples this
+plugin depends most on one repo: it uses the tree plugin and the docs' page
+layout. The facts in the tables come from the configured files at run time.
+It shows how to move regions from another tool to factcheck: with this file
+and its config in place, the regions come out byte-identical to that
+tool's, and `tool_name` keeps the marker note the same.
 
-The module-layout diagram needs `nix run` against the flake -- declared
-as a Region capability, so machines without nix skip that one region with
-a stated REVIEW finding while everything else still checks.
+The module-layout diagram needs `nix run` on the flake. The region declares
+that in `needs`, so a machine without nix gets one REVIEW finding for it
+and still checks everything else.
 
 Config (`[regions]`, all with these defaults):
 
@@ -28,7 +26,7 @@ Config (`[regions]`, all with these defaults):
 
     [[regions.module-counts]]
     label = "total `.nix` files under `flake/modules/`"
-    # no grep: the files themselves are counted
+    # with no grep, the row counts files
 
     [[regions.module-counts]]
     label = "`with pkgs;` package lists"
@@ -45,7 +43,7 @@ CLASS_ORDER = ['nixos', 'homeManager', 'darwin']
 
 
 def _settings(root):
-    # The regions read both sections: the tree's layout plus their own.
+    # The regions read the `[tree]` section as well as their own.
     s = {**tree._settings(root), **tree.cfg(root, 'regions')}
     return {
         'flake': s.get('flake', 'flake'),
@@ -76,10 +74,11 @@ WIKI_GEN = '`just wiki-gen`'
 
 
 def host_rows(root):
-    """The roster in file order. 'Wipes /root?' is whether the host's
-    effective import list holds the configured module; darwin has no
-    initrd stage this convention touches, hence n/a. A NixOS host that
-    does not wipe is bold: it is the exception the docs warn about."""
+    """The roster in file order. 'Wipes /root?' says whether the host
+    imports the configured module, directly or through a category. A darwin
+    host shows n/a, because this convention changes the initrd stage, which
+    darwin does not have. A NixOS host that does not wipe is bold, because
+    the docs warn about it."""
     cfg = tree.cfg(root)
     st = _settings(root)
     categories = tree.find_categories(root)
@@ -146,9 +145,9 @@ def category_rows(homelab):
 
 
 def count_rows(root):
-    """One row per convention the style guide once stated as an inline
-    count. The pattern is what the page's 'recompute by hand' grep uses;
-    no pattern counts the files themselves."""
+    """One row per configured count. A row's pattern is the one a reader
+    would grep for to check the count by hand; a row with no pattern counts
+    files."""
     st = _settings(root)
     files = sorted((root / st['modules']).rglob('*.nix'))
     if not files:
@@ -166,10 +165,10 @@ def count_rows(root):
 
 
 def module_layout(root):
-    """Mermaid of the top of the module tree -- areas and their direct
-    categories -- drawn by the flake's own module-graph app, fed the
-    static reading of `root`. Never evaluates `root`: this runs on
-    fixture trees, so the app comes from the configured flake instead."""
+    """A Mermaid diagram of the areas and their direct categories, drawn by
+    the module-graph app of the configured flake from the static reading of
+    `root`. It does not evaluate `root`, which may be a test's fixture tree
+    with no flake."""
     import json
     import subprocess
     st = _settings(root)
@@ -197,10 +196,10 @@ def module_layout(root):
 
 def register():
     """Registers the regions. Called at import. The `source` strings are
-    verbatim from the tool that wrote the current regions -- the marker
-    line is part of the rendered region, so byte-parity across the switch
-    needs these exact."""
-    tree.cfg  # noqa: B018  (fail fast on import errors, not mid-check)
+    copied from the tool that wrote the regions before, because they appear
+    in the marker line, and a different string would change every
+    region."""
+    tree.cfg  # noqa: B018  (fails at import, not during a check)
     genregions.register(Region(
         'hosts-table', 'wiki/fleet/hosts.md',
         "flake/modules/host-config/hosts.nix and each host's import list",

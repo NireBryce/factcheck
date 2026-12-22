@@ -35,8 +35,8 @@ class Package(unittest.TestCase):
                           'no-faces', 'siblings'])
 
     def test_each_owned_key_is_read_by_its_plugin(self):
-        # OWN_KEYS is a hand-kept list; a key the module no longer reads
-        # would make the orphaned-settings guard fire on a valid config.
+        # OWN_KEYS is written by hand. A key in it that no plugin reads
+        # would make `plugins.check_bundled` reject a valid config.
         for name, (section, keys) in bundled.OWN_KEYS.items():
             source = pathlib.Path(registry.CHECKS[name].fn.__code__
                                   .co_filename).read_text()
@@ -45,9 +45,10 @@ class Package(unittest.TestCase):
             self.assertIn(f"section('{section}')", source, name)
 
     def test_every_module_reading_an_owned_section_is_a_listed_reader(self):
-        # A check that reads a bundled plugin's section (or the dates
-        # line through dates.line_regex) without an ALSO_READ_BY entry
-        # makes the orphaned-settings guard refuse a config it reads.
+        # A check that reads a bundled plugin's section (or the dates line
+        # through dates.line_regex) needs an ALSO_READ_BY entry. Without
+        # one, `plugins.check_bundled` rejects a config whose setting that
+        # check uses.
         owners = {section: name
                   for name, (section, _) in bundled.OWN_KEYS.items()}
         listed = {}

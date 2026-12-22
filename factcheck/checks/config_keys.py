@@ -1,4 +1,5 @@
-"""config-keys: every section and key in the config is one something reads.
+"""config-keys: every section and key in the config is read by factcheck, a
+check or a fixer.
 
 A check reads its settings with `cfg.section(name).get(key, default)`, so
 when a key is misspelled or renamed, that check runs with its default and
@@ -16,9 +17,9 @@ A section named after a check or fixer that declares no `reads` is
 skipped, because nothing says which keys that plugin reads. A `[caps]`
 value of the form `section.key` reads that key, so it counts as read.
 
-The findings are REVIEW: a plugin that reads a section under another
-name than its own, without declaring it, would otherwise fail runs that
-worked before this check existed.
+The findings are REVIEW, because the check cannot see a read that a plugin
+does not declare. A plugin that reads a section not named after it, and
+does not declare that, gets a finding for a key it uses.
 """
 import difflib
 from fnmatch import fnmatchcase
@@ -35,8 +36,9 @@ CORE = {
     'checks': ('disabled',),
     'scopes': ('*',),
 }
-SEE = ("the README's config keys; a plugin declares the keys it reads "
-       "with @check(..., reads={section: (key, ...)})")
+SEE = ("the checks tables in factcheck's book (book/src/checks.md and "
+       "book/src/bundled-plugins.md) for each check's keys; a plugin "
+       "declares the keys it reads with @check(..., reads={section: (key, ...)})")
 
 
 def declared():

@@ -1,7 +1,7 @@
-"""Pins: prose regions named by structure, so references to "where"
-survive the edits that move lines. (The `pins` check that enforces
-them lives in checks/pins.py; this module is the engine the pin tools
-and plugins share.)
+"""Pins: named regions of a file, found by their text or heading, so a
+reference to one stays correct when an edit moves lines. The `pins` check
+is in checks/pins.py; this module resolves pins for it, the pin tools and
+the `mirrors` check.
 
 A pin is one entry of the `[[pins]]` array in the config file: an `id`,
 a repo-relative `file`, and exactly one selector -- a 1-based `line`; a
@@ -13,26 +13,22 @@ markers. An optional `contains` is a substring the resolved
 region must hold, so a selector that now resolves to different text is
 reported instead of passing.
 
-Pins exist so external tests and tooling can cite a region of prose in
-version control without pinning line numbers that any edit invalidates
-(issue #22): `factcheck pin-gen` resolves a selector against today's file and
-prints -- or, with `--write`, appends -- the pin's TOML; `factcheck
-pin-show` prints where every pin resolves today; and the `pins` check
-makes a pin that no longer resolves, or whose `contains` text vanished,
-a hard finding.
+With a pin, a test or tool outside factcheck can refer to a region of a doc
+without a line number, which any edit above it would make wrong (issue
+#22). `factcheck pin-gen` resolves a selector against today's file and
+prints the pin's TOML, or appends it to the config with `--write`.
+`factcheck pin-show` prints where every pin resolves today. The `pins`
+check reports a hard finding for a pin that does not resolve or whose
+`contains` text is gone.
 
 A `start`, `end` or `heading` that matches more than one line is an
-AMBIGUOUS PIN rather than resolved to the first match. If it took the
-first match, a duplicate line added above the pinned one would move the
-pin without any finding.
+AMBIGUOUS PIN. If the pin took the first match, a duplicate line added
+above the pinned one would move the pin without any finding.
 """
-import re
-
 from . import markers
 from .mdcore import fences
+from .mdcore.headings import HEADING
 from .textfile import NotText, read_text
-
-HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*$')
 
 SELECTOR_KEYS = ('line', 'start', 'heading', 'block')
 PIN_KEYS = {'id', 'file', 'contains', 'level', 'end', *SELECTOR_KEYS}
@@ -52,9 +48,9 @@ class PinError(ValueError):
 
 
 def parse_pin(pin, where):
-    """One `[[pins]]` table, validated: keys known, `id` and `file`
-    present, exactly one selector. Raises PinError (BAD PIN) naming
-    `where`."""
+    """Returns `pin`, one `[[pins]]` table, after checking that its keys
+    are known, that it has an `id` and a `file`, and that it has exactly
+    one selector. Otherwise raises PinError (BAD PIN) naming `where`."""
     if not isinstance(pin, dict):
         raise PinError(f"{where}: not a [[pins]] table", 'BAD PIN')
     unknown = sorted(set(pin) - PIN_KEYS)
@@ -66,7 +62,7 @@ def parse_pin(pin, where):
             raise PinError(f"{where}: {key} must be a non-empty string",
                            'BAD PIN')
     where = f"pin {pin['id']!r}"
-    present = [k for k in SELECTOR_KEYS if k in pin]
+    present = [selector for selector in SELECTOR_KEYS if selector in pin]
     if len(present) != 1:
         raise PinError(f"{where}: exactly one of line/start/heading/block "
                        f"is required (got {present or 'none'})", 'BAD PIN')
@@ -75,8 +71,9 @@ def parse_pin(pin, where):
     if 'level' in pin and 'heading' not in pin:
         raise PinError(f"{where}: level needs heading", 'BAD PIN')
     for key in ('line', 'level'):
-        v = pin.get(key)
-        if key in pin and (isinstance(v, bool) or not isinstance(v, int)):
+        value = pin.get(key)
+        is_integer = isinstance(value, int) and not isinstance(value, bool)
+        if key in pin and not is_integer:
             raise PinError(f"{where}: {key} must be an integer", 'BAD PIN')
     for key in ('start', 'end', 'contains', 'block'):
         if key in pin and (not isinstance(pin[key], str) or not pin[key]):
@@ -90,10 +87,11 @@ def parse_pin(pin, where):
 
 
 def parse(pins):
-    """The `[[pins]]` tables, validated, ids unique."""
+    """The `[[pins]]` tables, after checking that each is valid and no id
+    repeats."""
     out, seen = [], set()
-    for i, pin in enumerate(pins or []):
-        pin = parse_pin(pin, f"[[pins]] #{i + 1}")
+    for index, pin in enumerate(pins or []):
+        pin = parse_pin(pin, f"[[pins]] #{index + 1}")
         if pin['id'] in seen:
             raise PinError(f"duplicate pin id {pin['id']!r}", 'BAD PIN')
         seen.add(pin['id'])
@@ -102,16 +100,16 @@ def parse(pins):
 
 
 def resolve(root, pin):
-    """(lo, hi, lines) for pin's selector -- 1-based, inclusive -- or
-    PinError saying why it doesn't resolve. An empty `block` resolves to
-    lo == hi + 1. Heading lines are found
-    through the fence-aware scanner, so a `# comment` in a ```sh block
-    never masquerades as the heading a pin names."""
+    """(lo, hi, lines) for the pin's selector: its first and last line,
+    1-based and inclusive, and the file's lines. Raises PinError saying why
+    the selector doesn't resolve. For an empty `block`, lo is hi + 1. Lines
+    inside fenced code are not headings, so a `# comment` in a ```sh block
+    does not match a `heading` selector."""
     path = root / pin['file']
     try:
         text = read_text(path)
-    except OSError as e:
-        raise PinError(f"{pin['file']}: {e.strerror or e}",
+    except OSError as os_error:
+        raise PinError(f"{pin['file']}: {os_error.strerror or os_error}",
                        'UNKNOWN PIN FILE')
     except NotText:
         raise PinError(f"{pin['file']}: not UTF-8 text") from None
@@ -135,7 +133,8 @@ def resolve(root, pin):
         return lo, hi, lines
 
     if 'start' in pin:
-        hits = [n for n, l in enumerate(lines, 1) if pin['start'] in l]
+        hits = [number for number, text_line in enumerate(lines, 1)
+                if pin['start'] in text_line]
         if not hits:
             raise PinError(f"{pin['file']}: start {pin['start']!r} "
                            f"matches no line")
@@ -147,8 +146,8 @@ def resolve(root, pin):
         lo = hits[0]
         if 'end' not in pin:
             return lo, lo, lines
-        after = [n for n, l in enumerate(lines[lo:], lo + 1)
-                 if pin['end'] in l]
+        after = [number for number, text_line in enumerate(lines[lo:], lo + 1)
+                 if pin['end'] in text_line]
         if not after:
             raise PinError(f"{pin['file']}: end {pin['end']!r} matches "
                            f"no line after {lo}")
@@ -164,9 +163,10 @@ def resolve(root, pin):
     for no, line, fenced in fences.iter_lines(text):
         if fenced:
             continue
-        m = HEADING.match(line)
-        if m and m.group(2).strip() == want and level in (None, len(m.group(1))):
-            matches.append((no, len(m.group(1))))
+        match = HEADING.match(line)
+        if (match and match.group(2).strip() == want
+                and level in (None, len(match.group(1)))):
+            matches.append((no, len(match.group(1))))
     label = f"heading {want!r}" + (f" at level {level}" if level else '')
     if not matches:
         raise PinError(f"{pin['file']}: no {label}")
@@ -179,8 +179,8 @@ def resolve(root, pin):
     for no, line, fenced in fences.iter_lines(text):
         if fenced or no <= lo:
             continue
-        m = HEADING.match(line)
-        if m and len(m.group(1)) <= lvl:
+        match = HEADING.match(line)
+        if match and len(match.group(1)) <= lvl:
             hi = no - 1
             break
     return lo, hi, lines

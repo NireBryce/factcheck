@@ -1,10 +1,10 @@
-"""review-age: dated review lines that have gone too long without a review.
+"""review-age: reports docs whose dated review line is older than a set
+number of days.
 
-Some doc entries need a periodic read no static check can do: does this
-definition still describe the code? A repo records when that read last
-happened with a dated line. This check reports the entries whose date is
-older than a set number of days, as REVIEW (never failing a run), and
-names what to run. Opt-in: nothing runs until `pattern` is set.
+A program cannot tell whether a definition still describes the code, so
+someone has to reread it from time to time, and a dated line records when
+they last did. This check reports the entries whose date is too old, as
+REVIEW, and names what to run. It does nothing until `pattern` is set.
 
     [review-age]
     pattern = '^_Checked: (?P<date>\\d{4}-\\d{2}-\\d{2})_$'
@@ -38,8 +38,8 @@ Findings:
   more; `files` that isn't a list of strings; or a `label` other than the
   two above.
 - **BAD REVIEW DATE** (hard): a matched date that isn't a real YYYY-MM-DD
-  date or is in the future. A future date would silence the entry indefinitely, the
-  same reason `dates` rejects one.
+  date or is in the future. An entry with a future date would not come due
+  until long after its last review.
 """
 import datetime
 import re
@@ -56,7 +56,8 @@ SEE = ("do the review the action names, then update each entry's date; "
 
 
 def today():
-    """The date entries are aged against; a function so tests can pin it."""
+    """Today's date, which each entry's age is counted from. It is a
+    function so that tests can replace it."""
     return datetime.date.today()
 
 
@@ -72,8 +73,9 @@ def watches(cfg):
 
 
 def config_error(watch):
-    """Why a watch can't run, or None. Compiling the pattern is checked
-    separately, since that needs the compiled regex."""
+    """Why the settings of a watch can't be used, or None. The caller
+    checks that the pattern compiles, because it needs the compiled
+    regex."""
     if not isinstance(watch, dict):
         return f'{watch!r} is not a table'
     pattern = watch.get('pattern')

@@ -1,13 +1,12 @@
-"""conflicts: a merge left its conflict markers in a doc.
+"""conflicts: reports conflict markers that a merge left in a doc.
 
-A resolution that kept both halves of a hunk, or forgot one, leaves
-`<<<<<<< ours`, `=======` and `>>>>>>> theirs` lines behind (and, with
-`merge.conflictStyle = diff3` or `zdiff3`, a `||||||| base` line), and a
-page with them still renders. No other check reports them, since a
-marker is just text to every other check. A `<<<<<<<` or `>>>>>>>` line (seven
-markers, then a space or the line's end) is a finding; a bare `=======` or
-`|||||||` counts only between the two, because on its own `=======` is a
-heading underline.
+Someone who resolves a merge can leave `<<<<<<< ours`, `=======` and
+`>>>>>>> theirs` lines behind (and, with `merge.conflictStyle = diff3` or
+`zdiff3`, a `||||||| base` line). The page still renders, and every other
+check reads the markers as ordinary text. A `<<<<<<<` or `>>>>>>>` line
+(seven markers, then a space or the line's end) is a finding; a bare
+`=======` or `|||||||` counts only between the two, because on its own
+`=======` is a heading underline.
 
 In prose a marker is a hard finding. Inside fenced code it is a REVIEW:
 a merge conflicts in a code sample as easily as in prose, but a doc may

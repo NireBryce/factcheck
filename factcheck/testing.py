@@ -1,6 +1,7 @@
 """Helpers for testing a check: factcheck's own suite and consumers'
-plugin tests use the same ones, so a plugin test exercises the real
-`Finding`, `@check` and `Config` instead of stubs that can drift.
+plugin tests use the same ones, so a plugin test runs against the real
+`Finding`, `@check` and `Config` rather than stubs, which could stop
+matching them.
 
     import pathlib
     from factcheck.testing import Tree, run_check
@@ -89,10 +90,10 @@ def run_check(name, root, config=None):
     a `Config`, or None for an empty one. Plugins the config lists under
     `[plugins] load` are loaded first, relative to `root`, as the CLI
     loads them, and a bundled check runs only when `[plugins] bundled`
-    lists it, as in a real run. A check's result is validated as the CLI validates it, so
-    a check that returns something other than Findings fails the test the
-    same way it would fail a run. Capabilities (`needs`) are not checked:
-    the test decides what its environment provides."""
+    lists it, as in a real run. The result is validated as the CLI
+    validates it, so a check that returns something other than Findings
+    fails the test the same way it would fail a run. Capabilities (`needs`)
+    are not checked: the test decides what its environment provides."""
     from .cli import _findings_of
     root = pathlib.Path(root)
     cfg = config if isinstance(config, Config) else make_config(root, config)
@@ -108,7 +109,8 @@ def run_check(name, root, config=None):
 
 
 class Tree(unittest.TestCase):
-    """A temp directory dressed up as a small repo, plus dict-configs."""
+    """A test case with a temporary directory for a small repo, and configs
+    given as dicts."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

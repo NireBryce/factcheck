@@ -1,6 +1,6 @@
 # Maintaining the book
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -9,10 +9,8 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 <!-- /block:llm-notice -->
 
 This page says where the book lives, what checks it, and how to build
-and change it. The book is a short mdBook under `book/` for a reader
-deciding whether factcheck fits their repository. It teaches how
-factcheck checks docs against the repository, through a walk-through,
-and links to the README and this wiki for the rest.
+and change it. The book is an mdBook under `book/`. `SUMMARY.md` puts
+the teaching chapters first and the reference chapters after them.
 
 ## Contents
 
@@ -42,8 +40,10 @@ and links to the README and this wiki for the rest.
 - **factcheck's self-check.** `.agents/factcheck` puts
   `book/src/**/*.md` in the `docs` scope, so `links`, `anchors`,
   `paths`, `docrefs` and the other claim checks read the chapters. The
-  chapters are not in the `pages` scope, so they carry no date line or
-  Contents block.
+  two chapters that hold a checks table, `checks.md` and
+  `bundled-plugins.md`, are also in the `pages` scope, which the
+  `generated` check reads. No chapter carries a date line or a Contents
+  block.
 - **The `book-summary` check** (`plugins/book_summary.py`) fails on a
   chapter file `SUMMARY.md` does not link, and on a `YYYY-MM-DD` date in
   chapter prose.
@@ -120,9 +120,9 @@ repository, plus these rules, which come from nixos-configs' book:
   `book-summary` reports a date.
 - Show each command with its output, in a walk-through block the test
   runs, instead of describing what the output looks like.
-- Explain a term in one sentence at first use, and link the README or
-  wiki page that defines it in full. Don't copy a reference table into
-  a chapter.
+- Explain a term in one sentence at first use, and link the reference
+  chapter or wiki page that defines it in full. Don't copy a reference
+  table into a teaching chapter.
 - Write "the maintainer" for the person who owns the repository, as the
   README does.
 

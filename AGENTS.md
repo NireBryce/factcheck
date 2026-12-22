@@ -2,8 +2,8 @@
 
 This file is the working guide for anyone changing factcheck: coding
 agents first, and human contributors who want to know the rules the
-agents follow. `README.md` explains what the tool does and how to use
-it; this file explains how to work on it.
+agents follow. `README.md` is an overview of the tool and the book
+under `book/` is its manual; this file explains how to work on it.
 
 `CLAUDE.md` is a symlink to this file, so Claude Code loads it
 automatically. Skills (step-by-step procedures for recurring tasks) are
@@ -174,13 +174,13 @@ work the user asks you to do in the shared checkout. If git's state
 doesn't match what you last did, check `git reflog` before deciding
 something is broken.
 
-**A change that makes the README stale fixes it in the same change.**
-The README's checks table, config keys and examples describe the code,
-so they must change when the code does. Before finishing, grep for any
-names you changed. For a new check, generate its table row with
-`python3 -m factcheck fix-generated README.md`, fill in the two
-hand-written cells, and add the check's `###` subsection after the
-table. Write a literal `|` in a hand-written cell as `\|`:
+**A change that makes the README or the book stale fixes it in the same
+change.** The book's checks tables, config keys and examples describe the
+code, so they must change when the code does. Before finishing, grep for
+any names you changed. For a new check, generate its table row with
+`python3 -m factcheck fix-generated book/src/checks.md` (or
+`book/src/bundled-plugins.md` for a bundled plugin), fill in the two
+hand-written cells, and add the check's `##` section after the table. Write a literal `|` in a hand-written cell as `\|`:
 an unescaped one changes the number of columns in the row, which the
 `generated` check reports as GEN ERROR.
 
@@ -230,7 +230,7 @@ Make unrelated steps separate calls.
 
 **Read upstream behaviour instead of guessing it.** GitHub's heading
 anchors and CommonMark's code-fence rules were worked out by testing the
-real renderer (README, "Design notes worth keeping"). Any new
+real renderer (`wiki/internals/design-notes.md`). Any new
 assumption about how markdown renders needs the same treatment, plus a
 comment saying where the behaviour was observed.
 
@@ -373,10 +373,13 @@ you edit one page of a pair, edit the other in the same change, or the
 `siblings` check fails. The mechanics are in `.agents/rules/wiki.md`,
 which Claude Code loads when a file under `wiki/` is read.
 
-The book is an mdBook under `book/`, for a reader deciding whether to
-use factcheck. Its chapters' commands are run by the test suite, so a
-change to a message a chapter quotes updates the chapter in the same
-commit. `wiki/internals/maintaining-the-book.md` says how the book is
+The book is an mdBook under `book/`, and it is factcheck's manual. Its
+first chapters teach by example, for a reader deciding whether to use
+factcheck, and the chapters under "Reference" in `SUMMARY.md` list every
+command, check and config key. New reference detail goes there, and
+`README.md` stays an overview that links to it. The test suite runs the
+teaching chapters' commands, so a change to a message a chapter quotes
+updates the chapter in the same commit. `wiki/internals/maintaining-the-book.md` says how the book is
 checked and built.
 
 Every wiki page and every book chapter opens with a one-line notice
