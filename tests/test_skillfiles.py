@@ -187,7 +187,7 @@ class SkillFiles(Tree):
         # `t` is a real skill, from the second dir, and the second dir's
         # file is checked: its broken link is reported.
         self.assertEqual([(finding.tag, finding.path) for finding in found],
-                         [('MISSING LINK', 'extra/skills/t/SKILL.md')])
+                         [('MISSING LINK', 'extra/skills/t/SKILL.md:7')])
 
     def test_unknown_skill_with_two_dirs_names_both(self):
         dirs = {'skills': {'dirs': ['.agents/skills', 'extra/skills']}}
@@ -378,6 +378,56 @@ class SkillFilesLastModified(Tree):
         self.commit(BODY + '\n_Last modified: 2026-12-01_\n',
                     '2026-12-10T12:00:00')
         self.assertEqual(self.found(), [('STALE LAST-MODIFIED', True)])
+
+
+
+class LineNumbers(Tree):
+    """A finding about one line of a skill file names that line."""
+
+    def places(self, text, data=None):
+        self.write('justfile', 'build:\n')
+        self.write('.agents/skills/s/SKILL.md', text)
+        return [(finding.tag, finding.path.rpartition('SKILL.md')[2])
+                for finding in
+                skillfiles.check_skill_files(self.root, self.cfg(data))]
+
+    def test_mentions_in_the_body(self):
+        self.assertEqual(self.places(
+            FM + '# S\n\n[a](gone.md)\n`just nope`\n'
+                 '`scripts/gone.sh`\nskill `nope`\n'),
+            [('MISSING LINK', ':7'), ('UNKNOWN RECIPE', ':8'),
+             ('MISSING PATH', ':9'), ('UNKNOWN SKILL', ':10')])
+
+    def test_a_repeated_recipe_is_reported_once_at_its_first_line(self):
+        self.assertEqual(self.places(
+            FM + '# S\n\n```sh\njust nope\n```\n\nRun `just nope`.\n'),
+            [('UNKNOWN RECIPE', ':8')])
+
+    def test_frontmatter(self):
+        self.assertEqual(self.places(
+            '---\nname: other\ndescription: Does (a) thing.\n'
+            'when_to_use: In wiki/page.md\nodd: x\n---\n# S\n'),
+            [('NAME MISMATCH', ':2'), ('DESCRIPTION SHAPE', ':3'),
+             ('UNKNOWN KEY', ':5'), ('WHEN_TO_USE SHAPE', ':4')])
+
+    def test_needs_line_and_cue(self):
+        self.assertEqual(self.places(
+            FM + '# S\n\n**Needs:** odd\n\n## Do\n\nRun nix eval.\n'),
+            [('UNKNOWN TAG', ':7'), ('MISSING TAG', ':11')])
+        self.assertEqual(self.places(
+            FM + '# S\n\n## Do\n\n**Needs:** bash-guards\n'),
+            [('NEEDS PLACEMENT', ':9')])
+
+    def test_date_line(self):
+        self.assertEqual(self.places(
+            FM + '# S\n\n_Last modified: 2026-12-01_\n\ntext\n', LAST),
+            [('MISPLACED LAST-MODIFIED', ':7')])
+        self.assertEqual(self.places(
+            FM + '# S\n\n_Last modified: 2026-13-01_\n\n', LAST),
+            [('INVALID DATE', ':7')])
+
+    def test_a_finding_about_the_whole_file_has_no_line(self):
+        self.assertEqual(self.places('# S\n'), [('NO FRONTMATTER', '')])
 
 
 if __name__ == '__main__':

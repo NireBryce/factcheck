@@ -105,6 +105,15 @@ class Rules(Tree):
                                             'pointer': 'GUIDE.md'}})
         self.assertEqual(findings, [])
 
+    def test_a_finding_names_its_line_in_the_frontmatter(self):
+        self.write('.agents/rules/good.md',
+                   '---\npaths:\n\n  - "src/**"\n  - bare\n  - "nope/**"\n'
+                   '---\n')
+        self.assertEqual(
+            [(finding.tag, finding.path) for finding in self.findings()],
+            [('RULE FRONTMATTER', '.agents/rules/good.md:5'),
+             ('DEAD RULE GLOB', '.agents/rules/good.md:6')])
+
 
 if __name__ == '__main__':
     unittest.main()

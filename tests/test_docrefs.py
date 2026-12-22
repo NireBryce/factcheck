@@ -152,5 +152,45 @@ class Defaults(Tree):
         self.assertEqual(found, [])
 
 
+
+class LineNumbers(Tree):
+    """Each finding names the line of the text it is about, including text
+    in a sentence that starts on an earlier line."""
+
+    def places(self, text, data=None):
+        self.write('.agents/scripts/agent.just', 'show:\n')
+        self.write('.agents/skills/real/SKILL.md', 'x\n')
+        self.write('docs/target.md', '# T\n')
+        self.write('docs/guide.md', text)
+        return [(finding.tag, finding.path) for finding in
+                docrefs.check_docrefs(self.root, self.cfg(data))]
+
+    def test_mentions(self):
+        self.assertEqual(self.places(
+            '# G\n\n`just agent nope`\n`old/a.md`\nskill nope-x\n',
+            {'docrefs': {'moved-dirs': {'old/': 'new/'}}}),
+            [('UNKNOWN HELPER', 'docs/guide.md:3'),
+             ('UNKNOWN SKILL', 'docs/guide.md:5'),
+             ('MOVED PATH', 'docs/guide.md:4')])
+
+    def test_bare_count_on_a_later_line_of_its_sentence(self):
+        self.assertEqual(self.places(
+            '# G\n\nFirst. The "nine files" and\n  the tree  holds\n'
+            'all six modules.\n\n- item\n- has 12 hosts\n'),
+            [('BARE COUNT', 'docs/guide.md:5'),
+             ('BARE COUNT', 'docs/guide.md:8')])
+
+    def test_bare_count_after_a_generated_region_and_a_fence(self):
+        self.assertEqual(self.places(
+            '<!-- generated:x from y -->\nnine files\n<!-- /generated -->\n'
+            '\n```\nnine files\n```\n\nIt has six modules.\n'),
+            [('BARE COUNT', 'docs/guide.md:9')])
+
+    def test_section_on_a_later_line_of_its_sentence(self):
+        self.assertEqual(self.places(
+            '# G\n\nOne. Read `docs/target.md`\n"The Fake Deal" section.\n'),
+            [('UNKNOWN SECTION', 'docs/guide.md:4')])
+
+
 if __name__ == '__main__':
     unittest.main()
