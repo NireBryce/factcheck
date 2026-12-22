@@ -14,7 +14,8 @@ user) stays in the skill; everything here is order and flags.
 
 Exit status: 0 done; 1 gate refused, a step failed, or a subcommand's
 own argument check failed (the message says which, and `land` prints what
-is left to do); 2 an argparse usage error.
+is left to do); 2 a usage error caught by argparse, or a range `each`
+cannot read. `pr` exits with gh's status once it runs gh.
 
 `each`: runs CMD (default `scripts/check`) on every commit of <range>
 (default origin/experimental..HEAD), oldest first, each in a throwaway detached

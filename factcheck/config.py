@@ -29,8 +29,9 @@ gets; a check that globs a directory itself applies the first with
 
 - **Symlinks are never returned.** Repositories keep symlinks such as
   `CLAUDE.md -> AGENTS.md` so each tool finds a file under the name it
-  looks for. Scanned as documents, that text would be counted twice, and
-  the `siblings` check would see a page pair that is really one file.
+  looks for. Scanned as documents, the same text would be read under
+  both names, and the `restatement` check would report the file as a
+  copy of itself.
 - **`.git` is never returned.** `Path.rglob` would otherwise descend
   into it.
 

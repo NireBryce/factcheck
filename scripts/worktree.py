@@ -143,8 +143,8 @@ def trunk_patch_ids(depth):
 def pr_merged(branch, tip):
     """True when gh records a MERGED PR from `branch` whose head commit is
     exactly `tip`. A name alone proves nothing: a new branch can reuse the
-    name of one merged long ago, and its tip, cut from origin/experimental, then has
-    that old head as an ancestor. No PR, a gh failure or unreadable
+    name of one merged long ago, and its tip, cut from origin/experimental,
+    then has that old head as an ancestor. No PR, a gh failure or unreadable
     output reads False: the worktree is kept, the safe direction."""
     result = subprocess.run(["gh", "pr", "list", "--head", branch, "--state",
                              "all", "--json", "number,state,headRefOid"],
@@ -299,7 +299,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="worktree.py",
                                  description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    root_help = "directory for worktrees (default $AGENT_SCRATCH, else .claude/worktrees)"
+    root_help = ("directory for worktrees (default $AGENT_SCRATCH, else"
+                 " <main checkout>/.claude/worktrees)")
     subparser = sub.add_parser(
         "new", help="create ROOT/wt-<name> on a new branch from origin/experimental")
     subparser.add_argument("branch", help="new branch name, such as feat/x")

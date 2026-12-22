@@ -39,7 +39,7 @@ def rule_files(root, rules_dir):
 def rule_globs(root, rules_dir):
     """{path relative to rules_dir: [globs]}, read without validating;
     the `rules` check reports malformed frontmatter. Nothing in factcheck
-    calls this; it is kept for plugins that read rule globs."""
+    or its tests calls this."""
     out = {}
     base = root / rules_dir
     for path in rule_files(root, rules_dir):

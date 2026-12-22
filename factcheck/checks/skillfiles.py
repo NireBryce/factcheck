@@ -15,7 +15,9 @@ Each SKILL.md is also checked for: a frontmatter `name` matching its
 directory; a one-sentence `description` with no repo path; an optional
 `when_to_use` whose length plus the description's stays under
 `listing-cap`, the character limit of Claude Code's skill listing; values
-that parse as plain YAML; a `**Needs:**` tag line; and no dynamic
+that parse as plain YAML; a `**Needs:**` tag line, if present, placed
+under the H1 with tags from `needs-tags`, and required when the body
+matches `needs-cue`; and no dynamic
 injection (a ```! block or an inline !`command`, which Claude Code runs
 when the skill loads, without asking)."""
 import re

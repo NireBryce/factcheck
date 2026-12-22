@@ -23,8 +23,8 @@ class Finding:
     the check knows the line; `message` says what is wrong.
     `review=True` makes it a REVIEW finding: printed with `REVIEW` in
     place of the tag, and never failing a run. `see`, when set, is advice
-    printed once after all findings for every tag carrying it
-    (`see_lines`). `sep` is the text printed between the tag and the
+    the runner prints after all findings, once per distinct advice text,
+    on a line listing every tag that carries it (`see_lines`). `sep` is the text printed between the tag and the
     path, for a check that pads its tags into a column."""
     tag: str
     path: str

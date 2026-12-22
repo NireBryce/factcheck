@@ -78,8 +78,9 @@ def _words(text):
 def _reviewed(text):
     """The sibling's reviewed date and reason, or (None, None). Reads the
     first 8 lines, two more than `last_modified` reads, because the
-    reviewed line sits under the last-modified line. A line whose date isn't a real day gives
-    (False, raw-date): present, but no date to honour."""
+    reviewed line sits under the last-modified line. A line whose date
+    isn't a real day gives (False, raw-date): present, but no date to
+    honour."""
     from .dates import parse_date
     for line in text.splitlines()[:8]:
         m = REVIEWED_LINE.match(line)

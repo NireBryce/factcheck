@@ -6,9 +6,8 @@ one check, `factcheck check` runs them all in registered order, and
 `--skip=name` that names no check is an error. Every `--skip` and every
 capability skip is printed; a check in `[checks] disabled` is left out of
 `check` without a line, because the config already records that
-decision. A
-bundled plugin (`factcheck.bundled`) is registered but runs only where
-`[plugins] bundled` lists it; run by name while off, it refuses rather
+decision. A bundled plugin (`factcheck.bundled`) is registered but runs
+only where `[plugins] bundled` lists it; run by name while off, it refuses rather
 than report a findings-less pass.
 
 Exit codes: 0 = no findings or only REVIEW findings (the output says
@@ -25,9 +24,9 @@ from . import capabilities, checks, config, fixers, gitfiles, plugins, registry
 from .findings import Finding, see_lines
 from .textfile import NotText, read_text
 
-# Commands the nixos-configs script factcheck was extracted from had under
-# another name. A user (or a doc)
-# reaching for the old verb gets the new one, not "unknown command".
+# Commands that had another name in the nixos-configs script factcheck
+# was extracted from. A user (or a doc) reaching for the old name gets
+# the new one, not "unknown command".
 RENAMED = {
     'gen-contents': (
         "`gen-contents` is now `factcheck fix-contents <page.md...>`: it "

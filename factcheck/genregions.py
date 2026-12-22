@@ -41,10 +41,8 @@ REGIONS = {}
 
 
 def register(region):
-    """Registers a Region or Block under its name and returns it. A name
-    that is already taken is replaced without an error: every instance
-    has the class default `source_file`, so the comparison below never
-    differs and the duplicate-name assertion cannot fire."""
+    """Registers a Region or Block under its name and returns it.
+    Re-registering a name replaces the old entry."""
     old = REGIONS.get(region.name)
     if old is not None and old.source_file != region.source_file:
         raise AssertionError(f"region {region.name!r} registered twice")

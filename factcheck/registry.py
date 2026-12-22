@@ -28,11 +28,10 @@ the module rather than a decorator argument keeps the opt-in in one
 place: a module in that package cannot register an always-on check.
 
 Re-registration rules, kept from the nixos-configs script factcheck was
-extracted from:
-a plugin module may be exec'd afresh (a new function object each time), so
-the same module+qualname *replaces* its entry and keeps the original
-registration sequence; a *different* function under a taken name is a bug
-and asserts.
+extracted from: a plugin module may be exec'd afresh (a new function
+object each time), so the same module+qualname *replaces* its entry and
+keeps the original registration sequence; a *different* function under
+a taken name is a bug and asserts.
 """
 CHECKS = {}
 _UNORDERED = 10_000
