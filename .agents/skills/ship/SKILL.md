@@ -285,7 +285,8 @@ PRs that each add a check usually conflict in the same two places. The
 import list in `factcheck/checks/__init__.py` (or, for a bundled plugin,
 `factcheck/bundled/__init__.py`) has to be merged by hand.
 For the README checks table, run `python3 -m factcheck fix-generated
-README.md`, fill in the new row's hand-written cells, and run
+README.md`, fill in the new row's hand-written cells, add the check's
+subsection after the table, and run
 `scripts/check` before committing the merge.
 
 ## In a cloud session

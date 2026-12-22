@@ -123,6 +123,9 @@ exempt-pairs = [
   # A wiki guide puts the README's reference in task order and links
   # back to it.
   ["^README\\.md$", "^wiki/guides/"],
+  # The README says what each check enforces; the style guide states the
+  # page conventions those checks enforce.
+  ["^README\\.md$", "^wiki/meta/styleguide(-for-agents)?\\.md$"],
   # AGENTS.md restates, as rules for agents, the development rules the
   # README gives contributors (bundled plugins, short names, git hooks).
   ["^AGENTS\\.md$", "^README\\.md$"],
