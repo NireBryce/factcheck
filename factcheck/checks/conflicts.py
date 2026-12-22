@@ -33,7 +33,8 @@ SEE = ("a merge's conflict markers are still in the file: resolve the hunk "
        "<!-- conflict-ok: reason --> on the line before it")
 
 
-@check('conflicts', order=10)
+@check('conflicts', order=10,
+       reads={})
 def check_conflicts(root, cfg):
     findings = []
     for path in cfg.scope('docs'):

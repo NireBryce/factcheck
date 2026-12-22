@@ -67,7 +67,9 @@ def _counter_value(name, root, cfg):
     return None
 
 
-@check('counts', order=120)
+@check('counts', order=120,
+       reads={'counts': ('noun', 'classes', 'source', 'counters',
+                         'total-counter', '*-counter')})
 def check_counts(root, cfg):
     s = cfg.section('counts')
     noun = s.get('noun', 'hosts')

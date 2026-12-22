@@ -19,6 +19,19 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
+### Declared reads
+_Introduced: 2026-12-21 · Checked: 2026-12-21_
+
+A check or fixer declares the config keys it reads with
+`reads={section: (key, ...)}` on `@check` or `@fixer`. The
+`config-keys` check reports a section or key in the config that no
+declaration covers, as a REVIEW, so a misspelled key does not silently
+fall back to its default. A check without `reads` declares nothing, and
+the section named after it accepts any key.
+
+Where: `factcheck/registry.py`, `factcheck/checks/config_keys.py`, `tests/test_config_keys.py`
+Anchor: `reads=`
+
 ### Promotion
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 

@@ -17,7 +17,9 @@ DEFAULT_MARKER = r'(?m)^\s*# package summary:'
 SEE = "add the marker line the convention requires"
 
 
-@check('summaries', order=165)
+@check('summaries', order=165,
+       reads={'summaries': ('dir', 'suffix', 'marker', 'tag', 'message',
+                            'exclude-files', 'exclude-underscore')})
 def check_summaries(root, cfg):
     s = cfg.section('summaries')
     directory = s.get('dir', 'flake/modules/packages-config/')

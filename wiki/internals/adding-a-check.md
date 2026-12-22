@@ -61,6 +61,11 @@ from.
    registration order. A check without `order` runs after all ordered
    checks. List the values in use with
    `grep -rn "order=" factcheck/checks factcheck/bundled`.
+   Declare every config key the check reads with
+   `reads={'<section>': ('<key>', ...)}`, `{}` when it reads none: the
+   test in `tests/test_config_keys.py` fails on a `cfg.section` read
+   that no `reads` declares, and the `config-keys` check reports a key
+   in a config that none declares.
 3. Import the module in `factcheck/checks/__init__.py`, or in
    `factcheck/bundled/__init__.py` for a bundled plugin.
 4. Read files through `cfg.scope(...)` and `read_text`, and markdown

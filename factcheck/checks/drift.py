@@ -154,7 +154,10 @@ def rank(root, cfg):
     return rows
 
 
-@check('drift', order=160)
+@check('drift', order=160,
+       reads={'drift': ('enable', 'min-dir-depth', 'top',
+                        'min-commits'),
+              'dates': ('line',)})
 def check_drift(root, cfg):
     s = cfg.section('drift')
     if not s.get('enable'):

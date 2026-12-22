@@ -47,7 +47,8 @@ def rule_globs(root, rules_dir):
     return out
 
 
-@check('rules', order=160)
+@check('rules', order=160,
+       reads={'rules': ('dir', 'pointer')})
 def check_rules(root, cfg):
     settings = cfg.section('rules')
     rules_dir = settings.get('dir', '.agents/rules')

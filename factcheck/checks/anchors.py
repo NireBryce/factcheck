@@ -24,7 +24,8 @@ def _page_anchors(path):
             for _, text in iter_headings(read_text(path))}
 
 
-@check('anchors', order=90)
+@check('anchors', order=90,
+       reads={})
 def check_anchors(root, cfg):
     """Same-file (`(#see-also)`) and into-another-page fragments both.
     Skips a target `links` would already flag as a broken file path --
