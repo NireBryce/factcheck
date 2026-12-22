@@ -15,7 +15,7 @@ PAGE_V1 = """# Lessons
 - **§2** [Second](l/2-second.md) — second rule.
 """
 
-CITE = 'The two-host rule is §2, and §1 grounds it.\n'
+CITE = '# Cite\n\nThe two-host rule is §2, and §1 grounds it.\n'
 
 
 def git(root, *args):
@@ -64,7 +64,8 @@ class History(Tree):
         self.assertIn('cites §2', findings[0].message)
         self.assertIn(sha, findings[0].message)
         # §1 still stands; only the §2 citation is a ghost
-        self.assertIn('docs/cite.md', findings[0].path)
+        self.assertTrue(findings[0].path.endswith('docs/cite.md:3'),
+                        findings[0].path)
 
     def test_readded_number_is_not_a_ghost(self):
         self.plant()

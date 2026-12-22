@@ -148,5 +148,21 @@ class LessonsLayouts(Tree):
                          ['LESSON FIELD'])
 
 
+
+class LineNumbers(Tree):
+    def test_a_finding_about_an_entry_names_its_line(self):
+        self.write('docs/lessons/1-first.md', '# 1. First\n')
+        entry = '- **§1** [First](lessons/1-first.md) — a rule. Home: x.\n'
+        self.write('docs/lessons.md',
+                   f'# Lessons\n\n{entry}- **§2** broken\n{entry}')
+        self.assertEqual(
+            [(finding.tag, finding.path) for finding in
+             lessons.check_lessons_index(self.root, self.cfg(CFG))],
+            [('LESSON FIELD', 'docs/lessons.md:3'),
+             ('MALFORMED LESSON', 'docs/lessons.md:4'),
+             ('DUPLICATE LESSON', 'docs/lessons.md:5'),
+             ('LESSON FIELD', 'docs/lessons.md:5')])
+
+
 if __name__ == '__main__':
     unittest.main()

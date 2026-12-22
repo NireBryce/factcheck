@@ -23,7 +23,7 @@ counts that will go out of date.
 import re
 
 from ..config import without_symlinks
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..mdcore import fences
 from ..mdcore.headings import iter_headings
 from ..registry import check
@@ -71,6 +71,29 @@ def _count_value(tok):
     return int(tok) if tok.isdigit() else COUNT_WORDS.index(tok) + 2
 
 
+def _blank(match):
+    return re.sub(r'[^\n]', ' ', match.group(0))
+
+
+def _split(pattern, text, start=0):
+    """Yields (offset, piece) for the pieces of `text` that `pattern`
+    separates. The offsets count from `start`."""
+    begin = 0
+    for match in re.finditer(pattern, text):
+        yield start + begin, text[begin:match.start()]
+        begin = match.end()
+    yield start + begin, text[begin:]
+
+
+def _offset_before_joining(original, joined, offset):
+    """The offset in `original` of the character at `offset` in `joined`,
+    which is `original` with each run of whitespace made one space. The
+    character may not be a space."""
+    before = len(joined[:offset].replace(' ', ''))
+    return next(match.start() for index, match
+                in enumerate(re.finditer(r'\S', original)) if index == before)
+
+
 def _bare_count_rx(nouns):
     return re.compile(
         r'(?<!\bof )\b(?P<n>[3-9]|[1-9]\d+|' + '|'.join(COUNT_WORDS[1:]) + r')'
@@ -79,23 +102,28 @@ def _bare_count_rx(nouns):
 
 
 def bare_counts(text, nouns=None):
-    """Yields (count_token, sentence) for each bare count in `text`."""
+    """Yields (count_token, sentence, offset of the count in `text`) for
+    each bare count in `text`."""
     rx = _bare_count_rx(nouns or COUNT_NOUNS)
-    text = fences.blank_fences(GEN_REGION.sub('', text))
-    for para in re.split(r'\n\s*\n', text):
+    text = fences.blank_fences(GEN_REGION.sub(_blank, text))
+    for para_start, para in _split(r'\n\s*\n', text):
         if COUNT_OK.search(para):
             continue
-        for item in re.split(r'\n(?=\s*(?:[-*]|\d+\.)\s)', para):
-            for sent in re.split(r'(?<=[.!?])\s+(?=[A-Z])', item):
-                sent = ' '.join(sent.split())
-                # Drop quoted text ("all four files") and `code` spans,
+        for item_start, item in _split(
+                r'\n(?=\s*(?:[-*]|\d+\.)\s)', para, para_start):
+            for sent_start, original in _split(
+                    r'(?<=[.!?])\s+(?=[A-Z])', item, item_start):
+                sent = ' '.join(original.split())
+                # Blank quoted text ("all four files") and `code` spans,
                 # which mention a count without claiming it.
-                match = rx.search(QUOTED.sub(' ', sent))
+                match = rx.search(QUOTED.sub(_blank, sent))
                 if not match or DATED.search(sent) or sent.endswith(':'):
                     continue
                 if len(NAMED.findall(sent)) >= _count_value(match.group('n')):
                     continue
-                yield match.group('n'), sent
+                yield (match.group('n'), sent,
+                       sent_start + _offset_before_joining(
+                           original, sent, match.start()))
 
 
 def _norm_heading(text):
@@ -125,7 +153,7 @@ def _helper_findings(rel, text, recipes, agent_path):
             continue  # a placeholder or a flag
         if helper not in recipes:
             findings.append(Finding(
-                'UNKNOWN HELPER', rel,
+                'UNKNOWN HELPER', at_line(rel, text, match.start()),
                 f"`just {match.group(1)}` -- '{helper}' is not a recipe "
                 f"in {agent_path}", see=SEE))
     return findings
@@ -142,7 +170,7 @@ def _skill_findings(rel, text, patterns, real, skills_dirs):
                 continue  # a `git log -- <path>` command names a removed skill
             if name not in real:
                 findings.append(Finding(
-                    'UNKNOWN SKILL', rel,
+                    'UNKNOWN SKILL', at_line(rel, text, mention.start()),
                     f"'{name}' {unknown_skill_where(name, skills_dirs)}",
                     see=SEE))
     return findings
@@ -155,27 +183,27 @@ def _moved_path_findings(rel, text, moved):
         for match in re.finditer(
                 r'`[^`\n]*' + re.escape(old) + r'[^`\n]*`', text):
             findings.append(Finding(
-                'MOVED PATH', rel,
+                'MOVED PATH', at_line(rel, text, match.start()),
                 f"{match.group(0)} -- {old} is now {new}", see=SEE))
     return findings
 
 
 def _bare_count_findings(rel, text, nouns):
     return [Finding(
-        'BARE COUNT', rel,
+        'BARE COUNT', at_line(rel, text, offset),
         f"'{count} ...' -- {sent[:100]}", see=(
             "a count of repo things rots: point at where the "
             "list lives or name the items; a dated record takes "
             "a date or 'as of', else <!-- count-ok: reason -->"))
-        for count, sent in bare_counts(text, nouns)]
+        for count, sent, offset in bare_counts(text, nouns)]
 
 
 def _section_findings(root, path, rel, text, pages):
     """A quoted section name next to a page reference, where that page has
     no such heading."""
     findings = []
-    for sentence in SENTENCE_SPLIT.split(text):
-        sentence = ' '.join(sentence.split())
+    for start, original in _split(SENTENCE_SPLIT, text):
+        sentence = ' '.join(original.split())
         refs = list(MD_REF.finditer(sentence))
         if len({match.group(1) or match.group(2) for match in refs}) != 1:
             continue
@@ -200,8 +228,10 @@ def _section_findings(root, path, rel, text, pages):
                     any(heading[offset:offset + len(want)] == want
                         for offset in range(len(heading) - len(want) + 1))
                     for heading in heads):
+                offset = start + _offset_before_joining(
+                    original, sentence, quote.start())
                 findings.append(Finding(
-                    'UNKNOWN SECTION', rel,
+                    'UNKNOWN SECTION', at_line(rel, text, offset),
                     f'heading "{quoted}" is not in '
                     f'{target.relative_to(root)}', see=SEE))
     return findings

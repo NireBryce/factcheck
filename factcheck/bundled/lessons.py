@@ -127,28 +127,29 @@ def _read_entries(text, page_rel, dir_rel, marker, fields):
 
     findings = []
     numbers = set()
-    for line in text.splitlines():
+    for line_number, line in enumerate(text.splitlines(), 1):
         if not line.startswith(start):
             continue
+        where = f'{page_rel}:{line_number}'
         match = rx.match(line)
         if not match:
-            findings.append(Finding('MALFORMED LESSON', page_rel, line[:70]))
+            findings.append(Finding('MALFORMED LESSON', where, line[:70]))
             continue
         number, link = int(match.group(1)), match.group(2)
         link = link[2:] if link.startswith('./') else link
         if number in numbers:
             findings.append(Finding(
-                'DUPLICATE LESSON', page_rel,
+                'DUPLICATE LESSON', where,
                 f"{marker}{number} has two entries"))
         numbers.add(number)
         if not link.startswith(f'{prefix}{number}-'):
             findings.append(Finding(
-                'LESSON LINK', page_rel,
+                'LESSON LINK', where,
                 f"{marker}{number} links {link}, not its own article"))
         for field in fields:
             if not re.search(rf'(?<![\w-]){re.escape(field)}: ', line):
                 findings.append(Finding(
-                    'LESSON FIELD', page_rel,
+                    'LESSON FIELD', where,
                     f"{marker}{number} has no `{field}:`"))
     return numbers, findings
 

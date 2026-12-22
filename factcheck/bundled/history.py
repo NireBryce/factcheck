@@ -23,7 +23,7 @@ import re
 import subprocess
 
 from .. import gitfiles
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..registry import check
 from ..textfile import read_text
 
@@ -118,11 +118,12 @@ def check_history(root, cfg):
         rel = path.relative_to(root).as_posix()
         if rel == page_rel:
             continue  # the index defines the numbers; it does not cite them
-        for match in cited.finditer(read_text(path)):
+        text = read_text(path)
+        for match in cited.finditer(text):
             number = int(match.group(1))
             if number in ghosts:
                 findings.append(Finding(
-                    'GHOST LESSON', str(path),
+                    'GHOST LESSON', at_line(path, text, match.start()),
                     f"cites {marker}{number}, which left the lessons index in "
                     f"{ghosts[number]} -- restore the lesson or fix the "
                     f"citation", review=True))

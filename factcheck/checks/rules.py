@@ -87,33 +87,35 @@ def check_rules(root, cfg):
                 "no leading --- frontmatter block -- without `paths:` it "
                 "loads in every session", see=SEE))
             continue
-        lines = [line for line in frontmatter.group(1).splitlines()
+        # Numbered from 2, after the opening `---`.
+        lines = [(number, line) for number, line
+                 in enumerate(frontmatter.group(1).splitlines(), 2)
                  if line.strip()]
-        if not lines or lines[0].rstrip() != 'paths:':
+        if not lines or lines[0][1].rstrip() != 'paths:':
             findings.append(Finding(
                 'RULE FRONTMATTER', rel,
                 "frontmatter must be `paths:` followed by a list of quoted "
                 "globs", see=SEE))
             continue
         globs = []
-        for line in lines[1:]:
+        for number, line in lines[1:]:
             item = RULE_PATH_ITEM.match(line)
             if not item:
                 findings.append(Finding(
-                    'RULE FRONTMATTER', rel,
+                    'RULE FRONTMATTER', f'{rel}:{number}',
                     f"unexpected line {line!r} -- `paths` is the only field "
                     f'harnesses read, as `  - "glob"` items', see=SEE))
                 continue
-            globs.append(item.group(1))
+            globs.append((number, item.group(1)))
         if not globs:
             findings.append(Finding(
                 'RULE FRONTMATTER', rel, "`paths:` is empty", see=SEE))
-        for glob in globs:
+        for number, glob in globs:
             glob_rx = glob_regex(glob)
             if not any(glob_rx.match(tracked_path)
                        for tracked_path in tracked):
                 findings.append(Finding(
-                    'DEAD RULE GLOB', rel,
+                    'DEAD RULE GLOB', f'{rel}:{number}',
                     f"{glob!r} matches no tracked file -- the rule would "
                     f"never load", see=SEE))
     return findings

@@ -26,7 +26,7 @@ import subprocess
 
 from ..bundled import dates
 from ..config import without_symlinks
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..mdcore import fences
 from ..registry import check
 from .recipes import find_justfile, justfile_recipes, mention_recipe
@@ -100,16 +100,22 @@ CHARS_PER_TOKEN = 4
 
 
 def _just_mentions_in_skill(text):
-    """`just <recipe>` mentions in a skill file: backticked anywhere, or
-    bare inside a fenced code block. Bare text outside fences is not read,
-    because it uses "just" as an ordinary word ("just say what you're
-    doing")."""
+    """{mention: the first line it is on} for the `just <recipe>` mentions
+    in a skill file: backticked anywhere, or bare inside a fenced code
+    block. Bare text outside fences is not read, because it uses "just" as
+    an ordinary word ("just say what you're doing")."""
     backticked = re.compile(r'`just ([^`]+)`')
-    found = [match.group(1) for match in backticked.finditer(text)]
-    for _, line, kind in fences.scan_lines(text):
+    found = [(match.group(1), text.count('\n', 0, match.start()) + 1)
+             for match in backticked.finditer(text)]
+    for number, line, kind in fences.scan_lines(text):
         if kind == fences.BODY:
-            found.extend(match.group(1) for match in BARE_JUST.finditer(line))
-    return [found_one.strip() for found_one in found]
+            found.extend((match.group(1), number)
+                         for match in BARE_JUST.finditer(line))
+    first_line = {}
+    for mention, number in found:
+        mention = mention.strip()
+        first_line[mention] = min(number, first_line.get(mention, number))
+    return first_line
 
 
 def _recipe_name(mention):
@@ -263,12 +269,15 @@ def _check_last_modified(root, rel, text, rx, git_state):
     file's last commit is a REVIEW. `git_state` is a dict shared by every
     skill in a run, so that a run outside a git checkout reports that
     once."""
-    lines = [line for line in text.splitlines() if line.strip()]
-    match = rx.match(lines[-1]) if lines else None
+    lines = [(number, line) for number, line
+             in enumerate(text.splitlines(), 1) if line.strip()]
+    last, last_line = lines[-1] if lines else (0, '')
+    match = rx.match(last_line)
     if not match:
-        if any(rx.match(line) for line in lines):
+        elsewhere = [number for number, line in lines if rx.match(line)]
+        if elsewhere:
             return [Finding(
-                'MISPLACED LAST-MODIFIED', str(rel),
+                'MISPLACED LAST-MODIFIED', f"{rel}:{elsewhere[-1]}",
                 "the date line must be the last non-blank line")]
         return [Finding(
             'MISSING LAST-MODIFIED', str(rel),
@@ -277,7 +286,7 @@ def _check_last_modified(root, rel, text, rx, git_state):
     date = dates.parse_date(match.group(1))
     if date is None:
         return [Finding(
-            'INVALID DATE', str(rel),
+            'INVALID DATE', f"{rel}:{last}",
             f"Last modified says {match.group(1)}, which is not a real date")]
     committed = _last_commit_date(root, rel.as_posix())
     if committed is None:
@@ -290,7 +299,7 @@ def _check_last_modified(root, rel, text, rx, git_state):
             review=True)]
     if committed and date.isoformat() < committed:
         return [Finding(
-            'STALE LAST-MODIFIED', str(rel),
+            'STALE LAST-MODIFIED', f"{rel}:{last}",
             f"Last modified says {date}, but the file was last committed on "
             f"{committed}; update the date if the content changed",
             review=True)]
@@ -325,9 +334,11 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
     is an example and is not read."""
     findings = []
     body = text.split('---', 2)[2] if text.startswith('---') else text
+    body_start = len(text) - len(body)
+    lines_before = text.count('\n', 0, body_start)
     seen_h2 = False
     tags = set()
-    for _n, line, kind in fences.scan_lines(body):
+    for number, line, kind in fences.scan_lines(body):
         if kind != fences.TEXT:
             continue
         if line.startswith('## '):
@@ -335,16 +346,17 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
         match = NEEDS_LINE.match(line)
         if not match:
             continue
+        where = f"{rel}:{lines_before + number}"
         if seen_h2:
             findings.append(Finding(
-                'NEEDS PLACEMENT', str(rel),
+                'NEEDS PLACEMENT', where,
                 "the **Needs:** line belongs between the H1 and the first "
                 "'## ' heading"))
             continue
         for tag in (raw.strip() for raw in match.group(1).split(',')):
             if tag not in tags_allowed:
                 findings.append(Finding(
-                    'UNKNOWN TAG', str(rel),
+                    'UNKNOWN TAG', where,
                     f"**Needs:** '{tag}' -- not one of {sorted(tags_allowed)}; "
                     f"extend the vocabulary deliberately"))
             tags.add(tag)
@@ -352,7 +364,7 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
         cue = cue_rx.search(body) if cue_rx else None
         if cue:
             findings.append(Finding(
-                'MISSING TAG', str(rel),
+                'MISSING TAG', at_line(rel, text, body_start + cue.start()),
                 f"mentions '{cue.group(0)}', which the guards tied to "
                 f"'{cue_tag}' cover -- add `**Needs:** {cue_tag}` under "
                 f"the H1"))
@@ -377,10 +389,11 @@ def _check_injection(rel, text):
     return findings
 
 
-def _check_frontmatter_extras(rel, head, desc, options, unparsed=()):
+def _check_frontmatter_extras(rel, head, desc_match, options, unparsed=()):
     """Findings about unknown and banned keys, values that YAML would not
     read as plain text, and the optional `when_to_use`, which the harness
-    appends to the description in its skill listing. `unparsed` names the
+    appends to the description in its skill listing. `desc_match` is
+    FRONTMATTER_DESC's match in `head`. `unparsed` names the
     keys a YAML PARSE finding already covers, so their shape is not
     reported twice."""
     findings = []
@@ -390,55 +403,58 @@ def _check_frontmatter_extras(rel, head, desc, options, unparsed=()):
     desc_path = _desc_path(options['rooted-prefixes'])
     for match in FRONTMATTER_KEY.finditer(head):
         key = match.group(1).strip()
+        where = at_line(rel, head, match.start())
         if key in banned:
             findings.append(Finding(
-                'BANNED KEY', str(rel),
+                'BANNED KEY', where,
                 f"frontmatter key '{key}' is in [skill-files] banned-keys"))
         elif key not in keys:
             findings.append(Finding(
-                'UNKNOWN KEY', str(rel),
+                'UNKNOWN KEY', where,
                 f"frontmatter key '{key}' -- not one of {sorted(keys)}; a "
                 f"misspelt key is silently ignored, so extend the key set "
                 f"deliberately"))
-    for line in head.splitlines():
+    for number, line in enumerate(head.splitlines(), 1):
         if line[:1].isspace() and line.strip():
             findings.append(Finding(
-                'FRONTMATTER SHAPE', str(rel),
+                'FRONTMATTER SHAPE', f"{rel}:{number}",
                 f"indented/continuation line '{line.strip()[:40]}' -- every "
                 f"value stays on one line"))
-    values = [('description', desc)]
+    desc = desc_match.group(1).strip()
+    values = [('description', desc, at_line(rel, head, desc_match.start()))]
     when_m = FRONTMATTER_WHEN.search(head)
     when = when_m.group(1).strip() if when_m else None
     if when is not None:
-        values.append(('when_to_use', when))
+        when_where = at_line(rel, head, when_m.start())
+        values.append(('when_to_use', when, when_where))
         if not when:
             findings.append(Finding(
-                'WHEN_TO_USE SHAPE', str(rel),
+                'WHEN_TO_USE SHAPE', when_where,
                 "when_to_use is empty or a block scalar"))
         if desc_path.search(when):
             findings.append(Finding(
-                'WHEN_TO_USE SHAPE', str(rel),
+                'WHEN_TO_USE SHAPE', when_where,
                 "when_to_use contains a repo path"))
         total = len(desc) + len(when)
         if total > cap:
             findings.append(Finding(
-                'WHEN_TO_USE SHAPE', str(rel),
+                'WHEN_TO_USE SHAPE', when_where,
                 f"description + when_to_use is {total} chars, over the "
                 f"{cap}-char listing cap -- the tail is truncated"))
         if len(when.split()) > options['when-max-words']:
             findings.append(Finding(
-                'REVIEW', str(rel),
+                'REVIEW', when_where,
                 f"when_to_use is {len(when.split())} words (over "
                 f"{options['when-max-words']}) -- trigger detail that belongs in "
                 f"## Applies to", review=True))
-    for key, value in values:
+    for key, value, where in values:
         if key in unparsed:
             continue
         if value and (value.startswith(YAML_PLAIN_BAD_START)
                       or any(inner in value
                              for inner in YAML_PLAIN_BAD_INNER)):
             findings.append(Finding(
-                'FRONTMATTER SHAPE', str(rel),
+                'FRONTMATTER SHAPE', where,
                 f"{key} is not a plain YAML scalar (leading indicator "
                 f"character, ': ', or ' #') -- the harness's YAML parse "
                 f"fails or truncates it; reword"))
@@ -456,7 +472,7 @@ def _check_relative_links(path, rel, text):
             continue
         if not (path.parent / target).resolve().exists():
             findings.append(Finding(
-                'MISSING LINK', str(rel),
+                'MISSING LINK', at_line(rel, text, match.start()),
                 f"({match.group(1)}) resolves to nothing"))
     return findings
 
@@ -465,11 +481,11 @@ def _check_recipes(rel, text, recipes, justfile_rel):
     """Findings for `just <recipe>` mentions of a recipe that isn't in
     `recipes`, the names in the justfile at `justfile_rel`."""
     findings = []
-    for mention in dict.fromkeys(_just_mentions_in_skill(text)):
+    for mention, number in _just_mentions_in_skill(text).items():
         name = _recipe_name(mention)
         if name is not None and name not in recipes:
             findings.append(Finding(
-                'UNKNOWN RECIPE', str(rel),
+                'UNKNOWN RECIPE', f"{rel}:{number}",
                 f"`just {mention}` -- '{name}' is not a recipe in "
                 f"{justfile_rel}"))
     return findings
@@ -483,7 +499,7 @@ def _check_rooted_paths(root, rel, text, rooted_rx):
             continue
         if not (root / candidate).exists():
             findings.append(Finding(
-                'MISSING PATH', str(rel),
+                'MISSING PATH', at_line(rel, text, match.start()),
                 f"`{candidate}` does not exist at the repo root"))
     return findings
 
@@ -494,29 +510,30 @@ def _check_skill_mentions(rel, text, real, skills_dirs):
         name = match.group(1) or match.group(2)
         if name not in real:
             findings.append(Finding(
-                'UNKNOWN SKILL', str(rel),
+                'UNKNOWN SKILL', at_line(rel, text, match.start()),
                 f"'{name}' {unknown_skill_where(name, skills_dirs)}"))
     return findings
 
 
-def _check_description(rel, desc, max_words, desc_path):
-    """Findings about the form of a `description:` value."""
+def _check_description(where, desc, max_words, desc_path):
+    """Findings about the form of the `description:` value at `where`, a
+    `path:line`."""
     findings = []
     if desc_path.search(desc):
         findings.append(Finding(
-            'DESCRIPTION SHAPE', str(rel),
+            'DESCRIPTION SHAPE', where,
             "description contains a repo path"))
     if '(' in desc:
         findings.append(Finding(
-            'DESCRIPTION SHAPE', str(rel),
+            'DESCRIPTION SHAPE', where,
             "parenthetical in description"))
     if len(DESC_SENTENCE_END.findall(desc)) > 1:
         findings.append(Finding(
-            'DESCRIPTION SHAPE', str(rel),
+            'DESCRIPTION SHAPE', where,
             "description is more than one sentence"))
     if len(desc.split()) > max_words:
         findings.append(Finding(
-            'REVIEW', str(rel),
+            'REVIEW', where,
             f"description is {len(desc.split())} words (over "
             f"{max_words}) -- scope detail that belongs in "
             f"## Applies to", review=True))
@@ -533,6 +550,8 @@ def _check_skill_md(root, path, text, options, date_rx, cue_rx,
             'NO FRONTMATTER', str(rel),
             "SKILL.md must open with a --- name/description block")]
     findings = []
+    # `head` starts on line 1 of the file, so a line number in it is the
+    # file's own.
     head = text.split('---', 2)[1]
     problems = _yaml_problems(head)
     for number, _key, problem in problems:
@@ -554,18 +573,19 @@ def _check_skill_md(root, path, text, options, date_rx, cue_rx,
         return findings
     if name_match.group(1).strip() != path.parent.name:
         findings.append(Finding(
-            'NAME MISMATCH', str(rel),
+            'NAME MISMATCH', at_line(rel, head, name_match.start()),
             f"frontmatter name '{name_match.group(1).strip()}' != directory "
             f"'{path.parent.name}'"))
     if not desc_match:
         findings.append(Finding(
             'NO DESCRIPTION', str(rel), "frontmatter has no description:"))
         return findings
-    desc = desc_match.group(1).strip()
     findings += _check_description(
-        rel, desc, options['desc-max-words'],
+        at_line(rel, head, desc_match.start()),
+        desc_match.group(1).strip(), options['desc-max-words'],
         _desc_path(options['rooted-prefixes']))
-    findings += _check_frontmatter_extras(rel, head, desc, options, unparsed)
+    findings += _check_frontmatter_extras(rel, head, desc_match, options,
+                                          unparsed)
     findings += _check_injection(rel, text)
     findings += _check_needs(rel, text, set(options['needs-tags']), cue_rx,
                              options['needs-cue-tag'])
