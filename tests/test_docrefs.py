@@ -145,8 +145,8 @@ class Defaults(Tree):
         self.write('wiki/thing-history.md', 'six modules moved here.\n')
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['BARE COUNT'])
-        f = self.findings({'docrefs': {'exempt': ['-history\.md$']}})
-        self.assertEqual(f, [])
+        found = self.findings({'docrefs': {'exempt': [r'-history\.md$']}})
+        self.assertEqual(found, [])
 
 
 if __name__ == '__main__':

@@ -254,8 +254,13 @@ incident-report framing is not.
   Changing a signature in those modules breaks consumers, so say so in
   the commit body and the PR.
 - **Commit messages** start with a Conventional Commits prefix (`feat:`,
-  `fix:`, `docs:`, `chore:`, `test:`). The body says what changed, why,
-  and how it was verified.
+  `fix:`, `docs:`, `chore:`, `test:`), then say in the imperative what
+  the commit does, in under 72 characters, where GitHub cuts a title
+  short. The body opens with why the change was needed, says what
+  changed where the diff doesn't show it plainly, and ends with how it
+  was verified and the rung reached ("`scripts/check` passes", not
+  "tested"). Describe only this commit: not the rest of the PR, not
+  work still to come, and not the attempts that didn't land.
 - **Every agent-authored commit carries `Co-Authored-By: <agent>`**,
   with the agent's name only: no model name and no email address,
   because an agent cannot verify which model is running it. For Claude
@@ -280,8 +285,8 @@ incident-report framing is not.
   (nixos-configs §54).
 
 **Write plainly.** This applies to everything written in this repo:
-this file, skills, the wiki, code comments, commit messages and PR
-bodies.
+the README, the book, this file, skills, the wiki, code comments,
+commit messages, PR bodies and issues.
 
 The test for every sentence is whether this reader can understand it
 and act on it: a contributor who knows Python, git and markdown, has not
@@ -322,18 +327,38 @@ A sentence usually fails the test in one of these ways:
   ("bitten", "footgun", "paper over"), rhetorical questions, "not X,
   but Y" constructions where a direct statement works, and lists of
   three chosen for rhythm all make the reader translate before acting.
+- **It states a rule as a saying.** An aphorism, or a sentence that
+  describes the mistake a rule prevents instead of giving the rule,
+  makes the reader work the rule out. Write the instruction itself.
+- **It hides who acts.** Name the actor: "the `generated` check reads
+  the `pages` scope", not "the `pages` scope is read". Don't give a
+  file or a check wishes or knowledge: write "the `paths` check reports
+  the name", not "the check notices the name". Name the thing instead
+  of writing "it" when the referent is more than a clause back.
 - **It tells the writer's story.** "I found" and "we discovered" are
   about the writer, not the code. State the result; for an incident,
   write one dated line of facts.
 
+Before sending any text, read it through once as the person who will
+act on it, without your session in mind. Cut a sentence that repeats an
+earlier one, announces the next one, sums up the last one, or describes
+what you did rather than what is true. A cause you did not read in the
+code is "likely", not stated.
+
 A PR body has two more ways to fail: a "Why" that describes the change
 without the problem it answers, and a count or claim that a later commit
 made false. Skill `ship` step 2 lists them, and step 3 re-reads the body
-against the final diff before asking to merge.
+against the final diff before asking to merge. Skill `propose-issue`
+gives an issue body's shape.
+
+`wiki/meta/claude-language-examples.md` holds passages agents wrote and
+their plain rewrites, each naming the habit it shows. Add a pair there
+when a reviewer or the user rewrites agent text.
 
 Fix the wording of existing text when you are editing that passage for
 another reason (skill `boyscouting`), not in a separate sweep that hides
-the real change in the diff.
+the real change in the diff. A sweep that is the whole task follows
+skill `plain-prose`.
 
 ## Docs
 
@@ -422,6 +447,7 @@ python3 -m factcheck <check> --root <repo> --config <file>   # with a config kep
 scripts/worktree.py new <branch>     # worktree based on origin/experimental (skill use-a-worktree); prune cleans up
 scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the script's header says what each checks
 python3 -m factcheck fix-generated <page>   # rewrite a page's generated regions
+scripts/comments.py [--grep RE] [PATH]      # every comment and docstring line (skill plain-prose)
 python3 -m unittest tests.test_book_walkthrough   # run the book's executable chapters
 nix run nixpkgs#mdbook -- serve book         # preview the book
 wiki/meta/scripts/concepts.py rotate|brief|review|checked|suggest|swept   # skill wiki-concepts
@@ -447,5 +473,8 @@ a plain markdown file; read it when its task comes up. `ship`,
 skills of the same names, as are the wiki skills `new-wiki-page`,
 `wiki-sync`, `wiki-concepts` and `wiki-history-sweep`. `docs-audit`
 combines that repo's `docs-audit-all` and `wiki-fact-check`.
+`plain-prose` is adapted from the skill of that name in dirs-as-categories,
+another of the user's repositories, with nixos-configs' writing rules
+added.
 `wiki/meta/skills-index.md` lists every skill with what it does and when
 to use it.

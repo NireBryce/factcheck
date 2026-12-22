@@ -1,6 +1,6 @@
 # Maintaining the wiki and the book
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -28,6 +28,7 @@ index](../00-INDEX.md).
 | Add or edit a wiki page | [styleguide-for-agents.md](styleguide-for-agents.md), then agent skill `new-wiki-page` or `wiki-sync` |
 | Move finished narrative off a page | agent skill `wiki-history-sweep` |
 | Find a page that keeps needing hand edits | `wiki/meta/scripts/wiki_churn.py` |
+| Rewrite mannered or unclear prose | agent skill `plain-prose`, then [claude-language-examples.md](claude-language-examples.md) |
 | Change or build the book | [../internals/maintaining-the-book.md](../internals/maintaining-the-book.md) |
 
 ## Pages
@@ -39,6 +40,9 @@ index](../00-INDEX.md).
 - [skills-index.md](skills-index.md) lists every agent skill with what
   it does and when to use it. Its table is generated from the skills'
   frontmatter.
+- [claude-language-examples.md](claude-language-examples.md) collects
+  passages as an agent wrote them and as they read once rewritten
+  plainly, each naming the habit it shows.
 - [recent-pages.md](recent-pages.md) holds generated tables of the most
   recently created and changed pages.
 - `wiki/meta/scripts/` holds the wiki's scripts. `recent_pages.py`

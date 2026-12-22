@@ -17,6 +17,7 @@ You are asked to "tighten", "trim" or "make more concise" `README.md`,
 | a README that your own change made out of date | fix it in that change (AGENTS.md, "A change that makes the README stale") |
 | a module docstring or code comment | skill `explain-tricky-code` for a difficult one; otherwise leave it for the change that touches the code |
 | a new skill | skill `new-skill` |
+| mannered or unclear wording, when shorter text is not the goal | skill `plain-prose` |
 
 ## Record a baseline first
 
