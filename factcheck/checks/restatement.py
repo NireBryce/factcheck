@@ -182,9 +182,15 @@ def overlaps(files, min_words):
     out = []
     for (a, b), shared in pairs.items():
         spans = spans_from_shared(shared)
-        # Overlapping spans can't share more words than the shorter doc has.
-        total = min(sum(n + NGRAM - 1 for _, _, n in spans),
-                    len(files[a]), len(files[b]))
+        # Spans can overlap: when one side repeats part of a passage, the
+        # first-position index above puts that side's windows out of line,
+        # and each window becomes a span of its own. So count the distinct
+        # words the spans cover in each doc, and take the smaller count.
+        covered_a, covered_b = set(), set()
+        for start_a, start_b, count in spans:
+            covered_a.update(range(start_a, start_a + count + NGRAM - 1))
+            covered_b.update(range(start_b, start_b + count + NGRAM - 1))
+        total = min(len(covered_a), len(covered_b))
         if total >= min_words:
             out.append((total, (a, b), spans))
     out.sort(reverse=True)

@@ -1,6 +1,6 @@
 # Keeping copies in step
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -138,20 +138,17 @@ cover these points:
 
 ## Blocks in code files
 
-A marked block works in any text file. In code, the marker follows the
-language's comment leader: `# block:name` and `# /block:name` in
-Python, shell or TOML, `// block:name` in C. In markdown only the
-`<!--` form counts, because `# block:name` there is a heading.
+A marked block works in any text file. The README's
+[Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
+gives the marker syntax for each comment leader, and says that a
+library file for a block in code must carry the comment leader on
+every line. Two more points apply to code files:
 
 - Add code files to the `blocks` scope (`[scopes] blocks`). Setting it
   replaces the default, `**/*.md`, so list the markdown globs too, for
   example `blocks = ["**/*.md", "scripts/**/*.py"]`.
 - In a code file, `fix-blocks` and `fix-mirrors` add no blank lines
   around the text they fill in.
-- The library text is copied as written, so a library file for a block
-  in code must carry the comment leader on every line.
-- A file that is not UTF-8 is still checked, but `fix-blocks` does not
-  rewrite it.
 
 ## Mistakes the checks report
 

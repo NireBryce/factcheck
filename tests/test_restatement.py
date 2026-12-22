@@ -83,6 +83,23 @@ class Restatement(Tree):
         self.assertEqual(self.findings(data), [])
         self.assertEqual(len(self.findings()), 1)
 
+    def test_shared_words_are_counted_once(self):
+        # From AGENTS.md and README.md: the README states the tail of the
+        # sentence earlier too, so the 8-word windows of the shared
+        # sentence don't line up on its side and form one span each.
+        # The total is the words the two docs share, not the sum of the
+        # windows.
+        rule = ('A check that enforces one way of keeping docs, rather '
+                'than a fact every repository shares, ')
+        self.write('AGENTS.md', f'# A\n\n{rule}goes in bundled.\n')
+        self.write('README.md', (
+            '# R\n\nEach one enforces a particular way of keeping docs '
+            'rather than a fact every repository shares.\n\n'
+            f'{rule}is a bundled plugin instead.\n'))
+        found = self.findings()
+        self.assertEqual(len(found), 1)
+        self.assertIn('~16 words shared', found[0].message)
+
     def test_repeated_boilerplate_is_bounded(self):
         # A sentence repeated inside every doc: one finding per pair, and
         # the shared total can't exceed what either doc has.
