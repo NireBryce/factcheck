@@ -18,7 +18,7 @@ README, a docstring, a comment, a commit message or a PR body.
    ("nixos-configs pins revision X", "every consumer has switched").
 3. **A cross-reference stated as currently true** ("`docrefs` and
    `counts` both read this table"). Someone renaming one of those later
-   has no way to know the sentence exists.
+   gets no error that points to the sentence.
 4. **A derived fact that a command or the cited file already provides**:
    the number of checks or tests, a line count, a version copied from
    `pyproject.toml`, or a config default copied from the code.
@@ -37,10 +37,11 @@ describe the code directly beside them.
 - **For kind 2:** a date records when someone last checked, not that the
   claim is still true. If you can check it again now, do. If you can't,
   write "last checked `<date>`, not confirmed since".
-- **For kind 3:** a name in prose is a reference that breaks silently
-  when the thing it names changes. Before renaming or removing a check,
-  a config key or a module, search the whole repository for the exact
-  name, including docs and examples.
+- **For kind 3:** a name in prose stays as written when the thing it
+  names is renamed. factcheck reports a stale file path or skill name, but
+  no check reports the old name of a check or a config key in prose.
+  Before renaming or removing a check, a config key or a module, search
+  the whole repository for the exact name, including docs and examples.
 - **For kind 4:** don't write the value down. Point at the file or
   command instead (`factcheck checks` lists the checks), or list the
   items by name and leave out the number. Keep a number only when the

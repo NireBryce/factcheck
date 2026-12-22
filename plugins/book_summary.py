@@ -2,9 +2,9 @@
 and its prose carries no ISO dates.
 
 mdBook builds the book's table of contents from `SUMMARY.md` and renders
-only the chapters it links. A chapter file that `SUMMARY.md` does not
-link is left out of the built site with no warning, so a page can be
-written, reviewed and merged without ever being published. This check
+only the chapters it links. It leaves out a chapter file that
+`SUMMARY.md` does not link and prints no warning, so without this check a
+page could be written, reviewed and merged but never published. This check
 reports each such file (BOOK UNLISTED). A `SUMMARY.md` link to a missing
 file is left to the `links` check, which reads `SUMMARY.md` as part of
 the `docs` scope; `create-missing = false` in `book.toml` makes the

@@ -49,6 +49,7 @@ doesn't move a page up the list.
 
 | Page | Path | Last modified |
 |---|---|---|
+| [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-22 |
 | [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-22 |
 | [Moving a plugin into factcheck](../guides/moving-a-plugin-into-factcheck.md) | `wiki/guides/moving-a-plugin-into-factcheck.md` | 2026-12-22 |
 | [Adding a check to factcheck](../internals/adding-a-check.md) | `wiki/internals/adding-a-check.md` | 2026-12-22 |
@@ -57,7 +58,6 @@ doesn't move a page up the list.
 | [Claude language examples](claude-language-examples.md) | `wiki/meta/claude-language-examples.md` | 2026-12-22 |
 | [factcheck wiki](../00-INDEX.md) | `wiki/00-INDEX.md` | 2026-12-21 |
 | [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-21 |
-| [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-21 |
 | [Guides for using factcheck](../guides/00-INDEX.md) | `wiki/guides/00-INDEX.md` | 2026-12-21 |
 | [Rolling out factcheck](../guides/rolling-out-factcheck.md) | `wiki/guides/rolling-out-factcheck.md` | 2026-12-21 |
 | [Writing a plugin](../guides/writing-a-plugin.md) | `wiki/guides/writing-a-plugin.md` | 2026-12-21 |

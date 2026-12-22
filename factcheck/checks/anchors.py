@@ -1,8 +1,7 @@
 """anchors: every `#fragment` on a markdown link resolves to a real heading
-on the target page, slugged the way GitHub renders it. This is the check
-`links` explicitly does not do, and the gap between them is where a wrong
-anchor once sat unnoticed: the file existed, the fragment didn't, and no
-check looked."""
+on the target page, slugged the way GitHub renders it. The `links` check
+tests only that the target file exists, so it passes a link whose file
+exists and whose fragment does not; this check reports that link."""
 import urllib.parse
 
 from ..findings import Finding

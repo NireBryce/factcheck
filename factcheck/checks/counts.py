@@ -1,15 +1,15 @@
 """counts: prose count claims ("all five hosts", "two of the three NixOS
 hosts") against actual counts.
 
-A change to the roster leaves the prose that counts it as it was, and
-nothing reports the difference, so the check extracts the claim shapes
-and compares them to a *counter*: a registered Python function (from a
-plugin, e.g. a roster parser) or a config-declared value (`total = 5`,
-or `{ glob = "..." }` counting files). The claim shapes are the general
-part: "all N <thing>", "all N <class> <thing>", "M of the N <class>
-<thing>" -- with the class scoping, and with "all" or "of the" required,
-which keeps historical prose ("three hosts were removed") out of
-scope."""
+Someone who adds a host to the roster can leave the old number in the
+prose, and git does not compare the two. This check does: it extracts the
+claim shapes and compares them to a *counter*: a registered Python
+function (from a plugin, e.g. a roster parser) or a config-declared value
+(`total = 5`, or `{ glob = "..." }` counting files). The claim shapes are
+the general part: "all N <thing>", "all N <class> <thing>", "M of the N
+<class> <thing>" -- with the class scoping, and with "all" or "of the"
+required, which keeps historical prose ("three hosts were removed") out
+of scope."""
 import re
 
 from ..config import without_symlinks

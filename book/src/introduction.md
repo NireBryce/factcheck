@@ -13,9 +13,9 @@ longer holds. A link to a file that was renamed, a `#fragment` whose
 heading was reworded and a mention of a path that git no longer tracks
 are all claims of this kind.
 
-Prose goes out of date without any error. Renaming a file does not
-update the sentences that name it, and nothing fails until a reader
-follows the link. Run from a git hook or from CI, factcheck reports the
+Git accepts a commit that renames a file and leaves the old name in the
+docs. In a repository without factcheck, the wrong name stays there until
+a reader notices it. Run from a git hook or from CI, factcheck reports the
 wrong claim when the change is committed, and exits with status 1.
 
 ## Who this book is for
