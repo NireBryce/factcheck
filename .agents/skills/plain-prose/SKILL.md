@@ -78,7 +78,13 @@ writer's own story ("I found").
    self-check baseline: run `scripts/check` and keep its REVIEW lines.
 2. Read each file in full. For each sentence, ask whether a contributor
    who arrived at it from a search could act on it after one read. If
-   not, find its kind in the table above and rewrite it.
+   not, find its kind in the table above and rewrite it. For code,
+   `scripts/comments.py [PATH ...]` prints every comment and docstring
+   line as `path:line: text`, without the code around it. Its `--grep`
+   finds candidates by marker word, such as
+   `--grep '\b(knows?|wants?|deliberately|actually|silently)\b'`, but
+   habits with no marker word, such as an aphorism, show up only in a
+   full read.
 3. Do the read-through AGENTS.md "Write plainly" describes, on each
    file you changed, and cut the sentences it lists.
 4. Check that each edit kept its meaning (next section). Read the whole

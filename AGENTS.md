@@ -447,6 +447,7 @@ python3 -m factcheck <check> --root <repo> --config <file>   # with a config kep
 scripts/worktree.py new <branch>     # worktree based on origin/experimental (skill use-a-worktree); prune cleans up
 scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the script's header says what each checks
 python3 -m factcheck fix-generated <page>   # rewrite a page's generated regions
+scripts/comments.py [--grep RE] [PATH]      # every comment and docstring line (skill plain-prose)
 python3 -m unittest tests.test_book_walkthrough   # run the book's executable chapters
 nix run nixpkgs#mdbook -- serve book         # preview the book
 wiki/meta/scripts/concepts.py rotate|brief|review|checked|suggest|swept   # skill wiki-concepts
