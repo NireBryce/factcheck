@@ -112,6 +112,112 @@ def _resolve_md(root, doc, ref, pages):
     return cands.pop() if len(cands) == 1 else None
 
 
+def _helper_findings(rel, text, recipes, agent_path):
+    """`just agent <helper>` naming no recipe among `recipes`, those of
+    the module at `agent_path`."""
+    findings = []
+    for match in JUST_MENTION.finditer(text):
+        tokens = match.group(1).split()
+        if len(tokens) < 2 or tokens[0] != 'agent':
+            continue
+        helper = tokens[1]
+        if not re.fullmatch(r'[a-z][\w-]*', helper):
+            continue  # a placeholder or flag, not a helper name
+        if helper not in recipes:
+            findings.append(Finding(
+                'UNKNOWN HELPER', rel,
+                f"`just {match.group(1)}` -- '{helper}' is not a recipe "
+                f"in {agent_path}", see=SEE))
+    return findings
+
+
+def _skill_findings(rel, text, patterns, real, skills_dirs):
+    findings = []
+    for pattern in patterns:
+        for mention in pattern.finditer(text):
+            name = mention.group(1)
+            line = text[text.rfind('\n', 0, mention.start()) + 1:
+                        text.find('\n', mention.end())]
+            if 'git log' in line:
+                continue  # `git log -- <path>` finds a REMOVED skill
+            if name not in real:
+                findings.append(Finding(
+                    'UNKNOWN SKILL', rel,
+                    f"'{name}' {unknown_skill_where(name, skills_dirs)}",
+                    see=SEE))
+    return findings
+
+
+def _moved_path_findings(rel, text, moved):
+    """Backticked paths under a directory that `moved` maps elsewhere."""
+    findings = []
+    for old, new in moved.items():
+        for match in re.finditer(
+                r'`[^`\n]*' + re.escape(old) + r'[^`\n]*`', text):
+            findings.append(Finding(
+                'MOVED PATH', rel,
+                f"{match.group(0)} -- {old} is now {new}", see=SEE))
+    return findings
+
+
+def _bare_count_findings(rel, text, nouns):
+    return [Finding(
+        'BARE COUNT', rel,
+        f"'{count} ...' -- {sent[:100]}", see=(
+            "a count of repo things rots: point at where the "
+            "list lives or name the items; a dated record takes "
+            "a date or 'as of', else <!-- count-ok: reason -->"))
+        for count, sent in bare_counts(text, nouns)]
+
+
+def _section_findings(root, path, rel, text, pages):
+    """A quoted section name next to a page reference, where that page has
+    no such heading."""
+    findings = []
+    for sentence in SENTENCE_SPLIT.split(text):
+        sentence = ' '.join(sentence.split())
+        refs = list(MD_REF.finditer(sentence))
+        if len({match.group(1) or match.group(2) for match in refs}) != 1:
+            continue
+        ref = refs[0]
+        for quote in QUOTED_SECTION.finditer(sentence):
+            # The quote must sit right next to the page reference, with
+            # no other backticked name or "skill" between: otherwise the
+            # heading belongs to some other page in the sentence.
+            first, second = sorted((ref.span(), quote.span()))
+            gap = sentence[first[1]:second[0]]
+            if len(gap) > 45 or '`' in gap or 'skill' in gap.lower():
+                continue
+            target = _resolve_md(root, path, ref.group(1) or ref.group(2),
+                                 pages)
+            if target is None:
+                continue
+            quoted = quote.group(1) or quote.group(2)
+            want = _norm_heading(quoted)
+            heads = [_norm_heading(heading)
+                     for _, heading in iter_headings(read_text(target))]
+            if want and not any(
+                    any(heading[offset:offset + len(want)] == want
+                        for offset in range(len(heading) - len(want) + 1))
+                    for heading in heads):
+                findings.append(Finding(
+                    'UNKNOWN SECTION', rel,
+                    f'heading "{quoted}" is not in '
+                    f'{target.relative_to(root)}', see=SEE))
+    return findings
+
+
+def _scanned_files(cfg, root, skills_dirs):
+    """The docs scope plus every markdown file under the skills dirs. The
+    scope often covers those too (the default `**/*.md` does), so each file
+    is listed once; read twice, its findings would print twice."""
+    skill_files = [
+        path for name in skills_dirs if (root / name).is_dir()
+        for path in without_symlinks((root / name).rglob('*.md'),
+                                     root / name)]
+    return dict.fromkeys(cfg.scope('docs') + skill_files)
+
+
 @check('docrefs', order=170,
        reads={'docrefs': ('agent-module', 'moved-dirs', 'count-nouns',
                           'exempt'),
@@ -127,11 +233,9 @@ def check_docrefs(root, cfg):
     # Every configured skills dir, as `skills` reads them.
     real, skills_dirs = skill_dirs(root, cfg)
 
-    agent = None
-    if agent_path:
-        agent_file = root / agent_path
-        if agent_file.exists():
-            agent = justfile_recipes(agent_file)
+    recipes = None
+    if agent_path and (root / agent_path).exists():
+        recipes = justfile_recipes(root / agent_path)
     pages = cfg.scope('pages')
     # With no skills dir configured there is no skill to resolve a name
     # against, so skill mentions are not checked; an empty alternation
@@ -145,89 +249,16 @@ def check_docrefs(root, cfg):
         skill_patterns = (skill_path, SKILL_PLAIN)
 
     findings = []
-    # The docs scope often covers the skills directories too (the default
-    # `**/*.md` does): each file is read once, or its findings print twice.
-    for path in dict.fromkeys(cfg.scope('docs') + [
-            skill_file for skills_dir in skills_dirs
-            for skill_file in (
-                without_symlinks((root / skills_dir).rglob('*.md'),
-                                 root / skills_dir)
-                if (root / skills_dir).is_dir() else [])]):
+    for path in _scanned_files(cfg, root, skills_dirs):
         text = read_text(path)
         rel = (path.relative_to(root).as_posix()
                if path.is_relative_to(root) else str(path))
-
-        if agent is not None:
-            for match in JUST_MENTION.finditer(text):
-                tokens = match.group(1).split()
-                if len(tokens) < 2 or tokens[0] != 'agent':
-                    continue
-                helper = tokens[1]
-                if not re.fullmatch(r'[a-z][\w-]*', helper):
-                    continue  # a placeholder or flag, not a helper name
-                if helper not in agent:
-                    findings.append(Finding(
-                        'UNKNOWN HELPER', rel,
-                        f"`just {match.group(1)}` -- '{helper}' is not a recipe "
-                        f"in {agent_path}", see=SEE))
-
-        for pattern in skill_patterns:
-            for mention in pattern.finditer(text):
-                name = mention.group(1)
-                line = text[text.rfind('\n', 0, mention.start()) + 1:
-                            text.find('\n', mention.end())]
-                if 'git log' in line:
-                    continue  # `git log -- <path>` finds a REMOVED skill
-                if name not in real:
-                    findings.append(Finding(
-                        'UNKNOWN SKILL', rel,
-                        f"'{name}' {unknown_skill_where(name, skills_dirs)}",
-                        see=SEE))
-
-        for old, new in moved.items():
-            for match in re.finditer(
-                    r'`[^`\n]*' + re.escape(old) + r'[^`\n]*`', text):
-                findings.append(Finding(
-                    'MOVED PATH', rel,
-                    f"{match.group(0)} -- {old} is now {new}", see=SEE))
-
+        if recipes is not None:
+            findings += _helper_findings(rel, text, recipes, agent_path)
+        findings += _skill_findings(rel, text, skill_patterns, real,
+                                    skills_dirs)
+        findings += _moved_path_findings(rel, text, moved)
         if not any(rx.search(rel) for rx in exempt):
-            for count, sent in bare_counts(text, nouns):
-                findings.append(Finding(
-                    'BARE COUNT', rel,
-                    f"'{count} ...' -- {sent[:100]}", see=(
-                        "a count of repo things rots: point at where the "
-                        "list lives or name the items; a dated record takes "
-                        "a date or 'as of', else <!-- count-ok: reason -->")))
-
-        for sentence in SENTENCE_SPLIT.split(text):
-            sentence = ' '.join(sentence.split())
-            refs = list(MD_REF.finditer(sentence))
-            if len({match.group(1) or match.group(2) for match in refs}) != 1:
-                continue
-            ref = refs[0]
-            for qm in QUOTED_SECTION.finditer(sentence):
-                # The quote must sit right next to the page reference, with
-                # no other backticked name or "skill" between: otherwise
-                # the heading belongs to some other page in the sentence.
-                first, second = sorted((ref.span(), qm.span()))
-                gap = sentence[first[1]:second[0]]
-                if len(gap) > 45 or '`' in gap or 'skill' in gap.lower():
-                    continue
-                target = _resolve_md(root, path, ref.group(1) or ref.group(2),
-                                     pages)
-                if target is None:
-                    continue
-                quoted = qm.group(1) or qm.group(2)
-                want = _norm_heading(quoted)
-                heads = [_norm_heading(heading)
-                         for _, heading in iter_headings(read_text(target))]
-                if want and not any(
-                        any(heading[offset:offset + len(want)] == want
-                            for offset in range(len(heading) - len(want) + 1))
-                        for heading in heads):
-                    findings.append(Finding(
-                        'UNKNOWN SECTION', rel,
-                        f'heading "{quoted}" is not in '
-                        f'{target.relative_to(root)}', see=SEE))
+            findings += _bare_count_findings(rel, text, nouns)
+        findings += _section_findings(root, path, rel, text, pages)
     return findings
