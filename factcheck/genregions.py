@@ -24,6 +24,7 @@ that belong to one repo. The `generated` check calls `run` with
 import re
 
 from . import capabilities
+from .findings import Finding
 from .mdcore import fences
 from .textfile import read_text
 
@@ -195,86 +196,126 @@ def run(root, pages, write):
     Returns (findings, notes). `notes` are lines a write run prints: the
     pages it updated and the hand-written text of dropped rows. With
     `write`, stale regions are rewritten in place."""
-    from .findings import Finding
-    findings, notes, seen = [], [], {}
+    findings, notes, pages_of = [], [], {}
     for page in pages:
-        text = read_text(page)
         rel = page.relative_to(root).as_posix()
-        scan = _unfenced(text)
-        starts = START.findall(scan)
-        ends = len(END_LINE.findall(scan))
-        regions = list(REGION.finditer(scan))
-        if len(starts) != len(regions) or ends != len(regions):
+        page_findings, page_notes, names = _run_page(root, page, rel, write)
+        findings += page_findings
+        notes += page_notes
+        for name in names:
+            pages_of.setdefault(name, []).append(rel)
+    findings += _placement_findings(pages_of)
+    return findings, notes
+
+
+def _run_page(root, page, rel, write):
+    """(findings, notes, [name of each region on the page]) for one page,
+    `rel` in findings. With `write`, rewrites its stale regions."""
+    text = read_text(page)
+    scan = _unfenced(text)
+    matches = list(REGION.finditer(scan))
+    findings, notes = _marker_findings(scan, rel, len(matches)), []
+    new_text, pos = [], 0
+    for match in matches:
+        name = match.group('name')
+        region, problem = _usable_region(name, rel)
+        if problem:
+            findings.append(problem)
+            continue
+        try:
+            fresh, empty, dropped = region.render(
+                root, text[match.start('body'):match.end('body')])
+        except GenError as error:
             findings.append(Finding(
-                'BROKEN REGION', rel,
-                f"{len(starts)} generated start marker(s), {ends} end "
-                f"marker(s), {len(regions)} well-formed region(s) -- every "
-                f"`<!-- generated:<name> ... -->` line needs its own "
-                f"`{END}`"))
-        new_text, pos = [], 0
-        for match in regions:
-            name = match.group('name')
-            seen.setdefault(name, []).append(rel)
-            region = REGIONS.get(name)
-            if region is None:
-                findings.append(Finding(
-                    'UNKNOWN REGION', rel,
-                    f"'generated:{name}' is not a registered region "
-                    f"({', '.join(sorted(REGIONS)) or 'none registered'})"))
-                continue
-            if missing := [need for need in region.needs
-                           if not capabilities.available(need)]:
-                findings.append(Finding(
-                    'REGION NEEDS', rel,
-                    f"region '{name}' needs {missing[0]}, unavailable here "
-                    f"-- everything else still checked", review=True))
-                continue
-            try:
-                fresh, empty, dropped = region.render(
-                    root, text[match.start('body'):match.end('body')])
-            except GenError as error:
-                findings.append(Finding(
-                    'GEN ERROR', rel, f"region '{name}': {error}"))
-                continue
-            for row_id, col in empty:
-                findings.append(Finding(
-                    'EMPTY HAND CELL', rel,
-                    f"region '{name}' row '{row_id}' has no {col} -- it is "
-                    f"hand-written; fill it in (the generated columns come "
-                    f"from {region.source})"))
-            if fresh != text[match.start():match.end()]:
-                if write:
-                    for row in dropped:
-                        if not any(row.get(column) for column in region.hand):
-                            continue  # nothing hand-written was lost
-                        kept = {column: row.get(column, '')
-                                for column in region.hand}
-                        notes.append(
-                            f"dropped  {rel}: region '{name}' row "
-                            f"{row.get(region.key, '?')!r} (no longer in "
-                            f"{region.source}); its hand cells were "
-                            f"{kept}")
-                    new_text.append(text[pos:match.start()] + fresh)
-                    pos = match.end()
-                else:
-                    findings.append(Finding(
-                        'STALE GENERATED', rel,
-                        f"region '{name}' does not match {region.source} -- "
-                        f"regenerate (edit the source, not the region)"))
-        if write and new_text:
-            page.write_text(''.join(new_text) + text[pos:])
-            notes.append(f"updated  {rel}")
+                'GEN ERROR', rel, f"region '{name}': {error}"))
+            continue
+        for row_id, col in empty:
+            findings.append(Finding(
+                'EMPTY HAND CELL', rel,
+                f"region '{name}' row '{row_id}' has no {col} -- it is "
+                f"hand-written; fill it in (the generated columns come "
+                f"from {region.source})"))
+        if fresh == text[match.start():match.end()]:
+            continue
+        if write:
+            notes += _dropped_notes(region, dropped, rel)
+            new_text.append(text[pos:match.start()] + fresh)
+            pos = match.end()
+        else:
+            findings.append(Finding(
+                'STALE GENERATED', rel,
+                f"region '{name}' does not match {region.source} -- "
+                f"regenerate (edit the source, not the region)"))
+    if new_text:
+        page.write_text(''.join(new_text) + text[pos:])
+        notes.append(f"updated  {rel}")
+    return findings, notes, [match.group('name') for match in matches]
+
+
+def _marker_findings(scan, rel, well_formed):
+    """[BROKEN REGION] when the page has a start or end marker that is not
+    part of one of its `well_formed` regions, else []."""
+    starts = len(START.findall(scan))
+    ends = len(END_LINE.findall(scan))
+    if starts == ends == well_formed:
+        return []
+    return [Finding(
+        'BROKEN REGION', rel,
+        f"{starts} generated start marker(s), {ends} end "
+        f"marker(s), {well_formed} well-formed region(s) -- every "
+        f"`<!-- generated:<name> ... -->` line needs its own "
+        f"`{END}`")]
+
+
+def _usable_region(name, rel):
+    """(region, None) for a registered region that can be rendered on this
+    machine, or (None, a finding saying why it can't)."""
+    region = REGIONS.get(name)
+    if region is None:
+        return None, Finding(
+            'UNKNOWN REGION', rel,
+            f"'generated:{name}' is not a registered region "
+            f"({', '.join(sorted(REGIONS)) or 'none registered'})")
+    missing = [need for need in region.needs
+               if not capabilities.available(need)]
+    if missing:
+        return None, Finding(
+            'REGION NEEDS', rel,
+            f"region '{name}' needs {missing[0]}, unavailable here "
+            f"-- everything else still checked", review=True)
+    return region, None
+
+
+def _dropped_notes(region, dropped, rel):
+    """A note for each dropped row that had hand-written text, with that
+    text in it."""
+    notes = []
+    for row in dropped:
+        kept = {column: row.get(column, '') for column in region.hand}
+        if any(kept.values()):
+            notes.append(
+                f"dropped  {rel}: region '{region.name}' row "
+                f"{row.get(region.key, '?')!r} (no longer in "
+                f"{region.source}); its hand cells were {kept}")
+    return notes
+
+
+def _placement_findings(pages_of):
+    """Findings for a registered region that is not on its page, or is on
+    one page twice. `pages_of` maps each region name to the pages it is on,
+    with a page listed once per copy."""
+    findings = []
     for name, region in REGIONS.items():
-        where = seen.get(name, [])
+        where = pages_of.get(name, [])
         if region.page not in where:
             findings.append(Finding(
                 'MISSING REGION', region.page,
                 f"no 'generated:{name}' region -- its table is gone, moved, "
                 f"or lost its markers, so nothing keeps it current"))
-        if len(where) != len(set(where)):
-            repeated = {rel for rel in where if where.count(rel) > 1}
+        repeated = {rel for rel in where if where.count(rel) > 1}
+        if repeated:
             findings.append(Finding(
                 'DUPLICATE REGION', name,
                 f"'generated:{name}' appears more than once on one page: "
                 f"{sorted(repeated)}"))
-    return findings, notes
+    return findings
