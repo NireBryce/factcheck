@@ -445,25 +445,51 @@ class LandTest(Base):
                       result.stdout)
         self.assertTrue(self.remote_has('feat/x'))
 
-    def test_linked_worktree(self):
-        # main is checked out in the shared checkout; the agent is in a
-        # linked worktree on the PR branch. The shared checkout must not
-        # move; the linked one detaches; the branch goes.
+    def linked_pr(self):
+        """A linked worktree on feat/x with one pushed commit; the shared
+        checkout holds main. Returns (worktree, PR head)."""
         wt = self.t / 'wt'
         git(self.repo, 'worktree', 'add', '-q', str(wt), '-b', 'feat/x',
             'origin/main')
         commit(wt, 'f0')
         git(wt, 'push', '-qu', 'origin', 'feat/x')
         oid = git(wt, 'rev-parse', 'HEAD')
-        before = git(self.repo, 'rev-parse', 'HEAD')
         self.set_state(self.pr('feat/x', oid))
+        return wt, oid
+
+    def test_linked_worktree(self):
+        # main is checked out in the clean shared checkout; the agent is in
+        # a linked worktree on the PR branch. The shared checkout is
+        # fast-forwarded; the linked one detaches; the branch goes.
+        wt, oid = self.linked_pr()
         result = self.ship('land', '7', cwd=wt)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn('not pulled there', result.stdout)
-        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), before)
+        self.assertIn('merge --ff-only', result.stdout)
+        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), oid)
         self.assertEqual(git(self.repo, 'branch', '--show-current'), 'main')
         self.assertEqual(git(wt, 'branch', '--show-current'), '')  # detached
         self.assertEqual(git(wt, 'rev-parse', 'HEAD'), oid)
+        self.assertNotIn('feat/x', self.branches())
+
+    def test_a_dirty_shared_checkout_is_not_moved(self):
+        wt, _ = self.linked_pr()
+        before = git(self.repo, 'rev-parse', 'HEAD')
+        (self.repo / 'untracked-note').write_text("someone's work\n")
+        result = self.ship('land', '7', cwd=wt)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('has uncommitted changes; not moved', result.stdout)
+        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), before)
+        self.assertTrue((self.repo / 'untracked-note').exists())
+        self.assertNotIn('feat/x', self.branches())
+
+    def test_a_diverged_shared_checkout_is_not_moved(self):
+        wt, _ = self.linked_pr()
+        commit(self.repo, 'local-only')
+        before = git(self.repo, 'rev-parse', 'HEAD')
+        result = self.ship('land', '7', cwd=wt)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('is not a fast-forward', result.stdout)
+        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), before)
         self.assertNotIn('feat/x', self.branches())
 
     def test_main_checkout_is_never_detached(self):
