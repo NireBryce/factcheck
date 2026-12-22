@@ -88,7 +88,8 @@ def commands(body):
 def run_chapter(text, workdir):
     """Runs every marked block of `text` in `workdir`; returns one message
     per command whose output differs from the chapter's."""
-    env = {**os.environ, **IDENTITY,
+    # COLUMNS is the width the grouped layout wraps to.
+    env = {**os.environ, **IDENTITY, 'COLUMNS': '80',
            'PATH': f"{REPO / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}"}
     cwd = pathlib.Path(workdir)
     status = 0

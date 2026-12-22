@@ -39,6 +39,7 @@ factcheck check                  # every check the config turns on, against the 
 factcheck                        # the same as `factcheck check`
 factcheck check /path/to/repo    # check another directory; a single check takes one too
 factcheck links --root .         # one check
+factcheck check --format lines   # one line per finding, in a terminal too
 factcheck checks                 # list what's registered
 factcheck links --help           # one command's usage and what it does
 factcheck fix-contents PAGE.md   # a fixer, which edits files instead of reporting
@@ -59,8 +60,9 @@ one on a small repository.
 
 ## What a run prints
 
-A run prints one line per finding and exits with status 1 when any
-finding is a hard one. This run is from a repository whose
+A run exits with status 1 when any finding is a hard one. In a terminal it
+groups the findings by file, and everywhere else it prints one line per
+finding, as here. This run is from a repository whose
 `CONTRIBUTING.md` holds a stale copy of a block from its block library <!-- path-ok: a file of the example repository, not of this one -->
 (see [Marked blocks and mirrors](blocks-mirrors-pins.md#marked-blocks-and-mirrors)):
 

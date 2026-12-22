@@ -12,6 +12,7 @@ Layout:
 
 - `registry`   the `@check` registry, which is also the subcommand table
 - `findings`   the Finding model: tags, soft REVIEW findings, see-advice
+- `report`     the two layouts a run's findings print in
 - `config`     the config file (.agents/factcheck): file scopes, per-check bindings, plugins
 - `mdcore`     markdown mechanics: fences, headings, GitHub slugs
 - `checks`     the built-in checks

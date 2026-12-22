@@ -6,13 +6,31 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 <!-- /block:llm-notice -->
 
-Each finding prints as one line: `TAG  path: message`. Files are named
-relative to the repository root, in the path and in the message, so the
-same finding prints the same line in every checkout. A finding from a
-heuristic that cannot be sure is tagged `REVIEW` and never fails a run
-by itself; the output says when REVIEW findings were present, so they
-are not missed. Every other finding is a hard finding and makes the run
-exit with status 1.
+factcheck prints findings in one of two layouts. `--format` chooses one:
+
+- `auto`, the default, is `grouped` when the output goes to a terminal and
+  `lines` everywhere else, such as in a pipe, a CI log or an agent's shell.
+- `lines` prints each finding as one line, `TAG  path: message`, in the
+  order the checks ran. Use it for output that a script reads.
+- `grouped` prints the findings of each file together, sorted by line, wraps
+  long messages to the width of the terminal, and ends with a count.
+
+[The walk-through](walkthrough.md#break-the-docs) shows a run in both
+layouts.
+
+In a terminal, `grouped` prints hard findings in red and REVIEW findings in
+yellow. To turn color off, set the environment variable `NO_COLOR` to any
+value, such as `1`.
+
+The path has the line number after it, as in `README.md:3`, when the check
+knows the line. Files are named relative to the repository root, in the path
+and in the message, so the same finding prints the same line in every
+checkout.
+
+A finding from a heuristic that cannot be sure is tagged `REVIEW` and
+never fails a run by itself; the output says when REVIEW findings were
+present, so they are not missed. Every other finding is a hard finding and
+makes the run exit with status 1.
 
 ## Exit status 2
 
@@ -39,9 +57,10 @@ Exit status 2 means factcheck could not run. The causes include:
 The message names a file that is not UTF-8 when the check read it
 through `factcheck.textfile.read_text` (see [Plugin API](plugin-api.md)). The
 message says which of these happened and names the check; it never
-prints a traceback. After the findings, factcheck prints one
-`-> TAG: see <advice>` line for each piece of fix advice the findings
-carry, listing the tags it applies to. A finding that carries no advice
+prints a traceback. After the findings, factcheck prints each piece of fix
+advice the findings carry once, with the tags it applies to: under "How to
+fix" in the `grouped` layout, and as a `-> TAG: see <advice>` line in the
+`lines` layout. A finding that carries no advice
 adds no such line.
 
 ## Checks left out of a run

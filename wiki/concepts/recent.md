@@ -20,6 +20,16 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
+### Grouped layout
+_Introduced: 2026-12-22 · Checked: 2026-12-22_
+
+The grouped layout prints a run's findings by file, with a closing count,
+for a person at a terminal. Output that does not go to a terminal keeps one
+line per finding, so scripts can search it. `--format` selects a layout.
+
+Where: `factcheck/report.py`, `book/src/findings.md`
+Anchor: `grouped`
+
 ### Paraphrase comparison
 _Introduced: 2026-12-21 · Checked: 2026-12-22_
 
@@ -151,15 +161,3 @@ refuse them. Single emoji are not text faces and are not checked.
 
 Where: `factcheck/bundled/no_faces.py`, `AGENTS.md`
 Anchor: `FACE_GLYPHS`
-
-### Short-names baseline
-_Introduced: 2026-12-08 · Checked: 2026-12-21_
-
-The short-names baseline is a per-file count of one-character Python names that `scripts/check`
-holds each file to. A file's count may not go up, and a file the
-baseline doesn't list must have none. After a cleanup, `update` lowers
-the count and the smaller baseline is committed, so the counts only go
-down over time. `check` also fails on such a name on a changed line.
-
-Where: `scripts/short_names.py`, `AGENTS.md`
-Anchor: `short-names-baseline.json`

@@ -82,9 +82,9 @@ shows the scope settings, including excludes.
 
 ## Findings and exit statuses
 
-A finding is one line: a tag in capitals, the file that makes the claim
-(with a line number when the check has one), and a message. A finding is
-one of two kinds:
+A finding has a tag in capitals, the file that makes the claim (with a
+line number when the check has one), and a message. A finding is one of two
+kinds:
 
 - A **hard finding** reports a claim the check has found to be wrong,
   such as a link to a file that does not exist. Any hard finding makes the run

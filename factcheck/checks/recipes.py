@@ -5,7 +5,7 @@ program reports the old name only when someone runs it; this check
 reports it in the doc."""
 import re
 
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..registry import check
 from ..textfile import read_text
 
@@ -134,13 +134,14 @@ def check_recipes(root, cfg):
 
     findings = []
     for path in cfg.scope('docs'):
-        for match in JUST_MENTION.finditer(read_text(path)):
+        text = read_text(path)
+        for match in JUST_MENTION.finditer(text):
             if '<' in match.group(1):
                 continue
             name = mention_recipe(match.group(1))
             if name is not None and name not in recipes:
                 findings.append(Finding(
-                    'UNKNOWN RECIPE', str(path),
+                    'UNKNOWN RECIPE', at_line(path, text, match.start()),
                     f"`just {match.group(1)}` -- '{name}' is not a recipe in "
                     f"{jf.relative_to(root).as_posix()}", see=SEE))
     return findings

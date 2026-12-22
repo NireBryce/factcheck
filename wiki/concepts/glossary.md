@@ -166,6 +166,18 @@ tests, and "self-check passes" is the second rung of verification.
 Where: `AGENTS.md`
 Anchor: `*Self-check passes*`
 
+### Short-names baseline
+_Introduced: 2026-12-08 · Checked: 2026-12-21_
+
+The short-names baseline is a per-file count of one-character Python names that `scripts/check`
+holds each file to. A file's count may not go up, and a file the
+baseline doesn't list must have none. After a cleanup, `update` lowers
+the count and the smaller baseline is committed, so the counts only go
+down over time. `check` also fails on such a name on a changed line.
+
+Where: `scripts/short_names.py`, `AGENTS.md`
+Anchor: `short-names-baseline.json`
+
 ### Sibling reviewed line
 _Introduced: 2026-10-30 · Checked: 2026-12-08_
 

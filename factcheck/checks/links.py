@@ -4,7 +4,7 @@ The `anchors` check tests the `#fragment` part of a link; this check tests
 only the file part."""
 import urllib.parse
 
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..mdcore.links import destination, link_targets
 from ..registry import check
 from ..textfile import read_text
@@ -22,7 +22,8 @@ def check_links(root, cfg):
     written with `%20`, and no file on disk has that name."""
     findings = []
     for path in cfg.scope('docs'):
-        for link in link_targets(read_text(path)):
+        text = read_text(path)
+        for link in link_targets(text):
             target = destination(link.group(1))
             if target.startswith(('http://', 'https://', 'mailto:')):
                 continue
@@ -32,6 +33,6 @@ def check_links(root, cfg):
             resolved = path.parent / file_part
             if not resolved.exists():
                 findings.append(Finding(
-                    'BROKEN LINK', str(path),
+                    'BROKEN LINK', at_line(path, text, link.start()),
                     f"({target}) -> {resolved} does not exist", see=SEE))
     return findings
