@@ -120,7 +120,8 @@ def _regenerate(root, cfg, file_arg):
         path = Path.cwd() / path
     text = read_text(path)
     items = expected_contents_items(text)
-    if not items and not CONTENTS_HEADING.search(text):
+    heading = CONTENTS_HEADING.search(text)
+    if not items and not heading:
         # There is nothing to list and no block to rewrite. An empty
         # Contents heading would add nothing for a reader, and the check
         # passes the page without one.
@@ -128,60 +129,14 @@ def _regenerate(root, cfg, file_arg):
         return
     block = '## Contents\n\n' + '\n'.join(
         f'- [{title}](#{slug})' for title, slug in items) + '\n'
-    heading = CONTENTS_HEADING.search(text)
     if heading:
-        rest = text[heading.end():]
-        lines = rest.splitlines(keepends=True)
-        index = 0
-        while index < len(lines) and lines[index].strip() == '':
-            index += 1
-        while index < len(lines):
-            # An entry at any indentation is part of the run. The block
-            # lists `##` headings only, so a hand-written indented entry
-            # for a `###` heading is replaced too. Stopping at one would
-            # leave the old entries after it in place. A blank line is part
-            # of the run only when another entry follows it, which keeps
-            # any prose between the list and the next heading. Replacing
-            # everything up to the next heading would delete that prose.
-            if CONTENTS_ITEM_LINE.match(lines[index].lstrip()):
-                index += 1
-            elif lines[index].strip() == '':
-                ahead = index
-                while ahead < len(lines) and lines[ahead].strip() == '':
-                    ahead += 1
-                if ahead < len(lines) and CONTENTS_ITEM_LINE.match(
-                        lines[ahead].lstrip()):
-                    index = ahead
-                else:
-                    break
-            else:
-                break
-        tail = heading.end() + sum(len(line) for line in lines[:index])
-        new_text = text[:heading.start()] + block + text[tail:]
+        new_text = _replace_block(text, heading, block)
     else:
         lines = text.splitlines(keepends=True)
         if not lines or not lines[0].startswith('# '):
             print(f"SKIP {path}: no '# Title' line to insert Contents after")
             return
-        insert_at = 1
-        while insert_at < len(lines) and lines[insert_at].strip() == '':
-            insert_at += 1
-        # The last-modified line sits between the title and Contents, so
-        # skip it too. Otherwise the new block would separate the title
-        # from its date.
-        from .dates import line_regex
-        if insert_at < len(lines) and line_regex(cfg).match(lines[insert_at]):
-            insert_at += 1
-            while insert_at < len(lines) and lines[insert_at].strip() == '':
-                insert_at += 1
-        # Insert just above the first `##` heading, after any introduction.
-        # The position after the title and date applies only when the page
-        # has no `##` heading.
-        first_heading = next(
-            (index for index, line in enumerate(lines)
-             if index >= insert_at and line.startswith('## ')), None)
-        if first_heading is not None:
-            insert_at = first_heading
+        insert_at = _insert_position(lines, cfg)
         new_text = ''.join(lines[:insert_at]) + block + '\n' + ''.join(
             lines[insert_at:])
     if new_text != text:
@@ -189,3 +144,59 @@ def _regenerate(root, cfg, file_arg):
         print(f"updated {path}")
     else:
         print(f"unchanged {path}")
+
+
+def _skip_blank(lines, index):
+    """The index of the first line at or after `index` that is not blank,
+    or len(lines)."""
+    while index < len(lines) and lines[index].strip() == '':
+        index += 1
+    return index
+
+
+def _replace_block(text, heading, block):
+    """`text` with its Contents heading and the run of entries under it
+    replaced by `block`. `heading` is the heading's match in `text`."""
+    lines = text[heading.end():].splitlines(keepends=True)
+    kept_from = heading.end() + sum(
+        len(line) for line in lines[:_entries_end(lines)])
+    return text[:heading.start()] + block + text[kept_from:]
+
+
+def _entries_end(lines):
+    """The index just past the run of entries in `lines`, the lines after
+    a Contents heading.
+
+    An entry at any indentation is part of the run. The block lists `##`
+    headings only, so a hand-written indented entry for a `###` heading is
+    replaced too. Stopping at one would leave the old entries after it in
+    place. A blank line is part of the run only when another entry follows
+    it, which keeps any prose between the list and the next heading.
+    Replacing everything up to the next heading would delete that prose."""
+    index = _skip_blank(lines, 0)
+    while index < len(lines):
+        entry = _skip_blank(lines, index)
+        if (entry == len(lines)
+                or not CONTENTS_ITEM_LINE.match(lines[entry].lstrip())):
+            break
+        index = entry + 1
+    return index
+
+
+def _insert_position(lines, cfg):
+    """The index in `lines`, a page that opens with a title and has no
+    Contents block, at which to insert one."""
+    from .dates import line_regex
+    after_title = _skip_blank(lines, 1)
+    # The last-modified line sits between the title and Contents, so skip
+    # it too. Otherwise the new block would separate the title from its
+    # date.
+    if (after_title < len(lines)
+            and line_regex(cfg).match(lines[after_title])):
+        after_title = _skip_blank(lines, after_title + 1)
+    # Insert just above the first `##` heading, after any introduction. The
+    # position after the title and date applies only when the page has no
+    # `##` heading.
+    return next(
+        (index for index, line in enumerate(lines)
+         if index >= after_title and line.startswith('## ')), after_title)
