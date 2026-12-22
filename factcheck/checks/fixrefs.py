@@ -47,7 +47,6 @@ tracked files never rewritten.
 Adapted from nixos-configs' move_refs.py helper.
 """
 import fnmatch
-import os
 import pathlib
 import posixpath
 import re
@@ -234,65 +233,60 @@ def fix_refs(root, cfg, args):
         return 2
 
 
-def _fix_refs(root, exclude, pairs, dry_run):
+def _requested_renames(root, pairs):
+    """{old path: new path} from the staged renames and the OLD=NEW
+    `pairs`, or None, after printing why, when a pair is malformed or there
+    is nothing to map."""
     ren = staged_renames(root)
     for pair in pairs:
         old, _, new = pair.partition("=")
         if not new:
             print(f"fix-refs: OLD=NEW wanted, got {pair!r}")
-            return 2
+            return None
         ren[old] = new
     if not ren:
         print("fix-refs: no staged renames (git mv first) and no OLD=NEW")
-        return 2
+        return None
+    return ren
 
-    at_head = git(root, "ls-tree", "-r", "HEAD", "--name-only")
-    old_files = set(at_head.splitlines())
-    old_dirs = set()
-    for name in old_files:
+
+def _parent_dirs(files):
+    """Every directory that holds one of `files`, at any depth."""
+    dirs = set()
+    for name in files:
         parent = posixpath.dirname(name)
         while parent:
-            old_dirs.add(parent)
+            dirs.add(parent)
             parent = posixpath.dirname(parent)
-    dirs = infer_dirs(ren, old_files)
-    mapper = Mapper(ren, dirs)
-    rev = {value: key for key, value in ren.items()}
-    keys = set(ren) | set(dirs)
-    rx = bare_regex(keys) if keys else None
+    return dirs
 
-    moved_segments = {
-        base for base in (posixpath.basename(key) for key in keys)
-        if len(base) >= 4 and not base.endswith((".md", ".py", ".sh", ".nix"))}
-    changed_files, review = [], []
+
+def _text_files(root, exclude):
+    """Yields (name, path, text) for each tracked file that can be
+    rewritten: not excluded, not a symlink, on disk and UTF-8 text."""
     for name in git(root, "ls-files").splitlines():
         if any(fnmatch.fnmatch(name, glob) for glob in exclude):
             continue
-        full = os.path.join(root, name)
-        if os.path.islink(full) or not os.path.isfile(full):
+        path = pathlib.Path(root, name)
+        if path.is_symlink() or not path.is_file():
             continue
         try:
-            text = read_text(pathlib.Path(full))
+            text = read_text(path)
         except UnicodeDecodeError:
             continue
-        old_f = rev.get(name, name)
-        out, changed = fix_links(
-            text, posixpath.dirname(old_f), posixpath.dirname(name),
-            lambda path: path in old_files or path in old_dirs, mapper)
-        out = fix_visible(out, changed)
-        out = fix_bare(out, rx, mapper)
-        if out != text:
-            changed_files.append(name)
-            if not dry_run:
-                pathlib.Path(full).write_text(out, encoding="utf-8")
-        scan = out
-        if name.endswith((".py", ".sh", ".bash", ".just", ".justfile", ".nix")):
-            review += segment_review(scan, name, moved_segments)
-        if name in rev and name.endswith((".py", ".sh", ".bash")):
-            for lineno, line in enumerate(scan.splitlines(), 1):
-                if DEPTH.search(line):
-                    review.append(f"REVIEW {name}:{lineno}: moved script, "
-                                  f"depth-sensitive? {line.strip()[:110]}")
+        yield name, path, text
 
+
+def _depth_review(text, name):
+    """A REVIEW line for each line of a moved script that may count
+    directories up to find the repo root."""
+    return [f"REVIEW {name}:{lineno}: moved script, "
+            f"depth-sensitive? {line.strip()[:110]}"
+            for lineno, line in enumerate(text.splitlines(), 1)
+            if DEPTH.search(line)]
+
+
+def _report(ren, dirs, changed_files, review, dry_run):
     verb = "would rewrite" if dry_run else "rewrote"
     print(f"fix-refs: {verb} {len(changed_files)} file(s); "
           f"{len(ren)} renamed path(s), {len(dirs)} whole-directory move(s)")
@@ -304,4 +298,39 @@ def _fix_refs(root, exclude, pairs, dry_run):
     if review:
         print(f"fix-refs: {len(review)} line(s) above build paths in code; "
               f"the link check cannot see these, read each.")
+
+
+def _fix_refs(root, exclude, pairs, dry_run):
+    ren = _requested_renames(root, pairs)
+    if ren is None:
+        return 2
+    at_head = git(root, "ls-tree", "-r", "HEAD", "--name-only")
+    old_files = set(at_head.splitlines())
+    old_paths = old_files | _parent_dirs(old_files)
+    dirs = infer_dirs(ren, old_files)
+    mapper = Mapper(ren, dirs)
+    old_name_of = {new: old for old, new in ren.items()}
+    moved = set(ren) | set(dirs)
+    bare_rx = bare_regex(moved)
+    moved_segments = {
+        base for base in (posixpath.basename(path) for path in moved)
+        if len(base) >= 4 and not base.endswith((".md", ".py", ".sh", ".nix"))}
+
+    changed_files, review = [], []
+    for name, path, text in _text_files(root, exclude):
+        old_name = old_name_of.get(name, name)
+        out, changed = fix_links(
+            text, posixpath.dirname(old_name), posixpath.dirname(name),
+            lambda path: path in old_paths, mapper)
+        out = fix_visible(out, changed)
+        out = fix_bare(out, bare_rx, mapper)
+        if out != text:
+            changed_files.append(name)
+            if not dry_run:
+                path.write_text(out, encoding="utf-8")
+        if name.endswith((".py", ".sh", ".bash", ".just", ".justfile", ".nix")):
+            review += segment_review(out, name, moved_segments)
+        if name in old_name_of and name.endswith((".py", ".sh", ".bash")):
+            review += _depth_review(out, name)
+    _report(ren, dirs, changed_files, review, dry_run)
     return 0
