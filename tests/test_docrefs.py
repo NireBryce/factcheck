@@ -39,6 +39,19 @@ class DocRefs(Tree):
         f = self.findings()
         self.assertEqual([x.tag for x in f], ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
 
+    def test_skill_file_in_the_docs_scope_is_read_once(self):
+        # The default docs scope, **/*.md, covers .agents/skills too.
+        self.write('.agents/skills/real/SKILL.md',
+                   'see `.agents/skills/nope-x/` now.\n')
+        self.assertEqual([finding.tag for finding in self.findings()], ['UNKNOWN SKILL'])
+
+    def test_symlinked_skill_file_is_read_once(self):
+        self.write('.agents/skills/real/SKILL.md',
+                   'see `.agents/skills/nope-x/` now.\n')
+        (self.root / '.agents/skills/real/link.md').symlink_to('SKILL.md')
+        (self.root / '.agents/skills/alias').symlink_to('real')
+        self.assertEqual([finding.tag for finding in self.findings()], ['UNKNOWN SKILL'])
+
     def test_every_configured_skills_dir_is_read(self):
         dirs = {'skills': {'dirs': ['.agents/skills', 'extra/skills']}}
         self.write('extra/skills/other-skill/SKILL.md', 'x\n')

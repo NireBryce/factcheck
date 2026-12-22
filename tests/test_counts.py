@@ -85,6 +85,17 @@ class Counts(Tree):
                                                    {'glob': 'units/*.md'}}}}),
             [])
 
+    def test_glob_counter_skips_symlinks(self):
+        self.write('units/a.md', '')
+        self.write('units/b.md', '')
+        (self.root / 'units/c.md').symlink_to('a.md')
+        self.write('docs/guide.md', 'all two units are documented.\n')
+        self.assertEqual(
+            self.findings({'counts': {'noun': 'units', 'classes': [],
+                                      'counters': {'total':
+                                                   {'glob': 'units/*.md'}}}}),
+            [])
+
     def test_unconfigured_repo_is_vacuous(self):
         counts.COUNTERS.clear()
         self.write('docs/guide.md', 'all three hosts are up.\n')
