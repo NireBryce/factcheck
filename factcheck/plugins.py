@@ -91,7 +91,10 @@ def check_bundled(cfg):
     # settings may stay.
     orphaned = bundled.orphaned_keys(cfg, set(listed) | cfg.disabled())
     if orphaned:
-        names = sorted({name for name, _, _ in orphaned})
+        # The owner is enough to make the key used again; another
+        # bundled reader would do too, but suggesting every one of them
+        # would turn on checks the config never asked for.
+        names = sorted({owners[0] for owners, _, _ in orphaned})
         keys = ', '.join(f"[{section}] {key}"
                          for _, section, key in orphaned)
         raise PluginConfigError(

@@ -44,6 +44,33 @@ class Package(unittest.TestCase):
                 self.assertIn(f"get('{key}'", source, (name, key))
             self.assertIn(f"section('{section}')", source, name)
 
+    def test_every_module_reading_an_owned_section_is_a_listed_reader(self):
+        # A check that reads a bundled plugin's section (or the dates
+        # line through dates.line_regex) without an ALSO_READ_BY entry
+        # makes the orphaned-settings guard refuse a config it reads.
+        owners = {section: name
+                  for name, (section, _) in bundled.OWN_KEYS.items()}
+        listed = {}
+        for (section, _), readers in bundled.ALSO_READ_BY.items():
+            for reader in readers:
+                name = reader if isinstance(reader, str) else reader[0]
+                listed.setdefault(section, set()).add(name)
+        by_file = {}
+        for name, entry in registry.CHECKS.items():
+            path = pathlib.Path(entry.fn.__code__.co_filename)
+            by_file.setdefault(path, set()).add(name)
+        for path, names in by_file.items():
+            source = path.read_text()
+            for section, owner in owners.items():
+                reads = (f"section('{section}')" in source
+                         or (section == 'dates' and 'line_regex(' in source))
+                if not reads or owner in names \
+                        or path.name == 'dates.py' and section == 'dates':
+                    continue
+                self.assertTrue(names & listed.get(section, set()),
+                                f"{path.name} reads [{section}] but is not "
+                                f"in bundled.ALSO_READ_BY")
+
     def test_built_ins_are_not_bundled(self):
         for name in ('links', 'anchors', 'drift', 'restatement'):
             self.assertFalse(registry.CHECKS[name].bundled, name)
@@ -131,6 +158,30 @@ class Cli(Tree):
         code, out = run('check', '--root', str(self.root))
         self.assertEqual(code, 2, out)
         self.assertIn('[dates] line', out)
+
+    def test_dates_line_is_fine_while_another_reader_is_on(self):
+        # skill-files (with last-modified) and the bundled siblings and
+        # contents plugins read [dates] line too.
+        line = '[dates]\nline = "Updated {date}"\n'
+        for other in ('[skill-files]\nlast-modified = true\n',
+                      '[plugins]\nbundled = ["siblings"]\n',
+                      '[plugins]\nbundled = ["contents"]\n'):
+            self.config(line + other)
+            code, out = run('check', '--root', str(self.root))
+            self.assertNotIn('[dates] line', out, other)
+
+    def test_lessons_page_for_off_plugins_exit_2(self):
+        self.config('[lessons]\npage = "README.md"\n')
+        code, out = run('check', '--root', str(self.root))
+        self.assertEqual(code, 2, out)
+        self.assertIn('[lessons] page', out)
+        self.assertIn('[plugins] bundled = ["lessons-index"]', out)
+
+    def test_lessons_page_is_fine_while_history_reads_it(self):
+        self.config('[plugins]\nbundled = ["history"]\n'
+                    '[lessons]\npage = "README.md"\n')
+        code, out = run('check', '--root', str(self.root))
+        self.assertNotIn('[lessons] page', out)
 
     def test_checks_listing_says_which_bundled_plugins_are_on(self):
         self.config('[plugins]\nbundled = ["dates"]\n')
