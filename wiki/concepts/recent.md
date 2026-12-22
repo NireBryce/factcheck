@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -84,9 +84,8 @@ Anchor: `walkthrough: run`
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
 An unlisted chapter is a file in the book's source directory that
-`SUMMARY.md` does not link. mdBook builds only the chapters
-`SUMMARY.md` links, so an unlisted chapter is left out of the published
-book with no warning. The `book-summary` check reports one.
+`SUMMARY.md` does not link. mdBook leaves it out of the published book
+and prints no warning. The `book-summary` check reports it.
 
 Where: `plugins/book_summary.py`
 Anchor: `BOOK UNLISTED`

@@ -113,10 +113,9 @@ $ git mv docs/usage.md docs/running.md
 Python 3.11 or newer.
 ```
 
-Neither change produces an error: git accepts the rename, and the pages
-still render. A reader who follows either link from the README
-now lands on a missing page or at the top of the install page. factcheck
-reports both:
+Git accepts both changes without an error, and the pages still render.
+A reader who follows either link from the README now lands on a missing
+page or at the top of the install page. factcheck reports both links:
 
 <!-- walkthrough: run -->
 ```console

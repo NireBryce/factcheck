@@ -1,12 +1,12 @@
 """factcheck: checks the claims a project's documentation makes against the
 repository it documents.
 
-Docs go out of date without any error: a rename, a deleted file or a
-changed config leaves the prose that describes it as it was, and nothing
-reports the difference. factcheck extracts structured,
-checkable facts from markdown (link targets, recipe mentions, page
-conventions, set-claims like "enrolls host X") and compares them against
-reality (the filesystem, a justfile, plugin-provided sources).
+When a rename, a deleted file or a changed config makes a doc wrong, git
+and the markdown renderer give no error. factcheck reports many of these
+mistakes: it extracts structured, checkable facts from markdown (link
+targets, recipe mentions, page conventions, set-claims like "enrolls host
+X") and compares them against reality (the filesystem, a justfile,
+plugin-provided sources).
 
 Layout:
 

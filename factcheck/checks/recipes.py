@@ -1,7 +1,8 @@
 """recipes: checks that every backticked `just ...` mention in the docs
 scope names a recipe in the justfile. Renaming or removing a recipe
-breaks every doc that tells the reader to run the old name, and just
-reports nothing until someone runs it."""
+breaks every doc that tells the reader to run the old name. The `just`
+program reports the old name only when someone runs it; this check
+reports it in the doc."""
 import re
 
 from ..findings import Finding
