@@ -109,6 +109,46 @@ class History(Tree):
         data['lessons'] = {}
         self.assertEqual(self.run_check(data), [])
 
+    def test_missing_lessons_page_is_a_finding(self):
+        self.plant()
+        data = self.cfg_data(lessons={'page': 'gone.md'})
+        self.assertEqual([(finding.tag, finding.path)
+                          for finding in self.run_check(data)],
+                         [('MISSING LESSONS PAGE', 'gone.md')])
+
+    def plant_with(self, marker, cite):
+        """The same two commits as `plant`, with `marker` before each number
+        on the index page and `cite` as the citing doc."""
+        self.plant()
+        self.write('docs/cite.md', cite)
+        page = PAGE_V1.replace('§', marker)
+        self.write('wiki/lessons.md', page)
+        commit(self.root, 'change the marker')
+        self.write('wiki/lessons.md', page.splitlines()[0] + '\n')
+        commit(self.root, 'drop every lesson')
+        return self.cfg_data(lessons={'page': 'wiki/lessons.md',
+                                      'marker': marker})
+
+    def test_configured_marker_is_read(self):
+        data = self.plant_with('L', 'See L2, not HTML2 or §1.\n')
+        findings = self.run_check(data)
+        self.assertEqual(len(findings), 1)
+        self.assertIn('cites L2,', findings[0].message)
+
+    def test_a_hash_marker_does_not_match_a_heading(self):
+        data = self.plant_with('#', '# 1. Setup\n\nThe rule is #2.\n')
+        self.assertEqual([finding.message.split(',')[0]
+                          for finding in self.run_check(data)], ['cites #2'])
+
+    def test_an_empty_marker_is_a_finding(self):
+        self.plant()
+        data = self.cfg_data(lessons={'page': 'wiki/lessons.md',
+                                      'marker': ''})
+        findings = self.run_check(data)
+        self.assertEqual([finding.tag for finding in findings],
+                         ['LESSONS MARKER'])
+        self.assertFalse(findings[0].review)
+
     def test_needs_git_like_the_other_history_readers(self):
         self.plant()
         import os

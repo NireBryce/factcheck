@@ -56,13 +56,13 @@ assigned a new home, so that none would be lost:
 |---|---|
 | links, anchors, recipes, skills, docrefs, counts, skill-files, rules, summaries, generated, and gen-contents as the fixer `fix-contents` (which lives beside the bundled `contents` check and is always available) | **in factcheck's core** |
 | contents, dates, siblings | **bundled plugins** in factcheck, which that repository turns on in its config (in the core until 2026-12-12) |
-| lessons (the index half) | **a bundled plugin** in factcheck as `lessons-index`, once it no longer depended on that repository (an example plugin at first, then in the core until 2026-12-12) |
+| lessons, the part that reads the numbered lessons index | **a bundled plugin** in factcheck as `lessons-index`, once it no longer depended on that repository (an example plugin at first, then in the core until 2026-12-12) |
 | imports/table (and its static tree reading), secrets, routes, the instances of generated regions | **plugins in that repository** since the switch (its `tools/docchecks/`, loaded by its own `factcheck.toml`). <!-- path-ok: that repo's own file, not ours --> `examples/nixos-plugins/` keeps the versions they started from, as worked examples, and may be behind the live ones |
-| lessons (the lessons-map half) | **kept in that repository**: three tools there import one shared module for the map's glob rules, so all three apply the same rules. A copy in factcheck would be a second set of those rules, free to differ from the first |
+| lessons, the part that reads the lessons map, a config file that says which lessons apply to which paths and commands | **kept in that repository**: three tools there import one shared module for the map's glob rules, so all three apply the same rules. A copy in factcheck would be a second set of those rules, free to differ from the first |
 
 To verify the switch, factcheck and check_docs.py were both run on a
 copy of that repository. They produced identical findings for every
-check in the table above except the lessons-map half, both on the
+check in the table above except the lessons map part, both on the
 unmodified tree and on a copy with defects added on purpose, and the
 generated regions rendered byte-for-byte the same (same marker lines, same tables). The
 example plugins contain no facts about that repository's machines in
