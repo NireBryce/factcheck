@@ -43,17 +43,26 @@ Generating a table chapter.
 - [Going further](going-further.md) says where each topic is covered in
   full.
 
-The book teaches how factcheck works and leaves the reference to other
-files, so that each fact has one place to be updated. The
-[README](../../README.md) is the manual. It lists every
-check, every config key and the exit statuses. The
+The chapters after those are the reference, to look things up in:
+
+- [Setting up factcheck](setting-up.md) covers installing, commands, the
+  config file, git hooks and CI.
+- [The checks](checks.md) and [Bundled plugins](bundled-plugins.md) list
+  every check, what it tests and the settings it reads.
+- [Findings and exit statuses](findings.md) explains a run's output.
+- [Blocks, mirrors and pins](blocks-mirrors-pins.md) lists every selector
+  and setting for keeping copies the same.
+- [Plugin API](plugin-api.md) is for writing a check of your own.
+
+Read the README's [Easy to miss](../../README.md#easy-to-miss) section
+before relying on a run that reports no findings. The
 [wiki](../../wiki/00-INDEX.md) holds the longer guides, such as rolling
 factcheck out on an existing repository and writing a plugin.
 
 ## How this book is kept accurate
 
-The test suite runs every command the chapters show and compares the
-output, and factcheck checks the book's links and table of contents as
+The test suite runs every command the teaching chapters show and compares
+the output, and factcheck checks the book's links and table of contents as
 part of its own self-check.
 [Maintaining the book](../../wiki/internals/maintaining-the-book.md)
 in the wiki says how both work.

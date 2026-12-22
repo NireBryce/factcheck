@@ -7,7 +7,7 @@ that could not run, never as a traceback. Reading through here also keeps
 the encoding out of the locale, which `Path.read_text()` would use.
 
 This module is public API: consumers' plugins import `read_text`, as the
-README and the plugin guide tell them to, so a changed signature here
+book and the plugin guide tell them to, so a changed signature here
 breaks them (AGENTS.md, "The plugin API is public")."""
 
 

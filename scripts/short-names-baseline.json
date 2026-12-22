@@ -29,7 +29,6 @@
   "tests/test_links.py": 11,
   "tests/test_paths.py": 10,
   "tests/test_pins.py": 9,
-  "tests/test_readme_region.py": 1,
   "tests/test_recipes.py": 15,
   "tests/test_registry.py": 7,
   "tests/test_restatement.py": 12,

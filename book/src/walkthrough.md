@@ -416,5 +416,5 @@ $ echo $?
 - A git hook refuses a commit that leaves a claim wrong.
 
 [How a run works](how-it-works.md) explains each of these terms. To run
-factcheck in CI as well, see "Using factcheck in a repository" in the
-[README](../../README.md#using-factcheck-in-a-repository).
+factcheck in CI as well, see
+[Pin a revision and run it automatically](setting-up.md#pin-a-revision-and-run-it-automatically).

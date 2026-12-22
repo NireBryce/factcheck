@@ -20,7 +20,7 @@ steps follow are in `AGENTS.md`, mainly "Before calling it done" and
 - [Choose where the check goes](#choose-where-the-check-goes)
 - [Write the module](#write-the-module)
 - [Write the fixture test in the same commit](#write-the-fixture-test-in-the-same-commit)
-- [Add the README row](#add-the-readme-row)
+- [Add the row in the book](#add-the-row-in-the-book)
 - [Update the wiki](#update-the-wiki)
 - [Verify on a consumer](#verify-on-a-consumer)
 
@@ -38,7 +38,7 @@ steps follow are in `AGENTS.md`, mainly "Before calling it done" and
   section goes in `ALSO_READ_BY` there, or `tests/test_bundled.py`
   fails.
 - **This repository's own plugin** (`plugins/`): the check tests
-  factcheck's own docs, such as the README's checks table or the book's
+  factcheck's own docs, such as the book's checks tables or its
   `SUMMARY.md`. It is not part of the tool, and `.agents/factcheck`
   loads it.
 
@@ -94,25 +94,26 @@ a test for each opt-out marker and each config key, so that each one
 is shown to change what the check reports. `AGENTS.md`, "Before calling
 it done", gives the reason for the fixture test.
 
-## Add the README row
+## Add the row in the book
 
-The README's checks tables are generated from the registry:
-`fix-generated` adds a core check's row to the table under "The checks",
-and a bundled plugin's row to the table under "Bundled plugins". After
-the check is registered, run:
+The book's checks tables are generated from the registry:
+`fix-generated` adds a core check's row to `book/src/checks.md`, and a
+bundled plugin's row to `book/src/bundled-plugins.md`. After the check is
+registered, run it on that page:
 
 ```sh
-python3 -m factcheck fix-generated README.md
+python3 -m factcheck fix-generated book/src/checks.md
 ```
 
 The new row's two hand-written cells, "what it checks" and "settings
 it reads", start empty, and the `generated` check fails until they are
 filled. Write one sentence in "what it checks". The row links to
-`#<name>`, so also add a subsection headed with the backticked name
+`#<name>`, so also add a section headed with the backticked name
 after the table, giving the details; the `anchors` check fails until it
 exists. Write a literal `|` in a cell as `\|`. If the check changes how
-a run behaves, such as a new exit-status cause, update the README's
-prose sections too.
+a run behaves, such as a new exit-status cause, update the
+book's `findings.md` too. A check that stays off until a config turns it on
+is also listed in the README, under "Easy to miss".
 
 ## Update the wiki
 
