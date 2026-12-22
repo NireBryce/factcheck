@@ -119,9 +119,12 @@ narration and introductions.
    that the checked parts held, not that the meaning did, so reread the
    diff for any sentence whose claim changed.
 5. After a large trim, run `python3 -m factcheck restatement`. It lists
-   prose that now appears in two files, which is where a later session
-   is most likely to fix one copy and miss the other. It reports REVIEW
-   findings only, and it is opt-in in a repository's config.
+   prose and fenced code that now appear in two files, and sections that
+   retell each other in other words, which is where a later session is
+   most likely to fix one copy and miss the other. It reports REVIEW
+   findings only. It is opt-in in a repository's config; this
+   repository turns it on, paraphrase included, in `.agents/factcheck`,
+   so `scripts/check` prints its findings too.
 
 Name the rung you reached: *self-check passes*, with nothing run on a
 consuming repository.

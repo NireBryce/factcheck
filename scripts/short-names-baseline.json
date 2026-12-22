@@ -20,7 +20,7 @@
   "factcheck/checks/paths.py": 13,
   "factcheck/checks/pins.py": 5,
   "factcheck/checks/recipes.py": 7,
-  "factcheck/checks/restatement.py": 57,
+  "factcheck/checks/restatement.py": 24,
   "factcheck/checks/skillfiles.py": 23,
   "factcheck/checks/skills.py": 3,
   "factcheck/checks/summaries.py": 9,
