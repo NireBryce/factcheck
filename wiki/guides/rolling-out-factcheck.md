@@ -27,8 +27,9 @@ small repository first.
 
 ## Pin a revision
 
-Install factcheck at a named commit, so a change merged to factcheck
-reaches your repository only when you move the pin. With nix, a flake
+Install factcheck at a named commit (this page calls that commit the
+pin), so a change merged to factcheck reaches your repository only when
+you move the pin. With nix, a flake
 input records the commit in `flake.lock`; without nix, put the commit in
 the install URL. "Using factcheck in a repository" in the
 [README](../../README.md#using-factcheck-in-a-repository) shows both.
@@ -36,25 +37,29 @@ the install URL. "Using factcheck in a repository" in the
 ## Run it once with no config
 
 Run `factcheck check` at the repository root before writing any config.
-With no config it reads every markdown file and runs the checks that
-need no settings, such as `links`, `anchors` and `conflicts`. Their
-findings are the cheapest to act on: a link to a missing file is wrong
+With no config it reads every markdown file and runs every core check.
+Checks that need settings, such as `counts` or `paths`, report nothing
+yet; checks that need none, such as `links`, `anchors` and `conflicts`,
+report everything they find. Their findings are the cheapest to act on: a link to a missing file is wrong
 whatever your conventions are.
 
 Read each finding before you fix it. A finding that is wrong about your
-docs is a bug in factcheck; report it rather than rewording a correct
+docs is a bug in factcheck; report it in factcheck's
+[issue tracker](https://github.com/NireBryce/factcheck/issues) rather
+than rewording a correct
 sentence until the check stops matching it. Fix the rest in one commit,
 so that later commits show only what each new check found.
 
 ## Write the scopes
 
-Create `.agents/factcheck` and set the two scopes most checks read:
+Create the config file `.agents/factcheck` (a TOML file with no
+extension) and set the two scopes most checks read:
 
 - `docs`: the files whose claims should hold today. Leave out files that
   record the past, such as a changelog or release notes, because they
   name files and commands that no longer exist on purpose.
 - `pages`: the files that follow one page layout, if any do. The
-  bundled page checks read this scope, and so do the core `generated`,
+  bundled plugins `contents`, `dates` and `siblings` read this scope, and so do the core `generated`,
   `docrefs`, `review-age` and `caps` checks.
 
 Exclude generated and vendored markdown with `[scopes] exclude`. The
@@ -69,9 +74,11 @@ finding came from which check.
 
 A reasonable order, from the fewest false findings to the most:
 
-1. Checks that read a source of truth you already have: `recipes` if the
-   repository has a justfile, `skills` and `skill-files` if it keeps
-   agent skills (`[skills] dirs`).
+1. Checks that read a source of truth you already have. These already
+   run, but need config if your files are not where they look by
+   default: `recipes` reads the root `justfile`, and `skills` and
+   `skill-files` read `.agents/skills` unless `[skills] dirs` names
+   other directories.
 2. `paths` (`[paths] enable = true`). Its findings are REVIEW only, so
    it never fails a run. Mark a name that is meant not to resolve with
    `<!-- path-ok: reason -->`.
@@ -80,11 +87,13 @@ A reasonable order, from the fewest false findings to the most:
    Contents list, `siblings` a condensed copy of each long page. A
    bundled plugin for a convention you don't keep reports every page.
 4. Checks that need you to describe the repository, such as `counts`,
-   `commands`, `pins` and `mirrors`. Each needs config before it reports
+   `commands`, `pins` (named regions of a document, unrelated to the
+   revision pin above) and `mirrors`. Each needs config before it reports
    anything; the README's checks table lists the keys.
 
 After turning a check on, confirm it can report something on your docs:
-break one real line and run the check by name. A check whose config
+introduce one error the check should catch in a real page, such as a
+link to a missing file or a wrong count, and run the check by name. A check whose config
 points at the wrong files reports nothing, and that run looks the same
 as a clean one.
 

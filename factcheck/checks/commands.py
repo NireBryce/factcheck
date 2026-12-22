@@ -1,5 +1,6 @@
-"""commands: a doc's mention of a program's own subcommand names a real
-path in its command tree -- `recipes`, for a CLI.
+"""commands: checks that each subcommand a doc mentions exists where the
+doc puts it in the program's command tree. It does for a CLI what the
+`recipes` check does for a justfile.
 
 Moving `validate` under `manage` leaves every prose mention of `PROG
 validate` naming words that exist, just not where the prose put them. This

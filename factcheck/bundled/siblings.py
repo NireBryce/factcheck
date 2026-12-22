@@ -46,10 +46,9 @@ PAIR_SEE = ("a long page needs a condensed `<page>-for-agents.md` sibling or "
 REVIEWED_LINE = re.compile(
     r'^_Sibling reviewed: (\d{4}-\d{2}-\d{2})\s*(?:--|—)\s*(\S.*?)_\s*$')
 
-# Exempt from *requiring* a sibling (each may still have one). Empty:
-# the lessons tree and the `-history.md` pages of the repo this was
-# extracted from both used to sit here, and a default naming one repo's
-# conventions belongs in that repo's config (#20).
+# Exempt from requiring a sibling (an exempt page may still have one).
+# Empty by default: which pages are exempt is a repo convention, so it
+# belongs in that repo's config.
 DEFAULT_EXEMPT = ()
 
 
@@ -84,10 +83,11 @@ def _words(text):
 
 
 def _reviewed(text):
-    """The sibling's reviewed date and reason, or (None, None). Read from
-    the same head-of-file window as `last_modified` so the two lines stay
-    visually adjacent. A line whose date isn't a real day gives
-    (False, raw-date): present, but no date to honour."""
+    """The sibling's reviewed date and reason, or (None, None). Reads the
+    first 8 lines, two more than `last_modified` reads, because the
+    reviewed line sits under the last-modified line. A line whose date
+    isn't a real day gives (False, raw-date): present, but no date to
+    honour."""
     from .dates import parse_date
     for line in text.splitlines()[:8]:
         m = REVIEWED_LINE.match(line)

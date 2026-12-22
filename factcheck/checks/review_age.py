@@ -30,7 +30,8 @@ Several kinds of dated line can be watched at once with an array of
 tables, `[[review-age]]`, each taking the same keys.
 
 Findings:
-- REVIEW, one per page: the due entries, their dates and the action.
+- **REVIEW-AGE** (REVIEW, never fails a run), one per page: the due
+  entries, their dates and the action.
 - **REVIEW-AGE CONFIG** (hard): a pattern that isn't a string, doesn't
   compile or has no `date` group; a watch that sets other keys but no
   pattern, or isn't a table; a `days` that isn't a whole number 0 or

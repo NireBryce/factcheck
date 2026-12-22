@@ -61,7 +61,8 @@ A page of **1,000 words or more** needs either a `<page>-for-agents.md`
 sibling (for a long explanatory page) **or** a `## Quick facts` section
 as its first section after Contents (for a compact or procedural page).
 Merge a pair into one page when the sibling grows past about 45% of the
-source, or when the two usually change together.
+source, or when the two usually change together (45% is guidance; the
+REVIEW finding starts at 50%).
 
 - Fragments are fine here: `-for-agents` pages are exempt from the
   complete-sentence rule in `AGENTS.md`.

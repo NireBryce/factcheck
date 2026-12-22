@@ -52,7 +52,7 @@ fi
 hooks=$(git -C "$root" config --get core.hooksPath 2>/dev/null)
 if [ -z "$hooks" ]; then
     if git -C "$root" config core.hooksPath .githooks 2>/dev/null; then
-        echo "core.hooksPath: was unset, now .githooks (commit-msg, pre-push)"
+        echo "core.hooksPath: was unset, now .githooks (commit-msg, pre-commit, pre-push)"
     else
         echo "core.hooksPath: unset, and setting it failed -- run: git config core.hooksPath .githooks"
     fi
