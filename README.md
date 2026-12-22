@@ -565,29 +565,40 @@ It makes two more comparisons:
   comparison. It is off by default, because two sections on one topic can
   use the same words without repeating each other.
 
+These are all the settings. Each has its default value here, except
+`enable` and `paraphrase`, which are off by default:
+
 ```toml
 [restatement]
 enable = true
+min-words = 12          # prose: report two docs sharing this many words
+code = true             # compare fenced code
+code-min-lines = 10
+code-ratio = 0.8
 paraphrase = true
-paraphrase-min = 0.45   # the default; report a pair at this score or above
+paraphrase-min = 0.45   # report two sections at this score or above
+top = 15                # the most pairs each comparison reports
+siblings = false        # true also compares <page> / <page>-for-agents pairs
+exempt-pairs = []       # [regex, regex] pairs of file paths to leave out
 ```
 
 The paraphrase comparison gives each pair of sections a similarity score
 from 0 to 1 (tf-idf cosine similarity). A word that few sections use
-raises the score more than a word that many use. The comparison works on
-these terms:
+raises the score more than a word that many use. The comparison reads
+sections and words this way:
 
 - A section is the text under one `##` to `######` heading, up to the next
   heading of any level. Sections with fewer than 15 distinct words are
-  left out, and so is text above the first such heading.
-- Backticked text and common words such as "the" are ignored, and simple
-  endings are trimmed, so "loads" matches "loaded".
-- A short summary of a long section scores low, so a clean run does not
-  rule out every summary.
+  left out, and so is text under a `#` heading or above the first heading.
+- Backticked text and common words such as "the" are ignored. The endings
+  `-ing`, `-es`, `-ed` and `-s` are trimmed where at least four letters
+  remain, so "loads" matches "loaded".
 
-`top` (default 15) limits how many pairs each of the three comparisons
-reports. A pair of files that `exempt-pairs` matches is left out of all
-three. The wiki's guide
+A short summary of a long section scores low, so a clean run does not rule
+out every summary.
+
+A pair of files that `exempt-pairs` matches is left out of all three
+comparisons. The wiki's guide
 [Finding retold passages](wiki/guides/finding-retold-passages.md) shows a
 finding, says how to choose `paraphrase-min`, and lists what the
 comparison misses.

@@ -21,9 +21,9 @@ fix is weighed and put off.
 ## restatement: paraphrase compares every pair of sections
 
 [Finding retold passages](../guides/finding-retold-passages.md) explains
-this comparison. With `paraphrase = true`, the `restatement` check
-compares every section (the text under one H2 to H6 heading) with every
-section of the other docs by tf-idf cosine similarity
+the `restatement` check's paraphrase comparison. With `paraphrase = true`,
+the check compares every section (the text under one H2 to H6 heading)
+with every section of the other docs by tf-idf cosine similarity
 (`paraphrase_overlaps` in `factcheck/checks/restatement.py`). The time
 it takes grows with the square of the number of sections.
 

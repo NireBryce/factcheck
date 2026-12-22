@@ -12,10 +12,24 @@ This page explains the paraphrase comparison of the `restatement` check,
 which reports two sections that explain the same thing in different
 sentences. When a fact is written in two places, a later change can update
 one and miss the other. The README's
-[`restatement`](../../README.md#restatement) section lists every setting.
+[`restatement`](../../README.md#restatement) section lists every setting of
+the check.
+
+## Quick facts
+
+- Set `enable = true` and `paraphrase = true` under `[restatement]` to turn
+  the comparison on. Its findings are REVIEW findings, which never fail a
+  run.
+- It scores two sections in different files from 0 to 1 by the words they
+  share, in any order, and reports a pair at `paraphrase-min` (0.45) or
+  above.
+- For a pair that overlaps on purpose, add the two files to `exempt-pairs`.
+- It misses a short summary of a long section, the same facts in different
+  words, and sections with fewer than 15 distinct words.
 
 ## Contents
 
+- [Quick facts](#quick-facts)
 - [Turn it on](#turn-it-on)
 - [An example](#an-example)
 - [How the score is computed](#how-the-score-is-computed)
@@ -73,14 +87,16 @@ The finding gives the heading and line of both sections, and their score.
 
 ## How the score is computed
 
-1. The check splits each file of the `docs` scope into sections. A section
-   is the text under one `##` to `######` heading, up to the next heading
-   of any level, so a subsection is compared on its own. Fenced code, the
-   Contents list, marked blocks and generated regions are left out.
+1. The check splits each file of the `docs` scope (the files that the
+   `[scopes] docs` config key lists) into sections. A section is the text
+   under one `##` to `######` heading, up to the next heading of any level,
+   so a subsection is compared on its own. Fenced code, the Contents list,
+   marked blocks and generated regions are left out.
 2. It reduces each section to a list of words. It lowercases them, drops
    backticked text and common words such as "the", and trims the endings
-   `-ing`, `-es`, `-ed` and `-s`. A section with fewer than 15 distinct
-   words left is not compared.
+   `-ing`, `-es`, `-ed` and `-s` where at least four letters remain. The
+   heading's own words are not counted. Link addresses and HTML comments
+   are. A section with fewer than 15 distinct words left is not compared.
 3. It weights each word. A word counts for more when the section repeats
    it and when few other sections use it. A word that every section uses
    counts for nothing.
@@ -123,12 +139,15 @@ A `<page>.md` and its `<page>-for-agents.md` sibling are skipped unless
 
 `paraphrase-min` is the lowest score reported, 0.45 by default. Start
 there and read the findings from the top, because they are listed with the
-highest score first. When you reach the score below which the pairs only
-share a topic, set `paraphrase-min` just above it. This repository uses
-0.5; `.agents/factcheck` says why beside the setting.
+highest score first. Then set `paraphrase-min` a little below the lowest
+score of a pair that did retell the same facts. To look for retellings that
+score under 0.45, lower the setting for one run. This repository uses 0.5;
+`.agents/factcheck` says why beside the setting.
 
-The check reports at most `top` pairs (15 by default). If it reports
-exactly that many, there may be more: raise `top` to see them.
+The paraphrase comparison reports at most `top` pairs (15 by default). Its
+findings are the ones whose message starts with `paraphrase:`. If there are
+exactly `top` of them, there may be more: raise `top` to see them. The
+prose and code comparisons each have the same limit.
 
 A score depends on every section in the `docs` scope, because the word
 weights do. Adding or removing docs can move a pair across the threshold
@@ -139,11 +158,12 @@ without an edit to either section.
 - **A short summary of a long section.** The long section has many words
   the summary lacks, so the score is low.
 - **The same facts in different vocabulary.** Two sections match only on
-  words they share. "Delete" does not match "remove".
+  words they share. "Delete" does not match "remove". Some forms of one
+  word do not match either, such as "release" and "releases".
 - **Two sections in the same file.** Only sections in different files are
   compared.
-- **Short sections, and text above the first `##` heading.** Neither is
-  compared.
+- **Short sections, and text under a `#` heading or above the first
+  heading.** None of these is compared.
 - **A very small set of docs.** With only two sections long enough to
   compare, every word they share is in every section and counts for
   nothing, so the score is 0 even when they are identical.
