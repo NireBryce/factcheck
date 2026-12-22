@@ -22,7 +22,8 @@ theirs. A page whose block markers are malformed is matched whole; the
 
 A `<page>.md` / `<page><suffix>.md` sibling pair (the `siblings` check's
 convention) restates its source densely on purpose, so it is held back
-unless `siblings = true`; counting it would bury every real hit.
+unless `siblings = true`; counting it would fill the `top` list with pairs
+that are meant to overlap.
 
     [restatement]
     enable = true

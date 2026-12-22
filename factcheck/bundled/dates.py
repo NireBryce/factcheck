@@ -29,8 +29,7 @@ POSITIONS = ('top', 'bottom')
 def line_regex(cfg):
     """The configured line template as a whole-line regex; `{date}` in the
     template is where the YYYY-MM-DD group goes. Anchored to the whole
-    line: a stray trailing word or missing underscore is exactly the kind
-    of drift the check exists to catch."""
+    line, so a stray trailing word or a missing underscore is a finding."""
     tpl = cfg.section('dates').get('line', DEFAULT_LINE)
     return re.compile('^' + re.escape(tpl).replace(re.escape('{date}'), DATE)
                       + r'\s*$')

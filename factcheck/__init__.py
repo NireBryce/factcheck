@@ -1,8 +1,9 @@
 """factcheck: checks the claims a project's documentation makes against the
 repository it documents.
 
-Docs drift silently: nothing about a rename, a deleted file, or a changed
-config reads the prose that describes it. factcheck extracts structured,
+Docs go out of date without any error: a rename, a deleted file or a
+changed config leaves the prose that describes it as it was, and nothing
+reports the difference. factcheck extracts structured,
 checkable facts from markdown (link targets, recipe mentions, page
 conventions, set-claims like "enrolls host X") and compares them against
 reality (the filesystem, a justfile, plugin-provided sources).

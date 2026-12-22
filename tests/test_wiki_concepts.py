@@ -3,8 +3,8 @@
 (plugins/wiki_concepts.py).
 
 Each test builds a small repo in a temp directory with the two concept
-pages and the files their entries point at, breaks one thing on purpose,
-and asserts the check or the script notices. The lint check imports
+pages and the files their entries point at, breaks one thing, and
+asserts that the check or the script reports it. The lint check imports
 factcheck, which a bare python3 lacks, so this stubs the two names it uses
 (Finding, check) inside a scoped sys.modules patch, so the real factcheck other tests
 import is untouched. Pure stdlib; scripts/check runs it.

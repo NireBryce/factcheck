@@ -3,8 +3,8 @@
 `links` covers the reliable half of "a doc names a file that isn't
 there": a markdown link target either resolves or it doesn't. This check
 covers the other half, a filename written in backticks with no link
-(`hosts.nix`, `scripts/check`), which is common in prose and genuinely
-ambiguous to judge mechanically:
+(`hosts.nix`, `scripts/check`), which is common in prose and hard for a
+program to judge:
 
   - historical names are often kept on purpose, to explain a rename or a
     removal, and will never resolve;

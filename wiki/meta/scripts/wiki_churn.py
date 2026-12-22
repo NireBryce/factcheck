@@ -88,9 +88,9 @@ def churn(root, since=None):
             touched_this_commit.add(path)
             added = match.group('added')
             deleted = match.group('deleted')
-            # '-' means git considers the file binary; not a real case for
-            # wiki/*.md, but numstat's own escape hatch, so honor it as 0
-            # rather than crashing on int().
+            # '-' means git considers the file binary. A wiki/*.md file
+            # should never be binary, but numstat can print '-', so count
+            # it as 0 rather than crashing on int().
             stats[path]['added'] += int(added) if added != '-' else 0
             stats[path]['deleted'] += int(deleted) if deleted != '-' else 0
     flush()

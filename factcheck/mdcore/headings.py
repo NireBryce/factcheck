@@ -1,4 +1,4 @@
-"""Heading iteration that knows about fenced code blocks."""
+"""Heading iteration that skips lines inside fenced code blocks."""
 import re
 
 from . import fences

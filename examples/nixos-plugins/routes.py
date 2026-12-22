@@ -1,13 +1,13 @@
 """routes: every routed URL mentioned in the docs resolves to a real path
 prefix in the reverse proxy's config.
 
-Narrow on purpose: it catches a route renamed or removed out from under a
-doc that still names the old prefix -- not which of handle/handle_path a
-doc claims, that nuance shows up in enough different phrasings that
-matching it reliably would cost more false positives than it's worth.
-Mentions match two shapes: the full FQDN form, or a backticked
-`.../name/` shorthand -- deliberately NOT a bare `/name/`, which would
-also hit ordinary filesystem paths like `/root/`.
+The check is narrow: it reports a route that was renamed or removed
+while a doc still names the old prefix. It does not check which of
+handle/handle_path a doc claims, because docs phrase that in too many
+ways to match without false positives. Mentions match two shapes: the
+full FQDN form, or a backticked `.../name/` shorthand. A bare `/name/`
+is not matched, because it would also match ordinary filesystem paths
+like `/root/`.
 
 Config (`[routes]`):
 

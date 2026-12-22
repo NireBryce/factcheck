@@ -1,25 +1,27 @@
-"""siblings: the two-audience page split, guarded.
+"""siblings: a long page and its condensed sibling stay in step.
 
-A long page written for a human and its compressed sibling written for
-something loading it mid-task are *deliberate* duplication -- which is
-exactly why it is the one duplication worth a mechanical staleness guard:
-the split is only as good as the check under it.
+A long page written for a human reader can have a condensed sibling,
+`<page>-for-agents.md`, for an agent that loads it mid-task. The two
+state the same facts by design, so this check compares their dates to
+catch an edit made to one and not the other.
 
-- **stale** is the guard: both pages carry a last-modified line (checked
-  for shape by `dates`), so a sibling dated EARLIER than its source means
-  the source was edited and the sibling wasn't -- one fact, two copies,
-  one of them now lying. Equal dates pass: that's the same-change edit
-  the convention asks for.
-- An older sibling is satisfied by a reviewed-line dated at or after the
-  source's -- how an edit with genuinely nothing to sync gets landed
-  without either lying about the sibling's date or leaving the run red.
-  The reason is mandatory and the date can't be in the future: a forged
-  future date would silence this pair permanently.
+- **stale**: both pages carry a last-modified line (its shape is checked
+  by `dates`). A sibling dated earlier than its source means the source
+  was edited and the sibling was not, so the sibling may now state a
+  fact that is no longer true. Equal dates pass, because that is the
+  edit made in the same change that the convention asks for.
+- An older sibling also passes when it carries a reviewed line dated on
+  or after the source's date. That line records an edit to the source
+  that needed nothing in the sibling, without changing the sibling's own
+  date and without failing the run. The line needs a reason, and its
+  date cannot be in the future, because a future date would keep the
+  pair from ever being reported.
 - **missing**: a page over the word line with no sibling and no folded
   first section.
-- **budget** is REVIEW only -- the point of a sibling is density, and a
-  page that is mostly commands has a floor no editing gets under. Losing
-  a fact to hit a number is the worse outcome."""
+- **budget** is REVIEW only. A sibling exists to be dense, but a page
+  that is mostly commands cannot be shortened below a certain length,
+  and dropping a fact to meet a word count is worse than going over
+  it."""
 import datetime
 import re
 
@@ -38,11 +40,11 @@ PAIR_SEE = ("a long page needs a condensed `<page>-for-agents.md` sibling or "
             "links the other, and a sibling without its source is renamed "
             "or deleted")
 
-# The escape hatch: written on the sibling, under its last-modified line:
+# The reviewed line, written on the sibling under its last-modified line:
 #     _Sibling reviewed: 2026-09-11 -- header reorder, no facts moved_
 # It means someone read the source as of that date and confirmed nothing
-# here needs to change. A reason is mandatory -- "reviewed" with nothing
-# after it is the silent bump wearing a badge.
+# here needs to change. A reason is required, because a bare "reviewed"
+# would let someone pass the check without saying what they checked.
 REVIEWED_LINE = re.compile(
     r'^_Sibling reviewed: (\d{4}-\d{2}-\d{2})\s*(?:--|—)\s*(\S.*?)_\s*$')
 
@@ -86,8 +88,8 @@ def _reviewed(text):
     """The sibling's reviewed date and reason, or (None, None). Reads the
     first 8 lines, two more than `last_modified` reads, because the
     reviewed line sits under the last-modified line. A line whose date
-    isn't a real day gives (False, raw-date): present, but no date to
-    honour."""
+    isn't a real day gives (False, raw-date): the line is present, but
+    has no usable date."""
     from .dates import parse_date
     for line in text.splitlines()[:8]:
         m = REVIEWED_LINE.match(line)

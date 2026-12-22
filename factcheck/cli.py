@@ -99,8 +99,8 @@ def _findings_of(name, c, result):
     """`result` as a list of Findings, or _BadCheckResult naming the check.
 
     A plugin that cannot import factcheck (a stdlib-only hook module) can
-    hand back plain strings, and a check that forgets `return` hands back
-    None. Without this, the run died later in `see_lines` with an
+    hand back plain strings, and a check with no `return` statement hands
+    back None. Without this, the run died later in `see_lines` with an
     AttributeError that named neither the check nor its plugin."""
     where = f"check {name!r} ({c.fn.__module__}.{c.fn.__qualname__})"
     want = "; a check must return a list of factcheck.findings.Finding"
@@ -186,9 +186,9 @@ def _run_checks(cmd, root, cfg, skip, out):
     all_findings = []
     no_git = []
     # A check named as the command while switched off would fall through
-    # the loop and read as "no findings" -- a false claim, the wrong-repo
-    # green in miniature. The aggregate stays silent (the config is the
-    # record); a direct invocation is refused loudly, like a check that
+    # the loop and print as "no findings", although the check never ran.
+    # `check` leaves it out without a line (the config records it); a run
+    # of that check by name is refused with exit 2, like a check that
     # could not run.
     if cmd != 'check' and (cmd in disabled or cmd in skip):
         how = ('[checks] disabled' if cmd in disabled else '--skip')
@@ -370,9 +370,10 @@ def main(argv=None, out=None):
         out.write(RENAMED[cmd] + '\n')
         return 2
     # A fixer a plugin registers is known only once the plugins load, and
-    # its arguments are files, not the root. So for a name no built-in
-    # knows, whose first argument is not a directory (the root a plugin
-    # check may take), load the plugins from the root a fixer uses first.
+    # its arguments are files, not the root. So for a name that is not a
+    # built-in check, fixer or pin tool, and whose first argument is not a
+    # directory (the root a plugin check may take), load the plugins from
+    # the root a fixer uses first.
     plugins_loaded = False
     if (cmd not in ('check', 'checks') and cmd not in registry.CHECKS
             and cmd not in fixers.FIXERS and cmd not in PIN_TOOLS
@@ -506,8 +507,8 @@ def _pin_tool(cmd, root, cfg, args, out):
     if 'contains' not in pin:
         span = pins_mod.span_text(lines, lo, hi).splitlines()
         if 'heading' in pin:
-            # The heading line is already guarded by the heading selector
-            # itself; tripwire on the body's first line instead.
+            # The heading selector already requires the heading line, so
+            # `contains` names the body's first line instead.
             span = span[1:]
         first = next((l.strip() for l in span if l.strip()), '')
         if first:

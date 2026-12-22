@@ -11,8 +11,8 @@ not depend on the clone: CI runs it over a PR's own commits.
 The match mirrors commit-msg's pattern (`Claude`, then optionally a model
 name and/or an `<email>`), with the key matched case-insensitively, as
 git treats trailer keys. Only trailers naming Claude are judged; any
-other agent's name-only trailer passes, since no check can know which
-agent wrote a commit.
+other agent's name-only trailer passes, since nothing in a commit says
+which agent wrote it.
 
 Range, not history: existing commits keep their labels, so this is only
 pointed at the commits under review. In CI that is `HEAD^1..HEAD^2` of
