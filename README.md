@@ -32,8 +32,8 @@ listing every script. It compares them with the filesystem, a justfile,
 skill directories, or any other source a plugin can read.
 
 When someone renames or deletes a file, or changes a config value, git
-does not check the prose that mentions it, so a stale mention stays until
-a reader notices it. factcheck finds those mentions.
+does not check the prose that mentions it. Without factcheck, a stale
+mention stays until a reader notices it. factcheck finds those mentions.
 
 It uses only the Python standard library (3.11 or newer) and runs
 straight from a checkout with no install step. That lets it run in

@@ -39,9 +39,10 @@ describe the code directly beside them.
   write "last checked `<date>`, not confirmed since".
 - **For kind 3:** a name in prose stays as written when the thing it
   names is renamed. factcheck reports a stale file path or skill name, but
-  no check reports the old name of a check or a config key in prose.
-  Before renaming or removing a check, a config key or a module, search
-  the whole repository for the exact name, including docs and examples.
+  no check that this repository turns on reports the old name of a check
+  or a config key in prose. Before renaming or removing a check, a config
+  key or a module, search the whole repository for the exact name,
+  including docs and examples.
 - **For kind 4:** don't write the value down. Point at the file or
   command instead (`factcheck checks` lists the checks), or list the
   items by name and leave out the number. Keep a number only when the

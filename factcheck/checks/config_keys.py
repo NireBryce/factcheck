@@ -2,10 +2,10 @@
 
 A check reads its settings with `cfg.section(name).get(key, default)`, so
 when a key is misspelled or renamed, that check runs with its default and
-gives no error. `config-keys` reports the key instead: it compares the
+gives no error. `config-keys` reports the key: it compares the
 config with the keys that checks and fixers declare with `reads=`
 (`registry.check`, `fixers.fixer`), plus the sections factcheck itself
-reads (`CORE`), and reports the rest.
+reads (`CORE`). A section or key that is in neither is a finding.
 
 Only the top two levels are compared: a section, and the keys of a
 section that is a table or an array of tables. A value nested deeper,

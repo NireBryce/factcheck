@@ -2,10 +2,11 @@
 repository it documents.
 
 When a rename, a deleted file or a changed config makes a doc wrong, git
-and the markdown renderer give no error. factcheck does: it extracts
-structured, checkable facts from markdown (link targets, recipe mentions,
-page conventions, set-claims like "enrolls host X") and compares them
-against reality (the filesystem, a justfile, plugin-provided sources).
+and the markdown renderer give no error. factcheck reports many of these
+mistakes: it extracts structured, checkable facts from markdown (link
+targets, recipe mentions, page conventions, set-claims like "enrolls host
+X") and compares them against reality (the filesystem, a justfile,
+plugin-provided sources).
 
 Layout:
 

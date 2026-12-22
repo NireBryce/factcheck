@@ -203,20 +203,21 @@ inside fenced code is a REVIEW. ...
 ## A problem stated as if the tool still has it
 
 These passages are from this repository's own docs. They were rewritten on
-2026-12-22, after the user pointed out the one in the README. Each
-"before" states a problem in the present tense beside text about the tool
-that solves it. A reader takes "nothing reports it" to include that tool,
-and concludes that the tool is broken.
+2026-12-22, after the user pointed out the one in the README. Most of the
+"before" passages state a problem in the present tense beside text about
+the tool that reports it. A reader takes "nothing reports it" to include
+that tool, and concludes that the tool is broken.
 
 To fix one, name what stays silent (git, the renderer, another program) or
 give the condition ("in a repository without factcheck"), then say what
 the tool does. Keep a sentence such as "nothing runs `fix-blocks` for you"
 when it describes something the tool really does not do.
 
-**Nothing reports it.** Each "before" stands next to a sentence saying
+**The silent tool is not named.** Each "before" stands next to a sentence saying
 what factcheck does.
 
-In `README.md`: the rewrite names git as the tool that gives no error.
+In `README.md`: the rewrite names git as the tool that does not check, and
+limits the problem to "without factcheck".
 
 Before:
 
@@ -230,8 +231,8 @@ After:
 
 ```
 When someone renames or deletes a file, or changes a config value, git
-does not check the prose that mentions it, so a stale mention stays until
-a reader notices it. factcheck finds those mentions.
+does not check the prose that mentions it. Without factcheck, a stale
+mention stays until a reader notices it. factcheck finds those mentions.
 ```
 
 In `book/src/introduction.md`: the rewrite limits the problem to "a
@@ -256,7 +257,7 @@ wrong claim when the change is committed, and exits with status 1.
 ```
 
 In `factcheck/__init__.py`: the rewrite names the tools that give no
-error, then says that factcheck does.
+error, then says what factcheck reports.
 
 Before:
 
@@ -273,10 +274,11 @@ After:
 
 ```
 When a rename, a deleted file or a changed config makes a doc wrong, git
-and the markdown renderer give no error. factcheck does: it extracts
-structured, checkable facts from markdown (link targets, recipe mentions,
-page conventions, set-claims like "enrolls host X") and compares them
-against reality (the filesystem, a justfile, plugin-provided sources).
+and the markdown renderer give no error. factcheck reports many of these
+mistakes: it extracts structured, checkable facts from markdown (link
+targets, recipe mentions, page conventions, set-claims like "enrolls host
+X") and compares them against reality (the filesystem, a justfile,
+plugin-provided sources).
 ```
 
 In `factcheck/checks/counts.py`: the rewrite says what git does not
@@ -321,10 +323,50 @@ After:
 ```
 A check reads its settings with `cfg.section(name).get(key, default)`, so
 when a key is misspelled or renamed, that check runs with its default and
-gives no error. `config-keys` reports the key instead: it compares the
+gives no error. `config-keys` reports the key: it compares the
 config with the keys that checks and fixers declare with `reads=`
 (`registry.check`, `fixers.fixer`), plus the sections factcheck itself
-reads (`CORE`), and reports the rest.
+reads (`CORE`). A section or key that is in neither is a finding.
+```
+
+In `book/src/keeping-copies-in-step.md`: the original said that copies
+drift, but not that git stays silent about it. The rewrite says both, then
+says what factcheck does.
+
+Before:
+
+```
+A copy edited by hand drifts from
+its original the first time someone changes one and forgets the other.
+factcheck reports a copy that differs from its source, and its fixers
+rewrite the copy from the source when you run them.
+```
+
+After:
+
+```
+A copy stops matching its
+original the first time someone changes one and forgets the other, and git
+does not report the difference. factcheck does: it reports a copy that
+differs from its source, and its fixers rewrite the copy from the source
+when you run them.
+```
+
+In `book/src/generating-a-table.md`: the rewrite says that git does not
+report the wrong table. The next sentences say what factcheck does.
+
+Before:
+
+```
+Written by hand, such a table is wrong from the first
+script someone adds without updating it.
+```
+
+After:
+
+```
+Written by hand, such a table is wrong as soon as
+someone adds a script without updating it, and git does not report that.
 ```
 
 **The silent tool is named, but easy to miss.**
@@ -411,46 +453,8 @@ page could be written, reviewed and merged but never published. This check
 reports each such file (BOOK UNLISTED).
 ```
 
-**The problem is stated as certain to happen.** Each rewrite gives the
-condition the problem depends on, or says what is missing.
-
-In `book/src/keeping-copies-in-step.md`: the rewrite adds the condition
-"if nobody compares the copies".
-
-Before:
-
-```
-A copy edited by hand drifts from
-its original the first time someone changes one and forgets the other.
-factcheck reports a copy that differs from its source, and its fixers
-rewrite the copy from the source when you run them.
-```
-
-After:
-
-```
-If nobody compares the copies, they
-stop matching the first time someone changes one and forgets the other.
-factcheck compares them: it reports a copy that differs from its source,
-and its fixers rewrite the copy from the source when you run them.
-```
-
-In `book/src/generating-a-table.md`: the rewrite adds the condition "and
-nobody checks it".
-
-Before:
-
-```
-Written by hand, such a table is wrong from the first
-script someone adds without updating it.
-```
-
-After:
-
-```
-If such a table is written by hand and nobody checks
-it, it is wrong as soon as someone adds a script without updating it.
-```
+**The text does not say which problems are reported.** No tool is mentioned
+beside these two.
 
 In `.agents/skills/fact-hygiene/SKILL.md`: the rewrite says what is
 missing, which is an error.
@@ -484,7 +488,8 @@ After:
 ```
 a name in prose stays as written when the thing it
 names is renamed. factcheck reports a stale file path or skill name, but
-no check reports the old name of a check or a config key in prose.
+no check that this repository turns on reports the old name of a check
+or a config key in prose.
 ```
 
 **A closed gap is told as a story.** The rewrite says what each check does

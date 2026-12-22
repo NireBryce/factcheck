@@ -9,9 +9,9 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 Some docs restate facts the repository already holds: a table of the
 scripts under `scripts/`, of the services a config runs, of the checks
-a tool registers. If such a table is written by hand and nobody checks
-it, it is wrong as soon as someone adds a script without updating it. A
-*generated region* is a table that a plugin renders from those facts.
+a tool registers. Written by hand, such a table is wrong as soon as
+someone adds a script without updating it, and git does not report that.
+A *generated region* is a table that a plugin renders from those facts.
 factcheck's `generated` check fails while the table differs from what the
 plugin renders, and the `fix-generated` fixer rewrites it.
 
