@@ -1,6 +1,6 @@
 # Known limits
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -26,8 +26,8 @@ the other docs by tf-idf cosine similarity
 (`paraphrase_overlaps` in `factcheck/checks/restatement.py`). The time
 it takes grows with the square of the number of sections.
 
-Measured on 2026-12-21, with the comparison run directly and
-`restatement` forced on:
+Measured on 2026-12-21 with factcheck at 127af67, calling the
+comparison functions directly with `restatement` forced on:
 
 | repository | docs | sections | pairs | paraphrase | prose | code |
 |---|---|---|---|---|---|---|
