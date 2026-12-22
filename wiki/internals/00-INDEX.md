@@ -25,5 +25,7 @@ common changes.
   core check or a bundled plugin, from the module to the README row.
 - [maintaining-the-book.md](maintaining-the-book.md) says where the
   book lives, what checks it, and how to build and change it.
+- [known-limits.md](known-limits.md) lists limits in the checks that
+  are accepted for now, with the fix considered and when to revisit it.
 
 See also: [../00-INDEX.md](../00-INDEX.md)
