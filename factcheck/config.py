@@ -73,11 +73,12 @@ class Config:
         """The files scope `name` resolves to: sorted, deduplicated, no
         symlinks, nothing under .git, nothing an exclude claims."""
         scopes = self.data.get('scopes', {})
-        includes = [glob_regex(p)
-                    for p in scopes.get(name, DEFAULT_SCOPE)]
-        excludes = [glob_regex(p) for p in scopes.get('exclude', [])]
-        excludes += [glob_regex(p)
-                     for p in scopes.get(f'{name}-exclude', [])]
+        includes = [glob_regex(pattern)
+                    for pattern in scopes.get(name, DEFAULT_SCOPE)]
+        excludes = [glob_regex(pattern)
+                    for pattern in scopes.get('exclude', [])]
+        excludes += [glob_regex(pattern)
+                     for pattern in scopes.get(f'{name}-exclude', [])]
         out = {}
         for rel_posix, path in self._files():
             if any(rx.match(rel_posix) for rx in excludes):

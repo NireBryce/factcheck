@@ -17,9 +17,9 @@ def iter_headings(text):
     for _, line, in_fence in fences.iter_lines(text):
         if in_fence:
             continue
-        m = HEADING.match(line)
-        if m:
-            yield len(m.group(1)), m.group(2)
+        match = HEADING.match(line)
+        if match:
+            yield len(match.group(1)), match.group(2)
 
 
 def first_section(text):

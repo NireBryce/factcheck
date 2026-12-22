@@ -18,6 +18,7 @@ Layout:
 - `bundled`    bundled plugins: shipped checks a config turns on by name
 - `plugins`    loading out-of-tree check modules, which register via `@check`
 - `fixers`     the `@fixer` registry: commands that rewrite files
+- `pintool`    the `pin-gen` and `pin-show` commands
 - `textfile`   `read_text`, the UTF-8 reader checks and plugins use
 - `testing`    helpers for testing a check, shared with plugin tests
 - `gitfiles`   the list of git-tracked files

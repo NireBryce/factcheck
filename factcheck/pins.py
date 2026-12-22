@@ -26,13 +26,10 @@ AMBIGUOUS PIN rather than resolved to the first match. If it took the
 first match, a duplicate line added above the pinned one would move the
 pin without any finding.
 """
-import re
-
 from . import markers
 from .mdcore import fences
+from .mdcore.headings import HEADING
 from .textfile import NotText, read_text
-
-HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*$')
 
 SELECTOR_KEYS = ('line', 'start', 'heading', 'block')
 PIN_KEYS = {'id', 'file', 'contains', 'level', 'end', *SELECTOR_KEYS}
@@ -66,7 +63,7 @@ def parse_pin(pin, where):
             raise PinError(f"{where}: {key} must be a non-empty string",
                            'BAD PIN')
     where = f"pin {pin['id']!r}"
-    present = [k for k in SELECTOR_KEYS if k in pin]
+    present = [selector for selector in SELECTOR_KEYS if selector in pin]
     if len(present) != 1:
         raise PinError(f"{where}: exactly one of line/start/heading/block "
                        f"is required (got {present or 'none'})", 'BAD PIN')
@@ -75,8 +72,9 @@ def parse_pin(pin, where):
     if 'level' in pin and 'heading' not in pin:
         raise PinError(f"{where}: level needs heading", 'BAD PIN')
     for key in ('line', 'level'):
-        v = pin.get(key)
-        if key in pin and (isinstance(v, bool) or not isinstance(v, int)):
+        value = pin.get(key)
+        is_integer = isinstance(value, int) and not isinstance(value, bool)
+        if key in pin and not is_integer:
             raise PinError(f"{where}: {key} must be an integer", 'BAD PIN')
     for key in ('start', 'end', 'contains', 'block'):
         if key in pin and (not isinstance(pin[key], str) or not pin[key]):
@@ -92,8 +90,8 @@ def parse_pin(pin, where):
 def parse(pins):
     """The `[[pins]]` tables, validated, ids unique."""
     out, seen = [], set()
-    for i, pin in enumerate(pins or []):
-        pin = parse_pin(pin, f"[[pins]] #{i + 1}")
+    for index, pin in enumerate(pins or []):
+        pin = parse_pin(pin, f"[[pins]] #{index + 1}")
         if pin['id'] in seen:
             raise PinError(f"duplicate pin id {pin['id']!r}", 'BAD PIN')
         seen.add(pin['id'])
@@ -110,8 +108,8 @@ def resolve(root, pin):
     path = root / pin['file']
     try:
         text = read_text(path)
-    except OSError as e:
-        raise PinError(f"{pin['file']}: {e.strerror or e}",
+    except OSError as os_error:
+        raise PinError(f"{pin['file']}: {os_error.strerror or os_error}",
                        'UNKNOWN PIN FILE')
     except NotText:
         raise PinError(f"{pin['file']}: not UTF-8 text") from None
@@ -135,7 +133,8 @@ def resolve(root, pin):
         return lo, hi, lines
 
     if 'start' in pin:
-        hits = [n for n, l in enumerate(lines, 1) if pin['start'] in l]
+        hits = [number for number, text_line in enumerate(lines, 1)
+                if pin['start'] in text_line]
         if not hits:
             raise PinError(f"{pin['file']}: start {pin['start']!r} "
                            f"matches no line")
@@ -147,8 +146,8 @@ def resolve(root, pin):
         lo = hits[0]
         if 'end' not in pin:
             return lo, lo, lines
-        after = [n for n, l in enumerate(lines[lo:], lo + 1)
-                 if pin['end'] in l]
+        after = [number for number, text_line in enumerate(lines[lo:], lo + 1)
+                 if pin['end'] in text_line]
         if not after:
             raise PinError(f"{pin['file']}: end {pin['end']!r} matches "
                            f"no line after {lo}")
@@ -164,9 +163,10 @@ def resolve(root, pin):
     for no, line, fenced in fences.iter_lines(text):
         if fenced:
             continue
-        m = HEADING.match(line)
-        if m and m.group(2).strip() == want and level in (None, len(m.group(1))):
-            matches.append((no, len(m.group(1))))
+        match = HEADING.match(line)
+        if (match and match.group(2).strip() == want
+                and level in (None, len(match.group(1)))):
+            matches.append((no, len(match.group(1))))
     label = f"heading {want!r}" + (f" at level {level}" if level else '')
     if not matches:
         raise PinError(f"{pin['file']}: no {label}")
@@ -179,8 +179,8 @@ def resolve(root, pin):
     for no, line, fenced in fences.iter_lines(text):
         if fenced or no <= lo:
             continue
-        m = HEADING.match(line)
-        if m and len(m.group(1)) <= lvl:
+        match = HEADING.match(line)
+        if match and len(match.group(1)) <= lvl:
             hi = no - 1
             break
     return lo, hi, lines

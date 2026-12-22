@@ -54,7 +54,7 @@ def mention_rx(exts):
     (`links.py:12`, `x.py:3-9`): the location is dropped, the file
     checked."""
     return re.compile(
-        r'`([\w./-]+(?:' + '|'.join(re.escape(e) for e in exts) + r'))'
+        r'`([\w./-]+(?:' + '|'.join(re.escape(ext) for ext in exts) + r'))'
         r'(?::\d+(?:-\d+)?)?`')
 
 
@@ -78,21 +78,21 @@ def all_suffixes(tracked):
     """Every `/tail` of every tracked path, so a lookup is a set probe
     rather than a scan of the whole tree per mention."""
     out = set()
-    for t in tracked:
-        parts = t.split('/')
-        for i in range(1, len(parts)):
-            out.add('/' + '/'.join(parts[i:]))
+    for path in tracked:
+        parts = path.split('/')
+        for depth in range(1, len(parts)):
+            out.add('/' + '/'.join(parts[depth:]))
     return out
 
 
 @check('paths', order=95,
        reads={'paths': ('enable', 'exts', 'ignore')})
 def check_paths(root, cfg):
-    s = cfg.section('paths')
-    if not s.get('enable'):
+    settings = cfg.section('paths')
+    if not settings.get('enable'):
         return []
-    rx = mention_rx(s.get('exts', DEFAULT_EXTS))
-    ignore = [re.compile(p) for p in s.get('ignore', [])]
+    rx = mention_rx(settings.get('exts', DEFAULT_EXTS))
+    ignore = [re.compile(regex) for regex in settings.get('ignore', [])]
     try:
         tracked = set(tracked_files(root))
     except NotAGitCheckout:
@@ -106,9 +106,9 @@ def check_paths(root, cfg):
         for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT or PATH_OK.search(line):
                 continue
-            for m in rx.finditer(line):
-                tok = m.group(1)
-                if any(r.search(tok) for r in ignore):
+            for match in rx.finditer(line):
+                tok = match.group(1)
+                if any(skipped.search(tok) for skipped in ignore):
                     continue
                 if not resolves(tok, tracked, suffixes):
                     findings.append(Finding(

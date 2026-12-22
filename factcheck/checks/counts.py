@@ -36,17 +36,19 @@ def register_counter(name):
 
 
 def _claim_patterns(noun, classes):
-    def w(word):
+    def quoted(word):
         return re.escape(word)
-    cls = '|'.join(w(c) for c in classes)
+    cls = '|'.join(quoted(name) for name in classes)
     return [
         # "all five hosts", "all 4 hosts" -> the total counter
-        (re.compile(rf'\ball ({NUM}) {w(noun)}\b', re.I), 'total'),
+        (re.compile(rf'\ball ({NUM}) {quoted(noun)}\b', re.I), 'total'),
         # "all three nixos hosts" -> that class's counter
-        (re.compile(rf'\ball ({NUM}) ({cls}) {w(noun)}\b', re.I), 'class'),
+        (re.compile(rf'\ball ({NUM}) ({cls}) {quoted(noun)}\b', re.I),
+         'class'),
         # "Two of the three nixos hosts" -> M only checked against N; N
         # against the class (what M counts is claim-specific prose)
-        (re.compile(rf'\b({NUM}) of the ({NUM}) ({cls}) {w(noun)}\b', re.I),
+        (re.compile(rf'\b({NUM}) of the ({NUM}) ({cls}) {quoted(noun)}\b',
+                    re.I),
          'of-class'),
     ]
 
@@ -72,22 +74,26 @@ def _counter_value(name, root, cfg):
        reads={'counts': ('noun', 'classes', 'source', 'counters',
                          'total-counter', '*-counter')})
 def check_counts(root, cfg):
-    s = cfg.section('counts')
-    noun = s.get('noun', 'hosts')
-    classes = [c.lower() for c in s.get('classes', ['nixos', 'darwin'])]
-    source = s.get('source', 'hosts.nix')
-    counters = {'total': s.get('total-counter', 'total')}
-    counters.update({c: s.get(f'{c}-counter', c) for c in classes})
+    settings = cfg.section('counts')
+    noun = settings.get('noun', 'hosts')
+    classes = [class_name.lower() for class_name
+               in settings.get('classes', ['nixos', 'darwin'])]
+    source = settings.get('source', 'hosts.nix')
+    counters = {'total': settings.get('total-counter', 'total')}
+    counters.update({
+        class_name: settings.get(f'{class_name}-counter', class_name)
+        for class_name in classes})
 
-    if not (s.get('counters') or any(name in COUNTERS
+    if not (settings.get('counters') or any(name in COUNTERS
                                      for name in counters.values())):
         # Nothing feeds the counts: the check is a no-op here, the same
         # way recipes is on a repo with no justfile.
         return []
     values = {key: _counter_value(name, root, cfg)
               for key, name in counters.items()}
-    if any(v is None for v in values.values()):
-        missing = sorted(k for k, v in values.items() if v is None)
+    if any(value is None for value in values.values()):
+        missing = sorted(key for key, value in values.items()
+                         if value is None)
         return [Finding(
             'NO COUNTER', source,
             f"no counter for {', '.join(missing)} -- register one from a "
@@ -97,14 +103,15 @@ def check_counts(root, cfg):
     for path in cfg.scope('docs'):
         text = read_text(path)
         for rx, kind in _claim_patterns(noun, classes):
-            for m in rx.finditer(text):
-                words = [g for g in m.groups() if g is not None]
+            for match in rx.finditer(text):
+                words = [group for group in match.groups()
+                         if group is not None]
                 if kind == 'total':
                     claimed, actual = _num(words[0]), values['total']
                     if claimed != actual:
                         findings.append(Finding(
                             'STALE', str(path),
-                            f"'{m.group(0)}' says {claimed} {noun} but "
+                            f"'{match.group(0)}' says {claimed} {noun} but "
                             f"{source} defines {actual}", sep='    '))
                 elif kind == 'class':
                     cls = words[1].lower()
@@ -112,7 +119,7 @@ def check_counts(root, cfg):
                     if claimed != actual:
                         findings.append(Finding(
                             'STALE', str(path),
-                            f"'{m.group(0)}' says {claimed} {cls} {noun} "
+                            f"'{match.group(0)}' says {claimed} {cls} {noun} "
                             f"but {source} defines {actual}", sep='    '))
                 else:
                     lead = _num(words[0])
@@ -120,11 +127,11 @@ def check_counts(root, cfg):
                     if lead > total:
                         findings.append(Finding(
                             'STALE', str(path),
-                            f"'{m.group(0)}' -- {lead} exceeds {total}",
+                            f"'{match.group(0)}' -- {lead} exceeds {total}",
                             sep='    '))
                     if total != values[cls]:
                         findings.append(Finding(
                             'STALE', str(path),
-                            f"'{m.group(0)}' says {total} {cls} {noun} but "
+                            f"'{match.group(0)}' says {total} {cls} {noun} but "
                             f"{source} defines {values[cls]}", sep='    '))
     return findings

@@ -40,9 +40,9 @@ chapter explains the same steps from the user's side.
    `<root>/factcheck.toml`, else defaults. A `ConfigError`, such as
    text that is not TOML, returns 2.
 4. Dispatches a fixer (`factcheck/fixers.py`) or a pin tool
-   (`pin-gen`, `pin-show`) if the command names one. A name no
-   built-in knows loads the plugins first, so a plugin's `@fixer` is
-   found too.
+   (`pin-gen`, `pin-show`, in `factcheck/pintool.py`) if the command
+   names one. A name no built-in knows loads the plugins first, so a
+   plugin's `@fixer` is found too.
    `fix-generated` loads the plugins itself, for their regions.
 5. Loads the plugins with `plugins.load` (`factcheck/plugins.py`): it
    validates each `[plugins] bundled` name against the bundled checks,

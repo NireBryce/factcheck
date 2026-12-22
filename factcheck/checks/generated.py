@@ -29,8 +29,9 @@ def fix_generated(root, cfg, files):
     except plugins.PluginConfigError as error:
         print(f"fix-generated: {error}")
         return 2
-    pages = [(Path(f) if Path(f).is_absolute() else Path.cwd() / f).resolve()
-             for f in files]
+    pages = [(Path(name) if Path(name).is_absolute()
+              else Path.cwd() / name).resolve()
+             for name in files]
     root = Path(root).resolve()
     for page in pages:
         if not page.is_file():
@@ -41,13 +42,14 @@ def fix_generated(root, cfg, files):
                   f"(file arguments resolve against the current directory)")
             return 2
     findings, notes = genregions.run(root, pages, write=True)
-    named = {p.relative_to(root).as_posix() for p in pages}
+    named = {named_page.relative_to(root).as_posix() for named_page in pages}
     # A region whose home page wasn't named isn't missing, just not asked
     # about.
-    findings = [f for f in findings
-                if not (f.tag == 'MISSING REGION' and f.path not in named)]
+    findings = [finding for finding in findings
+                if not (finding.tag == 'MISSING REGION'
+                        and finding.path not in named)]
     for line in notes:
         print(line)
-    for f in findings:
-        print(f)
+    for finding in findings:
+        print(finding)
     return 1 if findings else 0

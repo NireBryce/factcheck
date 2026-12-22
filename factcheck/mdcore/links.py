@@ -21,8 +21,8 @@ CODE_SPAN = re.compile(
     r'(?<!`)(?P=run)(?!`)', re.S)
 
 
-def _blank(m):
-    return re.sub(r'[^\n]', ' ', m.group(0))
+def _blank(match):
+    return re.sub(r'[^\n]', ' ', match.group(0))
 
 
 def prose(text):

@@ -18,10 +18,10 @@ def tracked_files(root):
     in the order `git ls-files` prints them. Raises NotAGitCheckout when
     git is missing or `root` is not inside a git checkout."""
     try:
-        r = subprocess.run(['git', '-C', str(root), 'ls-files', '-z'],
+        result = subprocess.run(['git', '-C', str(root), 'ls-files', '-z'],
                            capture_output=True, text=True)
     except FileNotFoundError:
         raise NotAGitCheckout('git is not installed') from None
-    if r.returncode != 0:
+    if result.returncode != 0:
         raise NotAGitCheckout(f'{root} is not inside a git checkout')
-    return [f for f in r.stdout.split('\0') if f]
+    return [name for name in result.stdout.split('\0') if name]

@@ -44,13 +44,14 @@ DESC_PATH_PREFIXES = ('wiki', 'flake', '.agents', '.github', 'scripts')
 
 def _desc_path(prefixes):
     return re.compile(
-        r'(?:\.{1,2}/|(?:' + '|'.join(re.escape(p) for p in prefixes)
+        r'(?:\.{1,2}/|(?:' + '|'.join(re.escape(prefix) for prefix in prefixes)
         + r')/[\w./-]+)')
 DESC_SENTENCE_END = re.compile(r'[.!?](?:\s|$)')
 FRONTMATTER_WHEN = re.compile(r'^when_to_use:(.*)$', re.M)
 FRONTMATTER_KEY = re.compile(r'^([^\s:#][^:]*):', re.M)
 # `!` then a backtick, at line start or after whitespace: inline injection.
 INJECTION = re.compile(r'(?:^|\s)!`')
+MARKDOWN_LINK = re.compile(r'\]\(([^)\s]+)\)')
 # A plain (unquoted) YAML scalar can't open with an indicator character or
 # contain ': ' / ' #' -- the hand-rolled regexes read such a line fine
 # while the harness's YAML parser rejects or truncates it.
@@ -102,10 +103,11 @@ def _just_mentions_in_skill(text):
     inside fenced code blocks. Prose ("just say what you're doing") sits
     outside both, which is what keeps this free of the false positives a
     raw-text scan drowns in."""
-    found = [m.group(1) for m in re.compile(r'`just ([^`]+)`').finditer(text)]
+    backticked = re.compile(r'`just ([^`]+)`')
+    found = [match.group(1) for match in backticked.finditer(text)]
     for _, line, kind in fences.scan_lines(text):
         if kind == fences.BODY:
-            found.extend(m.group(1) for m in BARE_JUST.finditer(line))
+            found.extend(match.group(1) for match in BARE_JUST.finditer(line))
     return [found_one.strip() for found_one in found]
 
 
@@ -329,8 +331,8 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
             continue
         if line.startswith('## '):
             seen_h2 = True
-        m = NEEDS_LINE.match(line)
-        if not m:
+        match = NEEDS_LINE.match(line)
+        if not match:
             continue
         if seen_h2:
             findings.append(Finding(
@@ -338,7 +340,7 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
                 "the **Needs:** line belongs between the H1 and the first "
                 "'## ' heading"))
             continue
-        for tag in (t.strip() for t in m.group(1).split(',')):
+        for tag in (raw.strip() for raw in match.group(1).split(',')):
             if tag not in tags_allowed:
                 findings.append(Finding(
                     'UNKNOWN TAG', str(rel),
@@ -358,32 +360,32 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
 
 def _check_injection(rel, text):
     findings = []
-    for n, line, kind in fences.scan_lines(text):
+    for lineno, line, kind in fences.scan_lines(text):
         if kind == fences.OPENER:
             if line.lstrip().startswith("```!"):
                 findings.append(Finding(
-                    'INJECTION', f"{rel}:{n}",
+                    'INJECTION', f"{rel}:{lineno}",
                     "a ```! block runs at skill load, with no prompt -- "
                     "spell the command in ## Applies to instead"))
             continue
         if kind == fences.TEXT and INJECTION.search(line):
             findings.append(Finding(
-                'INJECTION', f"{rel}:{n}",
+                'INJECTION', f"{rel}:{lineno}",
                 "an inline !`command` runs at skill load, with no prompt; "
                 "in prose, don't put ! directly before a backtick"))
     return findings
 
 
-def _check_frontmatter_extras(rel, head, desc, st, unparsed=()):
+def _check_frontmatter_extras(rel, head, desc, options, unparsed=()):
     """Unknown and banned keys, YAML plain-scalar safety, and the optional
     `when_to_use` -- short trigger phrases the harness appends to the
     description in its skill listing. `unparsed` names the keys a YAML
     PARSE finding already covers, so their shape is not reported twice."""
     findings = []
-    keys = set(st['allowed-keys'])
-    banned = set(st['banned-keys'])
-    cap = st['listing-cap']
-    desc_path = _desc_path(st['rooted-prefixes'])
+    keys = set(options['allowed-keys'])
+    banned = set(options['banned-keys'])
+    cap = options['listing-cap']
+    desc_path = _desc_path(options['rooted-prefixes'])
     for match in FRONTMATTER_KEY.finditer(head):
         key = match.group(1).strip()
         if key in banned:
@@ -421,17 +423,18 @@ def _check_frontmatter_extras(rel, head, desc, st, unparsed=()):
                 'WHEN_TO_USE SHAPE', str(rel),
                 f"description + when_to_use is {total} chars, over the "
                 f"{cap}-char listing cap -- the tail is truncated"))
-        if len(when.split()) > st['when-max-words']:
+        if len(when.split()) > options['when-max-words']:
             findings.append(Finding(
                 'REVIEW', str(rel),
                 f"when_to_use is {len(when.split())} words (over "
-                f"{st['when-max-words']}) -- trigger detail that belongs in "
+                f"{options['when-max-words']}) -- trigger detail that belongs in "
                 f"## Applies to", review=True))
     for key, value in values:
         if key in unparsed:
             continue
         if value and (value.startswith(YAML_PLAIN_BAD_START)
-                      or any(x in value for x in YAML_PLAIN_BAD_INNER)):
+                      or any(inner in value
+                             for inner in YAML_PLAIN_BAD_INNER)):
             findings.append(Finding(
                 'FRONTMATTER SHAPE', str(rel),
                 f"{key} is not a plain YAML scalar (leading indicator "
@@ -440,22 +443,154 @@ def _check_frontmatter_extras(rel, head, desc, st, unparsed=()):
     return findings
 
 
+def _check_relative_links(path, rel, text):
+    """Relative links: a narrower shape than the `links` check's, with no
+    percent-decoding and no fragment checking -- the file half only."""
+    findings = []
+    for match in MARKDOWN_LINK.finditer(text):
+        target = match.group(1).split('#', 1)[0]
+        if (not target or '<' in target or '*' in target
+                or target.startswith(('http://', 'https://', 'mailto:'))):
+            continue
+        if not (path.parent / target).resolve().exists():
+            findings.append(Finding(
+                'MISSING LINK', str(rel),
+                f"({match.group(1)}) resolves to nothing"))
+    return findings
+
+
+def _check_recipes(rel, text, recipes, justfile_rel):
+    """`just <recipe>` mentions of a recipe that isn't in `recipes`, the
+    names in the justfile at `justfile_rel`."""
+    findings = []
+    for mention in dict.fromkeys(_just_mentions_in_skill(text)):
+        name = _recipe_name(mention)
+        if name is not None and name not in recipes:
+            findings.append(Finding(
+                'UNKNOWN RECIPE', str(rel),
+                f"`just {mention}` -- '{name}' is not a recipe in "
+                f"{justfile_rel}"))
+    return findings
+
+
+def _check_rooted_paths(root, rel, text, rooted_rx):
+    findings = []
+    for match in rooted_rx.finditer(text):
+        candidate = match.group(1).rstrip('/')
+        if '<' in candidate or '*' in candidate:
+            continue
+        if not (root / candidate).exists():
+            findings.append(Finding(
+                'MISSING PATH', str(rel),
+                f"`{candidate}` does not exist at the repo root"))
+    return findings
+
+
+def _check_skill_mentions(rel, text, real, skills_dirs):
+    findings = []
+    for match in SKILL_MENTION.finditer(text):
+        name = match.group(1) or match.group(2)
+        if name not in real:
+            findings.append(Finding(
+                'UNKNOWN SKILL', str(rel),
+                f"'{name}' {unknown_skill_where(name, skills_dirs)}"))
+    return findings
+
+
+def _check_description(rel, desc, max_words, desc_path):
+    """The shape of a `description:` value."""
+    findings = []
+    if desc_path.search(desc):
+        findings.append(Finding(
+            'DESCRIPTION SHAPE', str(rel),
+            "description contains a repo path"))
+    if '(' in desc:
+        findings.append(Finding(
+            'DESCRIPTION SHAPE', str(rel),
+            "parenthetical in description"))
+    if len(DESC_SENTENCE_END.findall(desc)) > 1:
+        findings.append(Finding(
+            'DESCRIPTION SHAPE', str(rel),
+            "description is more than one sentence"))
+    if len(desc.split()) > max_words:
+        findings.append(Finding(
+            'REVIEW', str(rel),
+            f"description is {len(desc.split())} words (over "
+            f"{max_words}) -- scope detail that belongs in "
+            f"## Applies to", review=True))
+    return findings
+
+
+def _check_skill_md(root, path, text, options, date_rx, cue_rx,
+                    git_state):
+    """Everything checked on a SKILL.md and not on the other files of a
+    skill. `options` is the `[skill-files]` table over DEFAULTS."""
+    rel = path.relative_to(root)
+    if not text.startswith('---'):
+        return [Finding(
+            'NO FRONTMATTER', str(rel),
+            "SKILL.md must open with a --- name/description block")]
+    findings = []
+    head = text.split('---', 2)[1]
+    problems = _yaml_problems(head)
+    for number, _key, problem in problems:
+        findings.append(Finding(
+            'YAML PARSE', f"{rel}:{number}",
+            f"{problem}; the frontmatter does not parse, so Claude Code "
+            f"loads the skill with every field dropped"))
+    unparsed = {key for _number, key, _problem in problems if key}
+    findings += _check_size(rel, text, options['max-lines'],
+                            options['max-tokens'])
+    if date_rx:
+        findings += _check_last_modified(root, rel, text, date_rx,
+                                         git_state)
+    name_match = FRONTMATTER_NAME.search(head)
+    desc_match = FRONTMATTER_DESC.search(head)
+    if not name_match:
+        findings.append(Finding(
+            'NO NAME', str(rel), "frontmatter has no name:"))
+        return findings
+    if name_match.group(1).strip() != path.parent.name:
+        findings.append(Finding(
+            'NAME MISMATCH', str(rel),
+            f"frontmatter name '{name_match.group(1).strip()}' != directory "
+            f"'{path.parent.name}'"))
+    if not desc_match:
+        findings.append(Finding(
+            'NO DESCRIPTION', str(rel), "frontmatter has no description:"))
+        return findings
+    desc = desc_match.group(1).strip()
+    findings += _check_description(
+        rel, desc, options['desc-max-words'],
+        _desc_path(options['rooted-prefixes']))
+    findings += _check_frontmatter_extras(rel, head, desc, options, unparsed)
+    findings += _check_injection(rel, text)
+    findings += _check_needs(rel, text, set(options['needs-tags']), cue_rx,
+                             options['needs-cue-tag'])
+    return findings
+
+
+def _skill_recipes(root, cfg):
+    """(recipe names, justfile path) from the justfile `recipes` reads: the
+    configured one, else the one just finds by default. (None, None) with
+    none there: the repo does not use just, and a configured one that is
+    missing is already `recipes`' finding, so mentions are not checked
+    rather than all reported."""
+    configured = cfg.section('recipes').get('justfile')
+    justfile = root / configured if configured else find_justfile(root)
+    if justfile is None or not justfile.exists():
+        return None, None
+    return justfile_recipes(justfile), justfile.relative_to(root).as_posix()
+
+
 @check('skill-files', order=50,
        reads={'skill-files': (*DEFAULTS, 'frontmatter-keys'),
               'recipes': ('justfile',), 'dates': ('line',)})
 def check_skill_files(root, cfg):
-    s = cfg.section('skill-files')
-    st = {**DEFAULTS, **s}
-    if 'allowed-keys' not in s and 'frontmatter-keys' in s:
-        st['allowed-keys'] = s['frontmatter-keys']
-    date_rx = dates.line_regex(cfg) if st['last-modified'] else None
-    git_state = {}
-    st['needs-tags'] = set(st['needs-tags'])
-    cue_rx = re.compile(st['needs-cue']) if st['needs-cue'] else None
-    desc_path = _desc_path(st['rooted-prefixes'])
-    rooted = re.compile(
-        r'`((?:' + '|'.join(re.escape(p) for p in st['rooted-prefixes'])
-        + r')/[\w./-]+)`')
+    section = cfg.section('skill-files')
+    options = {**DEFAULTS, **section}
+    if 'allowed-keys' not in section and 'frontmatter-keys' in section:
+        options['allowed-keys'] = section['frontmatter-keys']
 
     # Every configured skills dir, as `skills` reads them: a skill in the
     # second dir is a real skill, and its files are checked too.
@@ -463,121 +598,28 @@ def check_skill_files(root, cfg):
     existing = [root / name for name in skills_dirs if (root / name).is_dir()]
     if not existing:
         return []
-    # The justfile `recipes` reads: the configured one, else the one just
-    # finds by default. With none there, the repo does not use just, and
-    # a configured one that is missing is already `recipes`' finding, so
-    # mentions are not checked (None) rather than all reported.
-    configured = cfg.section('recipes').get('justfile')
-    jf = root / configured if configured else find_justfile(root)
-    recipes = (justfile_recipes(jf) if jf is not None and jf.exists()
-               else None)
-    skill_md_files = sorted({path for skills_dir in existing
+    recipes, justfile_rel = _skill_recipes(root, cfg)
+    prefixes = '|'.join(
+        re.escape(prefix) for prefix in options['rooted-prefixes'])
+    rooted_rx = re.compile(r'`((?:' + prefixes + r')/[\w./-]+)`')
+    markdown_files = sorted({path for skills_dir in existing
                              for path in without_symlinks(
                                  skills_dir.rglob('*.md'), skills_dir)})
 
+    date_rx = dates.line_regex(cfg) if options['last-modified'] else None
+    cue = options['needs-cue']
+    cue_rx = re.compile(cue) if cue else None
+    git_state = {}
     findings = []
-    for path in skill_md_files:
+    for path in markdown_files:
         rel = path.relative_to(root)
         text = read_text(path)
-
-        # Relative links (a narrower shape than links': no percent-decoding
-        # yet no fragment checking -- the file half only).
-        for m in re.compile(r'\]\(([^)\s]+)\)').finditer(text):
-            target = m.group(1).split('#', 1)[0]
-            if (not target or '<' in target or '*' in target
-                    or target.startswith(('http://', 'https://', 'mailto:'))):
-                continue
-            if not (path.parent / target).resolve().exists():
-                findings.append(Finding(
-                    'MISSING LINK', str(rel),
-                    f"({m.group(1)}) resolves to nothing"))
-
-        seen = set()
-        for mention in _just_mentions_in_skill(text):
-            if mention in seen:
-                continue
-            seen.add(mention)
-            name = _recipe_name(mention) if recipes is not None else None
-            if name is None:
-                continue
-            if name not in recipes:
-                findings.append(Finding(
-                    'UNKNOWN RECIPE', str(rel),
-                    f"`just {mention}` -- '{name}' is not a recipe in "
-                    f"{jf.relative_to(root).as_posix()}"))
-
-        for m in rooted.finditer(text):
-            candidate = m.group(1).rstrip('/')
-            if '<' in candidate or '*' in candidate:
-                continue
-            if not (root / candidate).exists():
-                findings.append(Finding(
-                    'MISSING PATH', str(rel),
-                    f"`{candidate}` does not exist at the repo root"))
-
-        for m in SKILL_MENTION.finditer(text):
-            name = m.group(1) or m.group(2)
-            if name not in real:
-                findings.append(Finding(
-                    'UNKNOWN SKILL', str(rel),
-                    f"'{name}' {unknown_skill_where(name, skills_dirs)}"))
-
-        if path.name != 'SKILL.md':
-            continue
-        if not text.startswith('---'):
-            findings.append(Finding(
-                'NO FRONTMATTER', str(rel),
-                "SKILL.md must open with a --- name/description block"))
-            continue
-        head = text.split('---', 2)[1]
-        problems = _yaml_problems(head)
-        for number, _key, problem in problems:
-            findings.append(Finding(
-                'YAML PARSE', f"{rel}:{number}",
-                f"{problem}; the frontmatter does not parse, so Claude Code "
-                f"loads the skill with every field dropped"))
-        unparsed = {key for _number, key, _problem in problems if key}
-        findings += _check_size(rel, text, st['max-lines'], st['max-tokens'])
-        if date_rx:
-            findings += _check_last_modified(root, rel, text, date_rx,
-                                             git_state)
-        name_m = FRONTMATTER_NAME.search(head)
-        desc_m = FRONTMATTER_DESC.search(head)
-        if not name_m:
-            findings.append(Finding(
-                'NO NAME', str(rel), "frontmatter has no name:"))
-            continue
-        if name_m.group(1).strip() != path.parent.name:
-            findings.append(Finding(
-                'NAME MISMATCH', str(rel),
-                f"frontmatter name '{name_m.group(1).strip()}' != directory "
-                f"'{path.parent.name}'"))
-        if not desc_m:
-            findings.append(Finding(
-                'NO DESCRIPTION', str(rel), "frontmatter has no description:"))
-            continue
-        desc = desc_m.group(1).strip()
-        if desc_path.search(desc):
-            findings.append(Finding(
-                'DESCRIPTION SHAPE', str(rel),
-                "description contains a repo path"))
-        if '(' in desc:
-            findings.append(Finding(
-                'DESCRIPTION SHAPE', str(rel),
-                "parenthetical in description"))
-        if len(DESC_SENTENCE_END.findall(desc)) > 1:
-            findings.append(Finding(
-                'DESCRIPTION SHAPE', str(rel),
-                "description is more than one sentence"))
-        if len(desc.split()) > st['desc-max-words']:
-            findings.append(Finding(
-                'REVIEW', str(rel),
-                f"description is {len(desc.split())} words (over "
-                f"{st['desc-max-words']}) -- scope detail that belongs in "
-                f"## Applies to", review=True))
-        findings += _check_frontmatter_extras(rel, head, desc, st,
-                                              unparsed)
-        findings += _check_injection(rel, text)
-        findings += _check_needs(rel, text, st['needs-tags'], cue_rx,
-                                 st['needs-cue-tag'])
+        findings += _check_relative_links(path, rel, text)
+        if recipes is not None:
+            findings += _check_recipes(rel, text, recipes, justfile_rel)
+        findings += _check_rooted_paths(root, rel, text, rooted_rx)
+        findings += _check_skill_mentions(rel, text, real, skills_dirs)
+        if path.name == 'SKILL.md':
+            findings += _check_skill_md(root, path, text, options,
+                                        date_rx, cue_rx, git_state)
     return findings
