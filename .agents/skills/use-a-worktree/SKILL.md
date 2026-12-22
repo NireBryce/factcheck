@@ -114,8 +114,12 @@ hold the edits after the drop.
 `git worktree add --detach <path> <sha>`.
 
 **When a hook runs git inside a worktree**, use `git -C "$repo_root"`
-rather than `cd` combined with clearing `GIT_DIR`. An inherited
-`GIT_DIR` points git at the wrong repository root (nixos-configs §44).
+rather than `cd` combined with clearing the variables git exports. In a
+linked worktree a hook inherits `GIT_DIR` without `GIT_WORK_TREE`, so git
+takes the current directory as the top of the working tree, and after a
+`cd` into a subdirectory `git add` records files under the wrong path.
+Clearing every variable also clears `GIT_INDEX_FILE`, and `git add` then
+fails on the lock that the running `git commit` holds.
 
 **Clean up** once the work has been merged or abandoned:
 

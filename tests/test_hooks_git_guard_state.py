@@ -162,7 +162,7 @@ class GitGuardStateChecked(GuardCase):
                        cwd=self.repo())
 
     def test_inherited_git_dir(self):
-        # nixos-configs §44: an inherited GIT_DIR retargets git. The status
+        # An inherited GIT_DIR retargets git. The status
         # runs with it cleared, so it reads the target repo...
         clean, dirty = self.repo(), self.repo()
         (dirty / 'tracked.txt').write_text('changed\n')

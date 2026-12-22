@@ -29,8 +29,8 @@ exist, the skills named are real, and the checks table matches the
 registry. It says nothing about whether a hand-written cell correctly
 describes what a check enforces, whether a config key is still read, or
 whether a command in a skill still works. Those are what this audit
-looks for (nixos-configs §1: a checker that reports success has not
-been tested).
+looks for, because a checker that reports success may be unable to
+detect the problem.
 
 ## Why the subagents only read
 
@@ -38,8 +38,7 @@ Subagents that only read cannot conflict over a file. Every correction
 then goes through one person or agent who checks it against the source,
 and a mistaken finding costs one line of triage instead of a bad edit.
 Subagents do report errors that aren't there, so treat each finding as
-a hypothesis until someone has read the line it cites (nixos-configs
-§51).
+a hypothesis until someone has read the line it cites.
 
 ## Steps
 

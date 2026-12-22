@@ -43,15 +43,15 @@ Reading the diff alone is not enough.
   check is removed or broken. Try it: comment out the core of the check
   and run the test.
 - **Check whether a test's input reflects only the author's idea of
-  what docs look like** (nixos-configs §50). A fixture copied from a real consumer's
-  docs is better.
-- **Check that the pattern a check looks for occurs in real input**
-  (nixos-configs §28). A check that has never
-  reported anything outside its own test is unproven.
-- **Look for a regular expression over prose that can miss without error**
-  (nixos-configs §22): `\w` does not match `-`, a backtick or line break
-  can split the text being matched, or the case differs. Is there a
-  fixture for each spelling the docs actually use?
+  what docs look like.** Such a test passes whether or not real docs
+  look like that. A fixture copied from a real consumer's docs is better.
+- **Check that the pattern a check looks for occurs in real input.**
+  A check that has never reported anything outside its own test is
+  unproven.
+- **Look for a regular expression over prose that can miss without error:**
+  `\w` does not match `-`, a backtick or line break can split the text
+  being matched, or the case differs. Is there a fixture for each
+  spelling the docs actually use?
 - **Check that uncertain heuristics report REVIEW findings.** A heuristic that can be wrong
   about a correct document must report `REVIEW`, never a hard finding
   that would fail someone's CI.

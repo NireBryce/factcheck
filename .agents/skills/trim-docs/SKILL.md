@@ -64,9 +64,6 @@ are the ones a trim can break:
   checked but go out of date just the same. Don't add one while
   rewording; name the items or point at the command that counts them
   (skill `fact-hygiene`, kind 4).
-- **Leave § numbers unchanged.** A "§N" here refers to nixos-configs' lessons index (see
-  the top of AGENTS.md). Never change a number while trimming the
-  sentence around it.
 
 ## What to cut
 

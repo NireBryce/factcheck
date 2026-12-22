@@ -37,7 +37,7 @@
 #    GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE cleared, -c core.fsmonitor=false
 #    (every git call the hook makes does: the check runs no program the
 #    repo's config names) and --no-optional-locks: an inherited GIT_DIR
-#    points git at another repository with no message (nixos-configs §44),
+#    points git at another repository with no message,
 #    and a read-only check must not take the index lock. The command itself
 #    still inherits them, so when any is set in the hook's environment a
 #    clean verdict is unverified -> ask.

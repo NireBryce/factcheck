@@ -59,9 +59,6 @@ point to.
   terms, conventions and mechanisms, each with the files that contain
   it.
 
-The lessons index that `AGENTS.md` refers to with "§N" is in the wiki
-of nixos-configs, the repository factcheck was extracted from.
-
 ## Why links and not a rewrite
 
 When a fact is written in two places, the two copies drift apart: one
