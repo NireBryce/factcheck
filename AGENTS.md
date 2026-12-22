@@ -380,14 +380,11 @@ checked and built.
 Every wiki page and every book chapter opens with a one-line notice
 that an LLM wrote it, kept in `.agents/blocks/llm-notice.md`. The
 README opens with the full notice, `.agents/blocks/llm-notice-full.md`,
-which says who wrote the repository's text and how it is checked. A new
-page gets the notice by placing the block's two markers, with nothing
-between them, under its title and date line, then running
-`python3 -m factcheck fix-blocks <page>` to fill in the text. The
-`required-blocks` check fails a page without it, and the `blocks`
-check fails a copy that differs from the library file. To change the
-notice, edit the library file and run `python3 -m factcheck fix-blocks`
-on every page that carries it.
+which says who wrote the repository's text and how it is checked.
+`wiki/meta/styleguide.md`, under "The LLM notice", says how to add the
+notice to a new page or chapter and how to change its wording; the
+`required-blocks` and `blocks` checks fail a page whose notice is
+missing or out of date.
 
 A change that makes a wiki page stale corrects it in the same change
 (skill `wiki-sync`). To add a page, follow skill `new-wiki-page`. A new

@@ -1,6 +1,6 @@
 # Moving a plugin into factcheck
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -43,13 +43,12 @@ there share its code. A copy in factcheck would let the two disagree.
 
 ## Core check or bundled plugin
 
-- **A core check** tests a fact every repository shares, such as a link,
-  an anchor or a backticked path. It is on in every repository without
-  being listed in the config, though some core checks need config keys
-  before they report anything.
-- **A bundled plugin** enforces one way of keeping docs, such as a date
-  line under every title. It ships with factcheck but runs only where a
-  config lists it under `[plugins] bundled`.
+A core check tests a fact every repository shares and runs everywhere;
+a bundled plugin enforces one way of keeping docs and runs only where a
+config lists it under `[plugins] bundled`.
+[Choose where the check goes](../internals/adding-a-check.md#choose-where-the-check-goes)
+in "Adding a check" gives the full rule and the files each kind
+touches.
 
 When unsure, choose a bundled plugin. A core check that enforces a
 convention reports a finding on every page of a repository that keeps
