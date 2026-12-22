@@ -37,8 +37,8 @@ $ mkdir -p scripts plugins .agents
 $ touch scripts/build.sh scripts/test.sh
 ```
 
-A generated region is defined by a plugin, because only the repository
-knows where its facts are. This one reads `scripts/` and yields one row
+A plugin defines a generated region, because where the facts live
+differs from one repository to the next. This one reads `scripts/` and yields one row
 for each script:
 
 <!-- walkthrough: file plugins/scripts_table.py -->
