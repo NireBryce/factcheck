@@ -559,10 +559,49 @@ It makes two more comparisons:
 - Fenced code is compared line by line: two fences in different docs
   are reported when `code-min-lines` lines match, or when `code-ratio`
   of the shorter fence and at least half of `code-min-lines` match.
-- With `paraphrase = true`, sections under headings are compared by
-  weighted word use (tf-idf cosine), and a pair at `paraphrase-min` or
-  above is reported. A short summary of a long section scores low, so a
-  clean run does not rule out every summary.
+- With `paraphrase = true`, sections in different docs are compared by the
+  words they use, in any order. This finds a passage retold in other
+  sentences, which shares too few runs of 8 words for the first
+  comparison. It is off by default, because two sections on one topic can
+  use the same words without repeating each other.
+
+These are all the `[restatement]` settings. Each has its default value
+here, except `enable` and `paraphrase`, which are off by default:
+
+```toml
+[restatement]
+enable = true
+min-words = 12          # prose: report two docs sharing this many words
+code = true             # compare fenced code
+code-min-lines = 10
+code-ratio = 0.8
+paraphrase = true
+paraphrase-min = 0.45   # report two sections at this score or above
+top = 15                # the most pairs each comparison reports
+siblings = false        # true also compares <page> / <page>-for-agents pairs
+exempt-pairs = []       # [regex, regex] pairs of file paths to leave out
+```
+
+The paraphrase comparison gives each pair of sections a similarity score
+from 0 to 1 (tf-idf cosine similarity). A word that few sections use
+raises the score more than a word that many use. The comparison reads
+sections and words this way:
+
+- A section is the text under one `##` to `######` heading, up to the next
+  heading of any level. Sections with fewer than 15 distinct words are
+  left out, and so is text under a `#` heading or above the first heading.
+- Backticked text and common words such as "the" are ignored. The endings
+  `-ing`, `-es`, `-ed` and `-s` are trimmed where at least four letters
+  remain, so "loads" matches "loaded".
+
+A short summary of a long section scores low, so a clean run does not rule
+out every summary.
+
+A pair of files that `exempt-pairs` matches is left out of all three
+comparisons. The wiki's guide
+[Finding retold passages](wiki/guides/finding-retold-passages.md) shows a
+finding, says how to choose `paraphrase-min`, and lists what the
+comparison misses.
 
 Findings are REVIEW only, most-overlapping first, except a malformed
 `exempt-pairs`, which is a hard BAD CONFIG finding. The check runs only

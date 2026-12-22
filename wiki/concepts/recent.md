@@ -20,6 +20,17 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
+### Paraphrase comparison
+_Introduced: 2026-12-21 · Checked: 2026-12-22_
+
+The paraphrase comparison is the part of the `restatement` check that
+scores two sections by the words they share, in any order, and reports a
+pair at `paraphrase-min` or above. It finds a passage retold in other
+sentences, and runs only with `[restatement] paraphrase = true`.
+
+Where: `factcheck/checks/restatement.py`, `wiki/guides/finding-retold-passages.md`
+Anchor: `paraphrase-min`
+
 ### Declared reads
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
@@ -152,15 +163,3 @@ down over time. `check` also fails on such a name on a changed line.
 
 Where: `scripts/short_names.py`, `AGENTS.md`
 Anchor: `short-names-baseline.json`
-
-### Recent-pages tables
-_Introduced: 2026-12-08 · Checked: 2026-12-08_
-
-The recent-pages tables are two generated tables that list the wiki pages edited most recently (by each
-page's `_Last modified:` line) and added most recently (by git history,
-renames followed). A wiki edit makes them stale; the pre-commit hook
-regenerates them, and the `generated` check fails while they are out of
-date.
-
-Where: `wiki/meta/scripts/recent_pages.py`, `.githooks/pre-commit`
-Anchor: `CHANGED_LIMIT`
