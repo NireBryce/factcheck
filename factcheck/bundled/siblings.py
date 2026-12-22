@@ -103,100 +103,129 @@ def _reviewed(text):
     return None, None
 
 
+def _review_date(sib_text, rel_sib):
+    """(date, reason, findings): the sibling's reviewed line, with None for
+    a date that can't excuse an older sibling, and a finding saying why it
+    can't."""
+    date, reason = _reviewed(sib_text)
+    if date is False:
+        return None, None, [Finding(
+            'INVALID REVIEW DATE', rel_sib,
+            f"Sibling reviewed says {reason}, which is not a real "
+            f"date -- it can't excuse a stale pair", see=SYNC_SEE)]
+    if date and date > datetime.date.today():
+        return None, reason, [Finding(
+            'FUTURE REVIEW', rel_sib,
+            f"Sibling reviewed says {date}, which is after today "
+            f"({datetime.date.today()}) -- a future date would satisfy "
+            f"this pair's staleness guard forever", see=SYNC_SEE)]
+    return date, reason, []
+
+
+def _check_dates(src_text, sib_text, rel_src, rel_sib, date_rx):
+    """Findings for a sibling dated earlier than its source, and for a
+    reviewed line that can't be used."""
+    from .dates import last_modified
+    src_date = last_modified(src_text, date_rx)
+    sib_date = last_modified(sib_text, date_rx)
+    rev_date, rev_reason, findings = _review_date(sib_text, rel_sib)
+    if not (src_date and sib_date and sib_date < src_date):
+        return findings
+    if not rev_date:
+        findings.append(Finding(
+            'STALE SIBLING', rel_sib,
+            f"Last modified {sib_date} is older than {rel_src}'s "
+            f"{src_date} -- that page was edited without its "
+            f"condensed sibling following in the same change. If "
+            f"the edit genuinely had nothing to sync, say so with "
+            f"a `_Sibling reviewed: {src_date} -- <reason>_` line "
+            f"here rather than bumping the date above", see=SYNC_SEE))
+    elif rev_date < src_date:
+        findings.append(Finding(
+            'STALE SIBLING', rel_sib,
+            f"Sibling reviewed {rev_date} ({rev_reason}) predates "
+            f"{rel_src}'s {src_date} -- that page has been edited "
+            f"again since the review; re-read it and either follow "
+            f"the edit here or re-date the review", see=SYNC_SEE))
+    return findings
+
+
+def _check_budget(src_text, sib_text, rel_src, rel_sib, share):
+    """[a REVIEW] when the sibling has more than `share` of its source's
+    words, else []."""
+    src_words, sib_words = _words(src_text), _words(sib_text)
+    budget = int(src_words * share)
+    if sib_words <= budget:
+        return []
+    return [Finding(
+        'REVIEW', rel_sib,
+        f"{sib_words} words against a {budget}-word budget "
+        f"({int(share * 100)}% of {rel_src}'s {src_words}) "
+        f"-- cut narration, not facts; if what's left is all "
+        f"load-bearing, over is the right answer", review=True)]
+
+
+def _check_pair(root, source, sib, options, date_rx):
+    """Every finding for one page and its sibling, both of which exist."""
+    rel_src = source.relative_to(root).as_posix()
+    rel_sib = sib.relative_to(root).as_posix()
+    src_text, sib_text = read_text(source), read_text(sib)
+    findings = _check_dates(src_text, sib_text, rel_src, rel_sib, date_rx)
+    findings += _check_budget(src_text, sib_text, rel_src, rel_sib,
+                              options['budget'])
+    if sib.name not in src_text:
+        findings.append(Finding(
+            'NO SIBLING LINK', rel_src,
+            f"doesn't link to {sib.name}", see=PAIR_SEE))
+    if source.name not in sib_text:
+        findings.append(Finding(
+            'NO SOURCE LINK', rel_sib,
+            f"doesn't link back to {source.name}", see=PAIR_SEE))
+    return findings
+
+
+def _check_unpaired(path, rel, options):
+    """[a finding] when a page with no sibling is long enough to need one
+    and does not open with its own summary section, else []."""
+    from ..mdcore.headings import first_section
+    text = read_text(path)
+    words = _words(text)
+    if (words < options['required_words']
+            or first_section(text) == options['fold']):
+        return []
+    return [Finding(
+        'MISSING SIBLING', rel,
+        f"{words} words, over the {options['required_words']}-word line, "
+        f"but has neither a {path.stem}{options['suffix']}.md nor `## "
+        f"{options['fold']}` as its first section", see=PAIR_SEE)]
+
+
 @check('siblings', order=140,
        reads={'siblings': ('suffix', 'required-words', 'budget',
                            'fold-heading', 'exempt'),
               'dates': ('line',)})
 def check_siblings(root, cfg):
-    from .dates import last_modified, line_regex
-    from ..mdcore.headings import first_section
-
-    st = _settings(cfg)
-    rx = line_regex(cfg)
+    from .dates import line_regex
+    options = _settings(cfg)
+    date_rx = line_regex(cfg)
     pages = cfg.scope('pages')
     findings = []
     have_sibling = set()
-
-    for source, sib in sibling_pairs(pages, st['suffix']):
-        rel_sib = sib.relative_to(root).as_posix()
-        rel_src = source.relative_to(root).as_posix()
-        if not source.exists():
+    for source, sib in sibling_pairs(pages, options['suffix']):
+        if source.exists():
+            have_sibling.add(source)
+            findings += _check_pair(root, source, sib, options, date_rx)
+        else:
             findings.append(Finding(
-                'ORPHAN SIBLING', rel_sib,
-                f"no {rel_src} for it to condense", see=PAIR_SEE))
-            continue
-        have_sibling.add(source)
-        src_text, sib_text = read_text(source), read_text(sib)
-
-        src_date = last_modified(src_text, rx)
-        sib_date = last_modified(sib_text, rx)
-        rev_date, rev_reason = _reviewed(sib_text)
-        if rev_date is False:
-            findings.append(Finding(
-                'INVALID REVIEW DATE', rel_sib,
-                f"Sibling reviewed says {rev_reason}, which is not a real "
-                f"date -- it can't excuse a stale pair", see=SYNC_SEE))
-            rev_date, rev_reason = None, None
-        if rev_date and rev_date > datetime.date.today():
-            findings.append(Finding(
-                'FUTURE REVIEW', rel_sib,
-                f"Sibling reviewed says {rev_date}, which is after today "
-                f"({datetime.date.today()}) -- a future date would satisfy "
-                f"this pair's staleness guard forever", see=SYNC_SEE))
-            rev_date = None
-        if src_date and sib_date and sib_date < src_date:
-            if rev_date and rev_date >= src_date:
-                pass  # reviewed on rev_date: nothing to change in the sibling
-            elif rev_date:
-                findings.append(Finding(
-                    'STALE SIBLING', rel_sib,
-                    f"Sibling reviewed {rev_date} ({rev_reason}) predates "
-                    f"{rel_src}'s {src_date} -- that page has been edited "
-                    f"again since the review; re-read it and either follow "
-                    f"the edit here or re-date the review", see=SYNC_SEE))
-            else:
-                findings.append(Finding(
-                    'STALE SIBLING', rel_sib,
-                    f"Last modified {sib_date} is older than {rel_src}'s "
-                    f"{src_date} -- that page was edited without its "
-                    f"condensed sibling following in the same change. If "
-                    f"the edit genuinely had nothing to sync, say so with "
-                    f"a `_Sibling reviewed: {src_date} -- <reason>_` line "
-                    f"here rather than bumping the date above", see=SYNC_SEE))
-
-        src_words, sib_words = _words(src_text), _words(sib_text)
-        budget = int(src_words * st['budget'])
-        if sib_words > budget:
-            findings.append(Finding(
-                'REVIEW', rel_sib,
-                f"{sib_words} words against a {budget}-word budget "
-                f"({int(st['budget'] * 100)}% of {rel_src}'s {src_words}) "
-                f"-- cut narration, not facts; if what's left is all "
-                f"load-bearing, over is the right answer", review=True))
-
-        if sib.name not in src_text:
-            findings.append(Finding(
-                'NO SIBLING LINK', rel_src,
-                f"doesn't link to {sib.name}", see=PAIR_SEE))
-        if source.name not in sib_text:
-            findings.append(Finding(
-                'NO SOURCE LINK', rel_sib,
-                f"doesn't link back to {source.name}", see=PAIR_SEE))
+                'ORPHAN SIBLING', sib.relative_to(root).as_posix(),
+                f"no {source.relative_to(root).as_posix()} for it to "
+                f"condense", see=PAIR_SEE))
 
     for path in pages:
         rel = path.relative_to(root).as_posix()
-        if path.name.endswith(f"{st['suffix']}.md") or path in have_sibling:
+        if (path in have_sibling
+                or path.name.endswith(f"{options['suffix']}.md")
+                or any(rx.search(rel) for rx in options['exempt'])):
             continue
-        if any(rx.search(rel) for rx in st['exempt']):
-            continue
-        text = read_text(path)
-        words = _words(text)
-        if words >= st['required_words']:
-            if first_section(text) == st['fold']:
-                continue  # the page opens with its own summary section
-            findings.append(Finding(
-                'MISSING SIBLING', rel,
-                f"{words} words, over the {st['required_words']}-word line, "
-                f"but has neither a {path.stem}{st['suffix']}.md nor `## "
-                f"{st['fold']}` as its first section", see=PAIR_SEE))
+        findings += _check_unpaired(path, rel, options)
     return findings
