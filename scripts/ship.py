@@ -68,9 +68,13 @@ stopping at the first failure and printing the steps left:
     the head branch. A checkout on any other branch is not switched away
     from its task (the command to update main is printed instead). When
     another worktree has main (the usual case from a linked worktree),
-    that checkout belongs to another session and is not touched; this
-    worktree is detached at origin/main instead, freeing the head
-    branch. The main checkout itself is never detached.
+    this worktree is detached at origin/main, freeing the head branch.
+    The other checkout may belong to another session, so it is
+    fast-forwarded only when it has no change of any kind (untracked
+    files included) and the move is a fast-forward; otherwise a note
+    prints the pull to run. Scripts run from that checkout, so a change
+    to them that just landed is missing there until it moves. The main
+    checkout itself is never detached.
   - local branch: `-D` when its tip is exactly the headRefOid the merge
     was pinned to, else `-d`. A branch checked out in another worktree
     is left, with the command to finish it.
@@ -289,6 +293,25 @@ class Steps:
         return True
 
 
+def fast_forward_other(path):
+    """Fast-forward BASE in the other checkout at `path` to origin/BASE,
+    only when that checkout has no change of any kind, untracked files
+    included. Otherwise, or when the move is not a fast-forward, it is left
+    and a note says how to update it. Scripts run from that checkout, so a
+    change to them that just landed is missing there until it moves."""
+    manual = f"git -C {path} pull --ff-only"
+    status = out(["git", "-C", path, "status", "--porcelain"])
+    if status is None or status:
+        say(f"note: {BASE} is checked out at {path}, which has uncommitted"
+            f" changes; not moved. When it is free: {manual}")
+        return
+    merge = ["git", "-C", path, "merge", "--ff-only", "-q", f"origin/{BASE}"]
+    say(f"$ {shlex.join(merge)}")
+    if run(merge).returncode != 0:
+        say(f"note: {BASE} at {path} is not a fast-forward of origin/{BASE};"
+            f" not moved. Look before updating: {manual}")
+
+
 def main_checkout():
     """The main checkout's path (realpath), from the common git dir."""
     common = out(["git", "rev-parse", "--path-format=absolute",
@@ -362,9 +385,6 @@ def cmd_land(args):
         say(f"note: {BASE} is checked out nowhere, and this checkout holds"
             f" {current or 'a detached HEAD'}; not switched. To update {BASE}:"
             f" git fetch origin && git branch -f {BASE} origin/{BASE}")
-    else:
-        say(f"note: {BASE} is checked out at {base_at}, another checkout;"
-            " not pulled there.")
     if (base_at not in (None, here) and held_by.get(head) == here
             and not is_main):
         steps.add(["git", "checkout", "--detach", f"origin/{BASE}"],
@@ -375,6 +395,8 @@ def cmd_land(args):
         say(f"  then: git branch -d {head}   (-D if it is at {oid[:12]})")
         say(f"  then, unless a PR is based on {head}: {delete_remote}")
         return 1
+    if base_at not in (None, here):
+        fast_forward_other(base_at)
 
     # Re-read: the checkout/detach above may have freed the branch.
     held = worktrees().get(head)

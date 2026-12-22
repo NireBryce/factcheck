@@ -189,7 +189,10 @@ reads `MERGED`. It then updates local `main`:
 - a checkout on any other branch is left alone, so it isn't pulled away
   from its own task;
 - from a linked worktree whose shared checkout holds `main`, it detaches
-  the worktree at `origin/main` and does not touch the shared checkout.
+  the worktree at `origin/main` and fast-forwards the shared checkout
+  when that checkout has no changes, untracked files included. A dirty
+  or diverged shared checkout is left, with a note giving the
+  `pull --ff-only` to run later.
 
 Finally it deletes the local branch (with `-D` only when the branch tip
 is the merged head commit, otherwise with `-d`), and deletes
