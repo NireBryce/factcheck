@@ -121,12 +121,12 @@ The paraphrase comparison matches words, not meaning. It misses the same
 facts told in other words and sections with fewer than 15 distinct words,
 and it may report nothing in a very small set of docs.
 
-`blocks`, `mirrors`, `pins`, `caps` and `generated` check nothing until you
-configure them. Block markers alone are not enough: `blocks` also needs
+`blocks`, `mirrors`, `pins` and `caps` check nothing until you configure
+them. Block markers alone are not enough: `blocks` also needs
 `[blocks] dir`. `skill-files` and `rules` check nothing when your skills
 and rules are not in `.agents/skills` and `.agents/rules`, unless
 `[skills] dirs` and `[rules] dir` name the folders. `summaries` needs
-`[summaries] dir`.
+`[summaries] dir`, and `suffix` for files that do not end in `.nix`.
 
 [Bundled plugins](book/src/bundled-plugins.md), such as `dates` and
 `contents`, are off until `[plugins] bundled` names them. Running one by
