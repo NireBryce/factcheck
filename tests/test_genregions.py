@@ -145,5 +145,35 @@ class GenRegions(Tree):
         self.assertFalse(genregions._same_key('build.sh', '`build.shx`'))
 
 
+
+def _rows_a(root):
+    return []
+
+
+def _rows_b(root):
+    return []
+
+
+class RegisterTwice(unittest.TestCase):
+    """A plugin loaded again replaces its region; a second plugin that
+    takes a name already registered is an error."""
+
+    def setUp(self):
+        self.addCleanup(genregions.REGIONS.pop, 'twice', None)
+
+    def region(self, rows_fn):
+        return genregions.Region('twice', 'p.md', 'a test', ['K'], 'K', [],
+                                 rows_fn)
+
+    def test_same_function_replaces(self):
+        genregions.register(self.region(_rows_a))
+        newer = genregions.register(self.region(_rows_a))
+        self.assertIs(genregions.REGIONS['twice'], newer)
+
+    def test_different_function_is_an_error(self):
+        genregions.register(self.region(_rows_a))
+        with self.assertRaisesRegex(AssertionError, 'registered twice'):
+            genregions.register(self.region(_rows_b))
+
 if __name__ == '__main__':
     unittest.main()

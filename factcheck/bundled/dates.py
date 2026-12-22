@@ -110,6 +110,8 @@ def check_dates(root, cfg):
     more than one checked scope is checked once, at the position of the
     first scope listed."""
     rx = line_regex(cfg)
+    wanted = cfg.section('dates').get('line', DEFAULT_LINE).replace(
+        '{date}', 'YYYY-MM-DD')
     exempt = [re.compile(pattern)
               for pattern in cfg.section('dates').get('exempt', [])]
     positions, findings = _scope_positions(cfg)
@@ -120,11 +122,14 @@ def check_dates(root, cfg):
             if path in seen:
                 continue
             seen.add(path)
-            findings += _check_one(root, path, position, rx, exempt, today)
+            findings += _check_one(root, path, position, rx, wanted,
+                                   exempt, today)
     return findings
 
 
-def _check_one(root, path, position, rx, exempt, today):
+def _check_one(root, path, position, rx, wanted, exempt, today):
+    """Findings for one page. `wanted` is the configured line with
+    `YYYY-MM-DD` in place of the date, quoted in the missing-line message."""
     rel = path.relative_to(root).as_posix()
     if any(pattern.search(rel) for pattern in exempt):
         return []
@@ -137,7 +142,7 @@ def _check_one(root, path, position, rx, exempt, today):
         if position == 'top':
             return [Finding(
                 'MISSING LAST-MODIFIED', str(path),
-                f"no `{DEFAULT_LINE.format(date='YYYY-MM-DD')}` line right "
+                f"no `{wanted}` line right "
                 f"after the title")]
         elsewhere = [number for number, text in enumerate(lines, 1)
                      if rx.match(text)]
@@ -148,7 +153,7 @@ def _check_one(root, path, position, rx, exempt, today):
                 f"is the last non-blank line of the file")]
         return [Finding(
             'MISSING LAST-MODIFIED', str(path),
-            f"no `{DEFAULT_LINE.format(date='YYYY-MM-DD')}` line as the last "
+            f"no `{wanted}` line as the last "
             f"non-blank line")]
     date = parse_date(match.group(1))
     if date is None:

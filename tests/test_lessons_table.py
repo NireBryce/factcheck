@@ -59,6 +59,16 @@ class LessonsTable(Tree):
                          [('THIN HOME', True)])
         self.assertIn('shares 0 of the rule', f[0].message)
 
+    def test_a_dot_directory_home_is_read(self):
+        # The Home's text is read, so a Home under `.agents/` that shares
+        # none of the rule's terms is judged like any other.
+        self.write('.agents/rules/wiki.md', '# Wiki rules\nFormatting only.\n')
+        found = self.run_table(
+            '| Landing | confirm branch deletion and pipeline status before merging | '
+            '`.agents/rules/wiki.md` |\n')
+        self.assertEqual([(finding.tag, finding.review) for finding in found],
+                         [('THIN HOME', True)])
+
     def test_min_overlap_is_configurable(self):
         rows = ('| Landing | confirm branch deletion and pipeline status before merging'
                 ' | skill `ship` |\n')

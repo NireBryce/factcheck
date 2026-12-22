@@ -20,7 +20,14 @@ def fixer(name, usage=None, reads=None):
     declares the config keys the fixer reads, in the form `registry.check`
     takes."""
     def register(fn):
-        assert name not in FIXERS, f"fixer {name!r} registered twice"
+        # As in registry.check: loading the same plugin module again (a
+        # test suite does) replaces its fixer; a different function under
+        # a taken name is a bug.
+        old = FIXERS.get(name)
+        if old is not None:
+            assert (old.__module__, old.__qualname__) == (
+                fn.__module__, fn.__qualname__), (
+                f"fixer {name!r} registered twice")
         FIXERS[name] = fn
         if usage:
             USAGE[name] = usage
