@@ -50,6 +50,7 @@ ALSO_READ_BY = {
                         ('skill-files', 'last-modified')),
     ('siblings', 'suffix'): (('restatement', 'enable'),),
     ('lessons', 'page'): ('history',),
+    ('lessons', 'marker'): ('history',),
 }
 
 
