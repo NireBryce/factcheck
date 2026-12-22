@@ -47,9 +47,6 @@ Config (`[lessons]`):
     home-column = "Home"                       #   hold the rule and its Home
     min-overlap = 1                            # table shape: REVIEW below this
                                                #   many shared terms
-
-Generalized from part of nixos-configs' `lessons` check. The part that
-reads that repo's lessons-map file stays there as its own plugin.
 """
 import posixpath
 import re

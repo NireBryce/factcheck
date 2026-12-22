@@ -58,7 +58,7 @@ table, and each name links to the plugin's section after it.
 | [`dates`](#dates) | Checks the `_Last modified:` line on each page. | scope `pages` and any listed in `[dates.scopes]`, `[dates] line, exempt, scopes` |
 | [`siblings`](#siblings) | Checks `<page>-for-agents.md` pairs. | scope `pages`, `[dates] line`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
 | [`lessons-index`](#lessons-index) | Checks that a numbered lessons index is complete. | `[lessons] page` (required, no default), `dir` (default: `page` without `.md`), `exempt, fields, marker`; table shape: `shape, columns, rule-column, home-column, min-overlap`, `[skills] dirs` |
-| [`history`](#history) | Reports lesson numbers that left the lessons index but are still cited. | `[history] enable`, `[lessons] page`, scope `docs` |
+| [`history`](#history) | Reports lesson numbers that left the lessons index but are still cited. | `[history] enable`, `[lessons] page, marker`, scope `docs` |
 | [`no-faces`](#no-faces) | Reports kaomoji and text faces in git-tracked files. | `[no-faces] exempt, glyphs, ascii-faces, allow-marker` |
 
 <!-- /generated -->
@@ -92,28 +92,107 @@ Checks `<page>-for-agents.md` pairs. It reports:
 
 ## `lessons-index`
 
-Checks that a numbered lessons index is complete:
+Checks a lessons index: a page that lists past mistakes, each with a
+number that other docs cite and a rule that prevents it from happening
+again. A repository can keep the index in one of two shapes. The check is
+off until `[lessons] page` names the page.
 
-- one `- **§N**` entry per lesson, each linking its own `N-slug.md` <!-- path-ok: example names -->
-  article, stating the rule and carrying the required fields (default
-  `Home:` and `Enforced:`);
-- an article for every number;
-- no gaps from 1 to the highest number.
+### One entry per lesson
 
-The check is off until `page` is set.
-With `shape = "table"`, the page is instead one table (default header
-Lesson, Rule, Home): every row has a Home, and every skill and path the
-Home names resolves (a hard finding). A Home whose files share none of
-the rule's distinctive terms is a REVIEW.
+Each lesson is a list item on the index page and an article in a file of
+its own:
+
+```md
+# Lessons learned
+
+- **§1** [Back up before a migration](lessons/1-back-up-first.md) — Take a backup before you change the schema. Home: `docs/deploy.md`. Enforced: `scripts/migrate`.
+- **§2** [Pin the base image](lessons/2-pin-the-image.md) — Give the image a version, not `latest`. Home: `docs/build.md`. Enforced: not yet.
+```
+
+This config checks that page:
+
+```toml
+[plugins]
+bundled = ["lessons-index"]
+
+[lessons]
+page = "docs/lessons.md"
+```
+
+`§` comes before each number unless `[lessons] marker` names another
+prefix. Each entry must have the fields that `[lessons] fields` lists, each
+written as `<field>: `. The default fields are:
+
+- `Home`, the file or skill where a reader finds the rule in full;
+- `Enforced`, the test, hook or script that catches the mistake.
+
+The check reports:
+
+- an entry that is not in this form, or that lacks a field;
+- an entry whose link is not to its own article, `<number>-<name>.md` in
+  the articles' directory (`[lessons] dir`, by default the page's path
+  without `.md`);
+- an article whose title does not start with `# <number>. `;
+- a number from 1 to the highest one used that has no entry or no article,
+  and a number used twice.
+
+It tests that a field is there, not what the field says. Files in the
+directory that are not lessons go in `[lessons] exempt`.
+
+### One table
+
+Each lesson is a row, and there are no articles:
+
+```md
+| Lesson | Rule | Home |
+|---|---|---|
+| A migration lost a table | Take a backup before you change the schema. | `docs/deploy.md` |
+| A release skipped the tests | Run the whole test suite before you tag a release. | skill `ship` |
+```
+
+```toml
+[plugins]
+bundled = ["lessons-index"]
+
+[lessons]
+page = "docs/lessons.md"
+shape = "table"
+```
+
+The check reports a row with no Home, and a Home that names a skill or file
+that does not exist. It also reports a REVIEW finding when the files a Home
+names use none of the rule's longer words, because the rule may never have
+been written there. `[lessons] columns` changes the header the check looks
+for, and `rule-column` and `home-column` say which of the columns hold the
+rule and its Home.
 
 ## `history`
 
-Reports lesson numbers that left the lessons index but are still cited
-elsewhere: git history shows the number leaving the `**§N**` / `## N.`
-shapes on the page, and the current docs still say §N. Findings are
-REVIEW only. A number that was added back, or that changed shape in one
-commit, is not reported. The check runs only with `enable = true`, and
-finds nothing without the lessons page <!-- path-ok: example shapes -->.
+Reports a doc that cites a lesson after someone removed the lesson from the
+index, such as a page that still says "see §2" when the index has no
+lesson 2. The check reads the git history of the page that
+`[lessons] page` names to find the numbers it once had. Its citation
+findings are REVIEW only.
+
+```toml
+[plugins]
+bundled = ["history"]
+
+[history]
+enable = true
+
+[lessons]
+page = "docs/lessons.md"
+```
+
+The check finds a number on the page in an entry (`**§2**`) or in a heading
+that starts with it (`## 2. Pin the base image`). It uses `[lessons] marker`
+as the prefix, in entries and in citations. A number that was added back, or
+that moved from an entry to a heading in one commit, is not reported. The
+check does not read a table, which has no numbers.
+
+A `page` that does not exist is a hard finding, and so is an empty
+`marker`.
 
 ## `no-faces`
 
