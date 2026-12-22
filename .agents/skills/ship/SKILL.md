@@ -154,8 +154,9 @@ a summary to use when asking the user. READY means all of these hold:
 - `mergeStateStatus` is `CLEAN`. `mergeable` on its own only means there
   are no conflicts, so don't rely on it;
 - the head branch is in this repository, is not a protected branch, and
-  is not the base branch (step 4 deletes the head branch by name;
-  nixos-configs §52);
+  is not the base branch. Step 4 deletes the head branch by name, so for
+  a head in a fork it would delete this repository's branch of the same
+  name;
 - there is a head commit to pin the merge to. `ready` prints it, along
   with the exact `land` command to run.
 

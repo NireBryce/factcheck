@@ -18,9 +18,9 @@ whether to write up something you found yourself (use
 
 In the repository factcheck came from, hours were spent working out a
 bug again during a session when it had already been written up two days
-earlier, one link away from the docs index (nixos-configs §39, that
-repository's issue 72). A line in the docs saying "check first" did not
-make anyone check; a skill that is triggered by the situation does.
+earlier, one link away from the docs index. A line in the docs saying
+"check first" did not make anyone check; a skill that is triggered by
+the situation does.
 
 ## Steps
 
@@ -42,9 +42,9 @@ make anyone check; a skill that is triggered by the situation does.
    starting a separate investigation.
 3. **If you find nothing**, reproduce the problem with the reporter's
    actual input, not with a fixture you wrote from their description
-   (AGENTS.md; nixos-configs §50). Treat the reporter's explanation of
-   the cause as a guess until the code or the reproduction confirms it
-   (§51). Once you have a diagnosis, don't leave it only in your reply:
+   (AGENTS.md, "Before calling it done"). Treat the reporter's
+   explanation of the cause as a guess until the code or the
+   reproduction confirms it. Once you have a diagnosis, don't leave it only in your reply:
    propose an issue, and add the failing input as a fixture test along
    with the fix.
 4. **Be precise about "fixed" and "verified".** A fix with a passing

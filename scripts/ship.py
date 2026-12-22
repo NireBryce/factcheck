@@ -52,7 +52,7 @@ The gate (`ready` and `land`): state OPEN, not draft, mergeStateStatus
 CLEAN, base experimental (the trunk every PR lands on; `main` moves only
 by a promotion PR the user merges, skill ship), and a head that `land` may delete by name: in this
 repo (`isCrossRepository` false; a missing field counts as true), not a
-protected branch, not the base (nixos-configs §52), and a headRefOid
+protected branch, not the base, and a headRefOid
 to pin the merge to. `mergeable` is not the CI answer, only "no
 conflicts". `ready` prints the head oid it gated; `land` requires it as
 `--head` and refuses when the PR head is anything else, so a push

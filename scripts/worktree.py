@@ -210,7 +210,8 @@ def verdict(worktree, landed, min_age):
     path, branch = worktree["path"], worktree["branch"]
     if branch in PROTECTED:
         # prune deletes the branch with -D after removing the worktree, and
-        # "PR merged" is looked up by head name (nixos-configs §52).
+        # a merged promotion PR has `experimental` as its head, so
+        # pr_merged can return True for a protected branch.
         return False, f"protected branch {branch}; never pruned"
     dirty = bool(git("status", "--porcelain", cwd=path))
     ahead = git("rev-list", f"{BASE}..HEAD", cwd=path).split()

@@ -50,7 +50,7 @@ confirmation is enough.
 1. **Confirm the problem now; don't rely on memory.** Run the command
    again or read the file again. A cause you got from a report, a
    subagent or memory is a guess until you have read the code or run a
-   reproduction that shows it (nixos-configs §51). Quote what you read.
+   reproduction that shows it. Quote what you read.
    If you could not confirm the cause, write "likely" in the issue body
    and say what would confirm it.
 2. **Check that it isn't already tracked** (skill `investigate-bug`,

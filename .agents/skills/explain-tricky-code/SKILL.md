@@ -135,13 +135,12 @@ Before committing:
   such search matches `skillfiles.py`; reading it shows that the test
   there runs on a line `scan_lines` has already classified as an opening
   fence, so the claim holds.) A search that finds nothing proves nothing
-  until you have seen the same search find something (nixos-configs
-  §22).
+  until you have seen the same search find something.
 - **Run the code on the diagram's input.** Pass the diagram's input to
   the function (`python3 -c` with `scan_lines`, or `github_slug` with a
   fresh `seen`) and compare its output with the diagram line by line.
 - **Read the tool's source before writing "X catches Y".** A check that
-  never fires on that case prevents nothing (nixos-configs §28).
+  never fires on that case prevents nothing.
 - **Count anything you state as a number**, or leave the number out
   (skill `fact-hygiene`).
 
