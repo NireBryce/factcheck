@@ -29,7 +29,7 @@ Reading the diff alone is not enough.
    findings:
 
    ```sh
-   python3 -m factcheck check --root <consumer> > /tmp/before.txt   # on origin/main
+   python3 -m factcheck check --root <consumer> > /tmp/before.txt   # on origin/experimental
    python3 -m factcheck check --root <consumer> > /tmp/after.txt    # on the branch
    diff /tmp/before.txt /tmp/after.txt
    ```

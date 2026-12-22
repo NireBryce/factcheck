@@ -63,7 +63,7 @@ findings may all change. In practice this means:
   plugin in its own repository, where it is reviewed. Doing the same is
   safer than relying on the defaults unexamined.
 - **Pin a revision or vendor a copy if you adopt it.** If a CI gate runs
-  whatever is currently on `main`, every change to factcheck reaches
+  whatever is currently on `main`, every change promoted to it reaches
   your CI immediately. Decide whether you want that.
 
 The extraction was checked for parity: on its source repository,
@@ -77,12 +77,14 @@ On a machine without nix, install it like any other Python tool. Since
 it has no dependencies, this is the only step:
 
 ```sh
-pipx install git+https://github.com/NireBryce/factcheck
-# or: pip install --user git+https://github.com/NireBryce/factcheck
+pipx install git+https://github.com/NireBryce/factcheck@main
+# or: pip install --user git+https://github.com/NireBryce/factcheck@main
 ```
 
-With nix, `nix run github:NireBryce/factcheck -- check` runs it without
-installing. The examples in this README run the installed `factcheck`
+With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
+without installing. Both name `main`, the promoted known-good branch;
+new work lands on `experimental` first, which is the repository's
+default branch, so a URL without a branch would install that instead. The examples in this README run the installed `factcheck`
 command. In a clone of this repository, `./bin/factcheck` runs the same
 command with no install step.
 
@@ -175,7 +177,7 @@ moves it:
 
 ```nix
 inputs.factcheck = {
-  url = "github:NireBryce/factcheck";
+  url = "github:NireBryce/factcheck/main";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 # the command is factcheck.packages.${system}.default
@@ -630,7 +632,7 @@ one-character variable name in a Python file the baseline does not list,
 and on a baselined file whose count differs from its baseline (a lower
 count means running `short_names.py update`). It also fails on a
 one-character name on any line the branch adds or changes against
-`origin/main`, uncommitted edits included; `--base REF` names another
+`origin/experimental`, uncommitted edits included; `--base REF` names another
 base. In a clone without the base ref it says it skipped that rule and
 checks only the counts. A name that has to stay one character takes a
 trailing `# short-name: ok` comment.

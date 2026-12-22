@@ -26,7 +26,7 @@ A count cannot see which lines changed: an edit that rewrites a line and keeps
 its `m`, or adds a `p` while renaming another name, leaves the count where it
 was. So `check` also fails on a one-character name on any line the branch adds
 or changes: the lines `git diff -U0` shows against the merge-base of HEAD and
-the base branch (`--base REF`, default `origin/main`), uncommitted edits
+the base branch (`--base REF`, default `origin/experimental`), uncommitted edits
 included. Where the base ref does not exist (a clone without it), `check` says
 it skipped this rule and goes on with the counts.
 
@@ -49,7 +49,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BASELINE = HERE / "short-names-baseline.json"
 ALLOWED = {"_"}
-DEFAULT_BASE = "origin/main"
+DEFAULT_BASE = "origin/experimental"
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 PRAGMA = "# short-name: ok"
 

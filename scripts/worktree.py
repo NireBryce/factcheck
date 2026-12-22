@@ -12,7 +12,7 @@ from any linked worktree, so `prune` finds what `new` made whichever one
 it runs in.
 
 `new`: `git fetch origin`, then `git worktree add ROOT/wt-<name> -b
-<branch> <base>` (base default origin/main), where <name> is the branch
+<branch> <base>` (base default origin/experimental), where <name> is the branch
 minus its first `feat/`-style component, remaining `/` as `-`. Prints
 only the absolute path, so `cd "$(scripts/worktree.py new feat/x)"`
 works. Refuses when the branch exists (locally or on origin) or the path
@@ -22,15 +22,15 @@ does.
 makes) -- never the main checkout, never anything outside ROOT, never
 another tool's worktree under ROOT (Claude Code's subagent worktrees can
 live there, and one may belong to a running session), never the worktree
-it runs in, never a locked one, never one on main or master. One line
-each: clean/dirty, branch (or detached), how far ahead of origin/main it
+it runs in, never a locked one, never one on experimental, main or master. One line
+each: clean/dirty, branch (or detached), how far ahead of origin/experimental it
 is and whether those commits landed there, and whether origin still has
 the branch. Removable when clean AND one of:
   - landed: >= 1 commit ahead and every non-merge one's patch-id is in
-    origin/main's last --depth commits (so a rebased or cherry-picked
+    origin/experimental's last --depth commits (so a rebased or cherry-picked
     landing counts); or 0 ahead and gh records a MERGED PR from the
     branch whose head commit is exactly the branch's tip (a
-    merge-commit landing leaves the branch an ancestor of main, with
+    merge-commit landing leaves the branch an ancestor of experimental, with
     nothing for patch-id to match; the name alone is not enough, since
     a new branch can reuse a merged one's name); or detached and 0
     ahead (what `ship.py land` leaves behind);
@@ -60,8 +60,8 @@ import sys
 import time
 from pathlib import Path
 
-BASE = "origin/main"
-PROTECTED = {"main", "master"}
+BASE = "origin/experimental"
+PROTECTED = {"experimental", "main", "master"}
 
 
 def git(*args, cwd=None, check=True):
@@ -159,7 +159,7 @@ def pr_merged(branch, tip):
 
 
 class Landed:
-    """Patch-ids of origin/main, computed once and only if asked."""
+    """Patch-ids of origin/experimental, computed once and only if asked."""
 
     def __init__(self, depth):
         self.depth, self.ids = depth, None

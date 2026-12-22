@@ -27,11 +27,12 @@ factcheck needs Python 3.11 or newer and nothing else. Install it with
 pipx, or with pip if you don't use pipx:
 
 ```sh
-pipx install git+https://github.com/NireBryce/factcheck
+pipx install git+https://github.com/NireBryce/factcheck@main
 ```
 
-With nix, `nix run github:NireBryce/factcheck -- check` runs it without
-installing. In a clone of the factcheck repository, `bin/factcheck` runs
+With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
+without installing. Both name `main`, the branch that holds the tested
+releases. In a clone of the factcheck repository, `bin/factcheck` runs
 the same command with no install step.
 
 ## Make a repository to check

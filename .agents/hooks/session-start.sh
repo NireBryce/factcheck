@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SessionStart hook (Claude Code). Puts the repo state AGENTS.md asks an
 # agent to check -- branch, whether this is a linked worktree, dirty-path
-# count, how far a local main is behind the last-fetched origin/main,
+# count, how far a local experimental or main is behind its last-fetched
+# origin copy,
 # `git worktree list` -- into context before the first tool call, and wires
 # .githooks/ when core.hooksPath is unset (same command as in AGENTS.md
 # "Commands"; repo-local, idempotent). A different existing value is
@@ -40,11 +41,12 @@ fi
 dirty=$(git -C "$root" --no-optional-locks status --porcelain 2>/dev/null | wc -l | tr -d ' ')
 echo "dirty paths: $dirty"
 
-# Only on main itself: a feature branch is behind main by design.
-if [ "$branch" = main ] \
-    && behind=$(git -C "$root" --no-optional-locks rev-list --count HEAD..origin/main 2>/dev/null) \
+# Only on the trunk (experimental) or main itself: a feature branch is
+# behind them by design.
+if { [ "$branch" = experimental ] || [ "$branch" = main ]; } \
+    && behind=$(git -C "$root" --no-optional-locks rev-list --count "HEAD..origin/$branch" 2>/dev/null) \
     && [ "${behind:-0}" -gt 0 ] 2>/dev/null; then
-    echo "behind origin/main: $behind commit(s) as of the last fetch -- fetch before trusting this checkout"
+    echo "behind origin/$branch: $behind commit(s) as of the last fetch -- fetch before trusting this checkout"
 fi
 
 hooks=$(git -C "$root" config --get core.hooksPath 2>/dev/null)

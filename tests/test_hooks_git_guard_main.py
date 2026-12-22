@@ -36,7 +36,7 @@ class GitGuardMovingMain(GuardCase):
         git(self.project, 'switch', '-q', branch)
 
     def deny(self, commands, cwd=None):
-        self.assertAllDeny(self.script, commands, 'main moves only by PR',
+        self.assertAllDeny(self.script, commands, 'move only by PR',
                            cwd=cwd or self.project, env=self.env)
 
     def ask(self, commands, cwd=None):
@@ -68,6 +68,16 @@ class GitGuardMovingMain(GuardCase):
                   cwd=neutral_dir())
         (project / 'sub').mkdir()
         self.deny(('git commit -m x',), cwd=project / 'sub')
+
+    def test_ops_that_move_experimental_deny(self):
+        git(self.project, 'branch', 'experimental')
+        self.on('experimental')
+        self.deny(('git commit -m x', 'git merge --no-ff feat',
+                   'git cherry-pick abc123'))
+        self.on('feat')
+        self.deny(('git switch experimental && git commit -m x',))
+        self.silent(('git commit -m x',
+                     'git switch experimental && git merge --ff-only feat'))
 
     def test_routine_and_non_committing_forms_pass(self):
         self.silent(('git pull', 'git pull --ff-only',

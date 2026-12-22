@@ -32,9 +32,12 @@ that enforces one way of keeping docs, rather than a fact every
 repository shares, goes in `factcheck/bundled/`: it ships with factcheck
 but runs only where a config lists it under `[plugins] bundled`.
 
-Consuming repositories pin factcheck to a specific revision. Whatever is
-merged to `main` is what they pick up the next time they update that
-pin, so `main` should always be in a releasable state.
+Every change lands on `experimental`, the default branch, through a PR.
+`main` is the promoted known-good branch: it moves only when the user
+promotes `experimental` to it with a PR (skill `ship`, "Promoting to
+`main`"), and release tags go on it. Consuming repositories pin
+factcheck to a specific revision, normally one on `main`, so `main`
+should always be in a releasable state.
 
 ## Hard rules
 
@@ -45,8 +48,9 @@ with its reason, in the section named in parentheses.
   (Conventions)
 - **A new check is committed together with a fixture test showing that
   it catches the case it was written for.** (Before calling it done)
-- **"Push" means following skill `ship`: open a PR to `main`, and merge
-  it only after the user says yes.** (Working in this repo)
+- **"Push" means following skill `ship`: open a PR to `experimental`,
+  and merge it only after the user says yes. Only the user promotes
+  `experimental` to `main`.** (Working in this repo)
 - **Do any work that will create a branch or a commit in its own git
   worktree.** (Working in this repo)
 - **File issues and PRs only in `NireBryce/factcheck`**, unless the user
@@ -149,12 +153,15 @@ than writing "none".
 ## Working in this repo
 
 **"Push" means following skill `ship`.** That is: create a branch, open
-a PR to `main`, wait for CI to pass, then ask the user one question
-covering both the merge and the deletion of the branch. Merge only if
-the answer is yes. If the user names a different branch, push directly
-to that branch. `main` itself changes only through PRs:
+a PR to `experimental`, wait for CI to pass, then ask the user one
+question covering both the merge and the deletion of the branch. Merge
+only if the answer is yes. If the user names a different branch, push
+directly to that branch, unless it is `experimental` or `main`.
+`experimental` changes only through PRs from branches, and `main` only
+through a promotion PR from `experimental` that the user merges:
 `.agents/hooks/git-guard-pretooluse.sh` blocks `commit`, `merge` (except
-`--ff-only`), `cherry-pick`, `revert` and `am` on it. Check the current
+`--ff-only`), `cherry-pick`, `revert` and `am` on both, and GitHub
+rulesets require a PR for each. Check the current
 branch with `git branch --show-current` rather than assuming it.
 
 **Do work that will branch, commit or check out in a separate `git
@@ -265,7 +272,7 @@ incident-report framing is not.
   `scripts/short_names.py check`, run by `scripts/check`, holds each file
   to its count in `scripts/short-names-baseline.json`, and that count can
   only go down. It also fails on a one-character name on any line the
-  branch adds or changes against `origin/main`, because a count stays
+  branch adds or changes against `origin/experimental`, because a count stays
   level when an edited line keeps its old name. After renaming variables, run
   `scripts/short_names.py update` and commit the smaller baseline. A file
   not listed in the baseline must have no one-character names
@@ -410,7 +417,7 @@ python3 tests/run_parallel.py        # the whole suite, one process per test fil
 bin/factcheck-test                   # run_parallel.py as an installed command; with arguments, a serial `unittest discover`
 python3 -m factcheck <check> --root <repo>   # one check against another repo
 python3 -m factcheck <check> --root <repo> --config <file>   # with a config kept outside that repo
-scripts/worktree.py new <branch>     # worktree based on origin/main (skill use-a-worktree); prune cleans up
+scripts/worktree.py new <branch>     # worktree based on origin/experimental (skill use-a-worktree); prune cleans up
 scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the script's header says what each checks
 python3 -m factcheck fix-generated <page>   # rewrite a page's generated regions
 python3 -m unittest tests.test_book_walkthrough   # run the book's executable chapters

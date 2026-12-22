@@ -74,7 +74,7 @@ checks were moved from core to bundled plugins for that reason.
    [Adding a check](../internals/adding-a-check.md) gives the steps a
    PR follows.
 5. **Remove the plugin when you move the pin.** Once the check is
-   merged to factcheck's `main`, move your repository's pin to a commit
+   promoted to factcheck's `main`, move your repository's pin to a commit
    that has it and delete your plugin in the same commit, so that no commit of
    your repository runs both checks or neither.
 
