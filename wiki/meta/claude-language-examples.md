@@ -213,8 +213,8 @@ give the condition ("in a repository without factcheck"), then say what
 the tool does. Keep a sentence such as "nothing runs `fix-blocks` for you"
 when it describes something the tool really does not do.
 
-**The silent tool is not named.** Each "before" stands next to a sentence saying
-what factcheck does.
+**The silent tool is not named.** Each "before" stands next to a sentence
+saying what factcheck does.
 
 In `README.md`: the rewrite names git as the tool that does not check, and
 limits the problem to "without factcheck".
@@ -453,8 +453,8 @@ page could be written, reviewed and merged but never published. This check
 reports each such file (BOOK UNLISTED).
 ```
 
-**The text does not say which problems are reported.** No tool is mentioned
-beside these two.
+**The text does not say which problems are reported.** Neither passage
+stands beside text about a tool that reports the problem.
 
 In `.agents/skills/fact-hygiene/SKILL.md`: the rewrite says what is
 missing, which is an error.
