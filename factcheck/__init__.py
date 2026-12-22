@@ -33,4 +33,4 @@ Runs on the standard library alone (3.11+), from a checkout, with no
 install step, so it can run in git hooks and CI without a package
 manager.
 """
-__version__ = '0.1.0'
+__version__ = '0.2.0'
