@@ -67,6 +67,12 @@ Failed: 3 findings in 2 files''')
                       '  line 12  BROKEN LINK  (a.md) is gone',
                       grouped(LINK, whole))
 
+    def test_a_path_object_is_grouped_with_the_same_file(self):
+        # A plugin may give a pathlib.Path; the `lines` layout prints it.
+        out = grouped(Finding('ONE', Path('docs/use.md'), 'first'), OTHER)
+        self.assertEqual(out.count('docs/use.md'), 1)
+        self.assertIn('Failed: 2 findings in 1 file', out)
+
     def test_a_line_range_is_kept(self):
         self.assertIn('  lines 4-6  TAG  message',
                       grouped(Finding('TAG', 'a.md:4-6', 'message')))

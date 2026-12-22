@@ -73,9 +73,9 @@ def grouped(findings, width, color, finished=True):
 def _location(path):
     """(file, (first line, label)) for a finding's path. The line is 0 and
     the label empty when the path has none."""
-    match = LOCATION.match(path)
+    match = LOCATION.match(str(path))
     if not match:
-        return path, (0, '')
+        return str(path), (0, '')
     first, rest = match['first'], match['rest'] or ''
     word = 'lines' if rest else 'line'
     return match['file'], (int(first), f'{word} {first}{rest}')
