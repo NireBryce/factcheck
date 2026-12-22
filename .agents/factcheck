@@ -98,3 +98,10 @@ above = ['^_Last modified: ', '^_Sibling reviewed: ']
 
 [required-blocks.llm-notice-full]
 scope = "llm-notice-full"
+
+# Prose, fenced code and (opt-in) paraphrase repeated across the docs,
+# as REVIEW findings (factcheck/checks/restatement.py). Sibling pairs
+# are held back by default.
+[restatement]
+enable = true
+paraphrase = true

@@ -120,6 +120,30 @@ class GenRegions(Tree):
         self.assertIn('precious', str(notes))
         self.assertNotIn('unit-gone', text)
 
+    def test_row_id_with_a_dot_keeps_its_hand_cells(self):
+        scripts = genregions.Region(
+            'scripts-table', 'README.md', 'the files under scripts/',
+            ['Script', 'What it does'], 'Script', ['What it does'],
+            lambda root: [('build.sh', {'Script': '`scripts/build.sh`'})])
+        genregions.REGIONS['scripts-table'] = scripts
+        self.addCleanup(genregions.REGIONS.pop, 'scripts-table')
+        self.write('README.md', f'# R\n\n{scripts.marker()}\n\n'
+                   '| Script | What it does |\n|---|---|\n'
+                   '| `scripts/build.sh` | builds the site |\n\n'
+                   '<!-- /generated -->\n')
+        page = self.root / 'README.md'
+        _, notes = genregions.run(self.root, [page], write=True)
+        self.assertEqual(notes, [])
+        self.assertIn('| `scripts/build.sh` | builds the site |',
+                      page.read_text())
+
+    def test_same_key_tokens(self):
+        self.assertTrue(genregions._same_key('build.sh', '`scripts/build.sh`'))
+        self.assertTrue(genregions._same_key('unit-a', '[`unit-a`](a.md)'))
+        self.assertTrue(genregions._same_key('foo', 'see foo.md'))
+        self.assertTrue(genregions._same_key('end', 'at the end.'))
+        self.assertFalse(genregions._same_key('build.sh', '`build.shx`'))
+
 
 if __name__ == '__main__':
     unittest.main()
