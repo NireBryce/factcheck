@@ -1,5 +1,7 @@
 """skill-files: the lookups on every skill file, and the rules for a
 SKILL.md's frontmatter, its Needs line and injected commands."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import skillfiles

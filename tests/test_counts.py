@@ -1,6 +1,8 @@
 """counts: the claim shapes compared with a counter, and the three sources
 of a counter (plugin, config integer, config glob). A counter in the config
 wins over a plugin's, and with none at all the check reports nothing."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import counts

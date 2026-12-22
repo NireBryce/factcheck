@@ -1,5 +1,7 @@
 """skills: mentions compared with the skill directories, in both word
 orders, and text that is not a mention."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import skills

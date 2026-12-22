@@ -1,6 +1,8 @@
 """rules: frontmatter shape, dead globs (tracked, not just on disk), and
 the pointer-file requirement."""
 import subprocess
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import rules

@@ -3,6 +3,7 @@ and drift findings, the malformed-table cases, and the pin-gen / pin-show
 tools. The fixture texts have the structure of real pages: a heading, lines
 of body text and another heading after them."""
 import io
+import unittest
 
 from .helpers import Tree
 
@@ -231,10 +232,6 @@ class Tools(Tree):
         self.assertIn('no pins configured', out)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class BlockSelector(Tree):
     """The `block` selector resolves to the lines between two marker
     comments (factcheck/markers.py), markers excluded."""
@@ -265,3 +262,7 @@ class BlockSelector(Tree):
             parse([{'id': 'x', 'file': 'docs/b.md', 'block': 'steps',
                     'line': 1}])
         self.assertEqual(ctx.exception.tag, 'BAD PIN')
+
+
+if __name__ == '__main__':
+    unittest.main()
