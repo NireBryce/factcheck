@@ -43,8 +43,8 @@ sections list every setting.
   repository's is `plugins/required_blocks.py`.
 - `restatement` skips marked blocks and generated regions, because the
   checks above own them.
-- The checks only read; nothing runs a fixer for you. A stale copy fails
-  `factcheck check` until you run the fixer.
+- The `blocks` check only reads, and nothing runs `fix-blocks` for you.
+  A stale copy fails `factcheck check` until you run it.
 - `fix-blocks` rewrites the lines between the markers and keeps the
   markers. Two empty markers are enough to add a library block to a page.
 
@@ -76,8 +76,8 @@ were.
 
 - **To add a block to a page**, write the two markers with nothing
   between them and run `python3 -m factcheck fix-blocks <page>`. It
-  fills in the library text with a blank line on each side. This is how
-  a new wiki page gets the LLM notice:
+  fills in the library text with a blank line on each side. For example,
+  these two lines give a new wiki page the LLM notice:
 
   ```md
   <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
