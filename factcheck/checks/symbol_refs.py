@@ -38,8 +38,8 @@ for a claim that rests on a phrase, a marker line or a key with
 punctuation, which no identifier can name. Runs of whitespace count as
 one space on both sides, so a phrase wrapped across lines in the file
 still matches. A quoted item can't contain `"`, `(` or `)`. Without
-`quoted`, a parenthesis holding one is prose, as before, so turning
-`enable` on in a repo with such lines didn't start failing it.
+`quoted`, a parenthesis holding a double-quoted item is prose and is
+skipped.
 """
 import re
 

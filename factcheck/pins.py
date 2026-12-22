@@ -10,21 +10,21 @@ line; a `heading`, optionally disambiguated by `level`, naming the
 section to resolve; or a `block`, naming a region between two marker
 comments (factcheck/markers.py), which resolves to the lines between the
 markers. An optional `contains` is a substring the resolved
-region must hold: the tripwire that turns "the region moved" into a
-finding instead of a silently re-anchored selector.
+region must hold, so a selector that now resolves to different text is
+reported instead of passing.
 
 Pins exist so external tests and tooling can cite a region of prose in
 version control without pinning line numbers that any edit invalidates
-(#22): `factcheck pin-gen` resolves a selector against today's file and
+(issue #22): `factcheck pin-gen` resolves a selector against today's file and
 prints -- or, with `--write`, appends -- the pin's TOML; `factcheck
 pin-show` prints where every pin resolves today; and the `pins` check
 makes a pin that no longer resolves, or whose `contains` text vanished,
 a hard finding.
 
-Uniqueness is deliberate: a `start` or `heading` matching more than one
-line is AMBIGUOUS rather than resolved to the first hit, because a
-selector that silently re-anchors to an earlier duplicate when prose
-moves above it is the drift a pin exists to catch.
+A `start`, `end` or `heading` that matches more than one line is an
+AMBIGUOUS PIN rather than resolved to the first match. If it took the
+first match, a duplicate line added above the pinned one would move the
+pin without any finding.
 """
 import re
 
@@ -39,10 +39,12 @@ PIN_KEYS = {'id', 'file', 'contains', 'level', 'end', *SELECTOR_KEYS}
 
 
 class PinError(ValueError):
-    """A pin that cannot be interpreted or resolved. `tag` names the
-    finding the pins check turns it into -- BAD PIN for malformed
-    tables, UNKNOWN PIN FILE, UNRESOLVED PIN, AMBIGUOUS PIN otherwise.
-    The CLI pin tools exit 2 on it."""
+    """A pin that cannot be interpreted or resolved. `tag` is the finding
+    the pins check reports: BAD PIN for a malformed `[[pins]]` table,
+    UNKNOWN PIN FILE for a file that cannot be opened, AMBIGUOUS PIN for a
+    selector or block name that matches more than one place, and
+    UNRESOLVED PIN for anything else, such as a selector that matches
+    nothing. The CLI pin tools exit 2 on it."""
 
     def __init__(self, message, tag='UNRESOLVED PIN'):
         super().__init__(message)

@@ -16,6 +16,16 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Finding:
+    """One problem a check reports.
+
+    `tag` is a short upper-case label for the kind of problem, such as
+    `BROKEN LINK`; `path` is the file it is in, with `:line` appended when
+    the check knows the line; `message` says what is wrong.
+    `review=True` makes it a REVIEW finding: printed with `REVIEW` in
+    place of the tag, and never failing a run. `see`, when set, is advice
+    printed once after all findings for every tag carrying it
+    (`see_lines`). `sep` is the text printed between the tag and the
+    path, for a check that pads its tags into a column."""
     tag: str
     path: str
     message: str
@@ -31,10 +41,10 @@ class Finding:
 
 def see_lines(findings):
     """One `-> TAG / TAG: see <advice>` line per distinct piece of see
-    advice carried by the findings, in first-seen order. A check attaches
-    advice to its findings; the runner prints it once per kind, after the
-    findings, so a finding says where to go without every line repeating
-    it."""
+    advice carried by the findings, in first-seen order, listing every tag
+    that carries it. The runner prints these after the findings, so a
+    finding says where to go without every line repeating it. Findings
+    with no advice add no line."""
     by_advice = {}
     for f in findings:
         if not f.see:

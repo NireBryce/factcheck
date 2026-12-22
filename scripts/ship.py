@@ -12,8 +12,9 @@ user) stays in the skill; everything here is order and flags.
   ship.py ready <pr>       wait for CI, gate, print the summary to ask with
   ship.py land <pr> --head <oid>   gate again, merge, clean up; after a yes
 
-Exit status: 0 done; 1 gate refused or a step failed (the message says
-which, and `land` prints what is left to do); 2 usage.
+Exit status: 0 done; 1 gate refused, a step failed, or a subcommand's
+own argument check failed (the message says which, and `land` prints what
+is left to do); 2 an argparse usage error.
 
 `each`: runs CMD (default `scripts/check`) on every commit of <range>
 (default origin/experimental..HEAD), oldest first, each in a throwaway detached
@@ -554,7 +555,8 @@ def cmd_commit(args):
         sys.exit(f"refusing to commit on {branch}: branch first"
                  " (git switch -c <feat/...>); it lands through a PR")
     if sys.stdin.isatty():
-        sys.exit("message goes on stdin: ... commit -- <paths> <<'EOF'")
+        sys.exit("the commit message goes on stdin:"
+                 " scripts/ship.py commit -- <paths> <<'EOF'")
     raw = sys.stdin.read()
     if not raw.strip():
         sys.exit("empty commit message on stdin")
@@ -687,29 +689,46 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="ship.py",
                                  description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    subparser = sub.add_parser("ready")
-    subparser.add_argument("pr")
+    subparser = sub.add_parser(
+        "ready", help="wait for CI, check the merge gate, print the summary"
+                      " to ask the user with")
+    subparser.add_argument("pr", help="PR number")
     subparser.set_defaults(fn=cmd_ready)
-    subparser = sub.add_parser("land")
-    subparser.add_argument("pr")
+    subparser = sub.add_parser(
+        "land", help="after the user's yes: check the gate again, merge,"
+                     " update experimental, delete the branch")
+    subparser.add_argument("pr", help="PR number")
     subparser.add_argument("--head", required=True, metavar="OID",
                            help="the head oid `ready` printed; land refuses"
                                 " if the PR head has moved")
     subparser.set_defaults(fn=cmd_land)
-    subparser = sub.add_parser("each")
-    subparser.add_argument("range", nargs="?", default=f"origin/{BASE}..HEAD")
+    subparser = sub.add_parser(
+        "each", help="run --cmd on every commit of a range, each in a"
+                     " throwaway worktree")
+    subparser.add_argument("range", nargs="?", default=f"origin/{BASE}..HEAD",
+                           help=f"commits to check (default origin/{BASE}..HEAD)")
     subparser.add_argument("--cmd", default="scripts/check",
                            help="run in each commit's worktree (default"
                                 " scripts/check)")
     subparser.set_defaults(fn=cmd_each)
-    subparser = sub.add_parser("commit")
-    subparser.add_argument("--agent", default="Claude")
-    subparser.add_argument("paths", nargs=argparse.REMAINDER)
+    subparser = sub.add_parser(
+        "commit", help="commit the named paths; message on stdin, trailer"
+                       " appended")
+    subparser.add_argument("--agent", default="Claude",
+                           help="name for the Co-Authored-By trailer"
+                                " (default Claude)")
+    subparser.add_argument("paths", nargs=argparse.REMAINDER,
+                           help="paths to commit, optionally after --")
     subparser.set_defaults(fn=cmd_commit)
-    subparser = sub.add_parser("pr")
-    subparser.add_argument("body_file")
-    subparser.add_argument("--title")
-    subparser.add_argument("--edit", metavar="N")
+    subparser = sub.add_parser(
+        "pr", help="push the branch if needed and open a PR to experimental,"
+                   " or replace an open PR's body with --edit")
+    subparser.add_argument("body_file", help="markdown file holding the PR body")
+    subparser.add_argument("--title", help="PR title; required when the"
+                                           " branch has more than one commit")
+    subparser.add_argument("--edit", metavar="N",
+                           help="replace the body (and the title, if given)"
+                                " of open PR N instead of opening one")
     subparser.set_defaults(fn=cmd_pr)
     args = ap.parse_args(argv)
     return args.fn(args)

@@ -1,11 +1,14 @@
-"""rules: path-scoped rule files (`.agents/rules/*.md`).
+"""rules: path-scoped rule files (`[rules] dir`, default `.agents/rules`).
 
-Each must open with frontmatter whose only field is `paths:` -- the only
-field harnesses read; anything else is silently ignored -- as a non-empty
-list of quoted globs. Every glob must match at least one git-tracked file:
-a glob that matches nothing means the rule never loads, and nothing says
-so. And the pointer file (AGENTS.md) must name each rule, because
-harnesses without rule support depend on that pointer."""
+An agent harness (a tool such as Claude Code that runs a coding agent)
+loads a rule file only when the agent reads a file matching one of its
+globs. Each rule must open with frontmatter whose only field is `paths:`,
+a non-empty list of quoted globs; harnesses ignore any other field
+without saying so. Every glob must match at least one git-tracked file,
+because a glob that matches nothing means the rule never loads. The
+pointer file (`[rules] pointer`, default AGENTS.md) must name each rule,
+because a harness without rule support reads only that file. Every
+finding is hard."""
 import re
 
 from ..findings import Finding
@@ -32,8 +35,9 @@ def rule_files(root, rules_dir):
 
 
 def rule_globs(root, rules_dir):
-    """{rules filename: [globs]} from frontmatter, leniently -- `rules`
-    reports a malformed one."""
+    """{path relative to rules_dir: [globs]}, read without validating;
+    the `rules` check reports malformed frontmatter. Nothing in factcheck
+    calls this; it is kept for plugins that read rule globs."""
     out = {}
     base = root / rules_dir
     for path in rule_files(root, rules_dir):

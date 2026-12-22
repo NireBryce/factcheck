@@ -6,9 +6,10 @@ the only config language the stdlib-only rule permits -- YAML or JSON
 with comments would need a dependency, and plain JSON has no comments
 for the why-lines every non-obvious binding needs. It lives at
 `<root>/.agents/factcheck`, beside the skills directory that already
-uses that path; the root-level `factcheck.toml` the tool originally used
-keeps working, so a checkout pinned to an older revision and its config
-migrate independently (#21).
+uses that path. The file was originally `factcheck.toml` at the root,
+and that name is still read when `.agents/factcheck` is absent, so a
+repository can upgrade factcheck without moving its config in the same
+change (issue #21).
 
 A scope is a named list of root-relative glob patterns resolving to the
 markdown files a check scans. Checks read their scope by name, so a repo
@@ -22,18 +23,20 @@ directories, `**` is anything, `*` and `?` stay inside one segment,
 from every scope, and a per-scope `<name>-exclude` from one; an exclude
 wins over any include.
 
-Two rules the walker enforces, both inherited from hard experience in the
-ancestor tool:
+The walker enforces two rules, which every check gets by going through
+here instead of globbing directly:
 
-- **symlinks are never returned.** Repos keep README-style symlinks for
-  platform discoverability; scanned as documents they double word counts
-  and invent sibling pairs nobody wrote. Every check goes through here so
-  a new one can't reintroduce that by globbing directly.
-- **`.git` is never returned.** Plain `rglob` would happily descend into
-  it on repos without an ignore-aware walker.
+- **Symlinks are never returned.** Repositories keep symlinks such as
+  `CLAUDE.md -> AGENTS.md` so each tool finds a file under the name it
+  looks for. Scanned as documents, that text would be counted twice, and
+  the `siblings` check would see a page pair that is really one file.
+- **`.git` is never returned.** `Path.rglob` would otherwise descend
+  into it.
 
-All configuration is optional: with no config file, `docs` and `pages`
-default to every non-symlink markdown file under the root.
+All configuration is optional: a scope the config does not define,
+including every scope when there is no config file, defaults to every
+non-symlink markdown file under the root (`**/*.md`). Git-ignored files
+are not excluded, so add a dependency directory to `[scopes] exclude`.
 """
 import os
 import tomllib
@@ -48,6 +51,11 @@ DEFAULT_SCOPE = ['**/*.md']
 
 
 class Config:
+    """The parsed config a check receives as `cfg`. `root` is the
+    repository root (a Path), `data` the parsed TOML as a dict, and
+    `source` the file it was read from, or None when there was none.
+    Checks read their settings with `section(name)` and their files with
+    `scope(name)`."""
     def __init__(self, root, data=None, source=None):
         self.root = root
         self.data = data or {}

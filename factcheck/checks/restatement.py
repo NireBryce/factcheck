@@ -1,12 +1,12 @@
 """restatement: prose stated twice across the docs.
 
-"One pointer per fact": an instructions file carries the always-loaded
-summary, skills the on-demand detail, deeper docs the full account, and
-a fact stated twice in prose across them is a future stale claim -- the
-next change fixes one copy and leaves the other. This check is the
-mechanical half: shared word 8-grams between every pair of docs in the
-docs scope, merged into contiguous spans, a pair reported once its spans
-add up to `min-words`.
+A fact written out in two docs goes stale when a later change updates
+one copy and not the other, so each fact should live in one doc that the
+others link to. This check finds candidates. It compares every pair of
+docs in the docs scope by their shared runs of 8 consecutive words
+(called shingles below), merges shingles that follow each other into
+contiguous spans, and reports a pair once its spans add up to
+`min-words` words.
 
 Every finding is REVIEW. Some overlap is by design (a one-line index
 entry and the article it summarises, a quoted command whose one true home
@@ -27,7 +27,7 @@ unless `siblings = true`; counting it would bury every real hit.
     [restatement]
     enable = true
     min-words = 12          # a pair under this isn't reported
-    top = 15                # most-overlapping pairs first
+    top = 15                # report at most this many pairs, most-overlapping first
     siblings = false        # rank the by-design sibling pairs in too
     exempt-pairs = [["^docs/lessons\\.md$", "^docs/lessons/"]]
 

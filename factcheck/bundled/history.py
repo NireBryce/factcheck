@@ -1,11 +1,10 @@
 """history: lesson numbers that left the lessons index but are still
 cited.
 
-Opt-in (`[history] enable`), REVIEW only, and narrow on purpose. What
-today's checks cannot see is the citation that outlived its target: a
-wiki page still pointing at §14 after §14 left the index. `lessons-index`
-reads the index page and its articles, not who cites them, and nothing
-else looks -- exactly the drift that only git history knows about.
+Opt-in (`[history] enable`) and REVIEW only. It reports a doc that cites
+a lesson number (`§14`) after that number was removed from the lessons
+index. `lessons-index` checks the index page and its articles but not who
+cites them, and only git history shows that a number used to exist.
 
 The check reuses what a repo already teaches `lessons-index` -- the
 `[lessons] page` binding and the index's two number shapes (the
@@ -16,10 +15,10 @@ page; it becomes a finding only where today's docs still cite it, so a
 clean rename never lands here. Needs git; says so by raising
 NotAGitCheckout like the other git-reading checks.
 
-Not caught on purpose: bare numbers in a `§§2, 5`-style list (only
-§-prefixed citations are read), recipes (a `just <name>` mention is
-already a hard UNKNOWN RECIPE today), and shapes with no config to
-recognize them -- those want the plugin half the request sketched.
+Not caught: bare numbers in a `§§2, 5`-style list (only §-prefixed
+citations are read); recipes (a `just <name>` mention is already a hard
+UNKNOWN RECIPE); and citation shapes the config can't describe, which a
+repo can catch with its own plugin.
 """
 import re
 import subprocess

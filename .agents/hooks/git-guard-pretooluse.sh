@@ -2,8 +2,8 @@
 # PreToolUse hook (Bash matcher). Deterministic guard against destructive git
 # actions -- ones that discard commits, working-tree changes, stashes, or
 # branches with no straightforward undo -- and against making commits on
-# this repo's `main`. A mechanical backstop for AGENTS.md's "confirm first"
-# stance on anything hard to reverse, not a replacement for judgment.
+# this repo's `experimental` or `main`. It backs up an agent's own check
+# before a step that is hard to reverse; it does not replace that check.
 #
 # Three kinds of verdict:
 #
@@ -22,8 +22,9 @@
 #    and its value is never read as a pathspec or tree-ish. Checking out of
 #    a tree-ish also counts untracked and ignored files that tree-ish would
 #    overwrite:
-#    clean tree -> allow silently (nothing to lose; this is the ship skill's
-#    `reset --hard origin/main` recovery after `git branch <b>`);
+#    clean tree -> allow silently (nothing to lose; this is skill ship's
+#    step 2 recovery: `git branch <b>`, then reset `experimental` to
+#    `origin/experimental`);
 #    dirty tree -> DENY, listing the dirty paths and telling the model to ask
 #    the user. Deny, not ask, because an ask is a silent no-op under
 #    --permission-mode auto, while a deny reaches the model in every mode.
@@ -70,7 +71,8 @@
 #    worktree remove --force, and `checkout -B`/`switch -C`/`branch -f`/a
 #    forced `branch -M|-C` when the target branch already exists (or its
 #    repo can't be read). Each has a routine legitimate use (ship's
-#    post-merge `push --delete`, use-a-worktree's `worktree remove --force`)
+#    post-merge `push --delete`, the `worktree remove --force` in ship
+#    step 1's manual loop)
 #    and no status that settles it, so they stay "ask". The reason rides
 #    both systemMessage, which reaches the human transcript regardless of
 #    permission mode, and additionalContext, which reaches the model.
@@ -385,7 +387,7 @@ gitq=(env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git -c core.fsmonitor=fa
 branch_why=""     # ask reason for checkout -B / switch -C / branch -f
 plain_word_re="^${plain_word}\$"
 
-# --- Moving main: commit, merge, cherry-pick, revert, am --------------------
+# --- Moving experimental or main: commit, merge, cherry-pick, revert, am ---
 #
 # Which repo is "this repo": $CLAUDE_PROJECT_DIR when the harness sets it,
 # else the checkout this script lives in; compared by git common dir,
@@ -501,7 +503,8 @@ tokenize() {
 # main_walk: walk the segments in order, tracking the directory (cd,
 # git -C) and, per worktree, the branch each git switch/checkout leaves
 # checked out. A commit-making op in this repo sets main_deny when its
-# branch is main, main_ask when the branch or repo can't be told.
+# branch is experimental or main, main_ask when the branch or repo can't
+# be told.
 main_deny=""; main_ask=""
 declare -A BR=()      # absolute git dir -> branch, "?" (unknown), or "" (detached)
 declare -A GDIR=()    # directory -> absolute git dir ("" when not a repo)
@@ -693,7 +696,7 @@ main_segment() {
         why="the hook's environment has $inherited set, which the command inherits"
     fi
     if [ -n "$why" ]; then
-        [ -n "$main_ask" ] || main_ask="'git $sub' may move this repo's main: the guard can't tell which repo it acts on, because $why."
+        [ -n "$main_ask" ] || main_ask="'git $sub' may move this repo's experimental or main branch: the guard can't tell which repo it acts on, because $why."
         return 0
     fi
     # A repo that can't be resolved statically (cd "$W") is not gated: the
@@ -921,8 +924,9 @@ if [ -z "$reason" ] && grep -qE '\bpush\b' <<<"$command" \
     reason="This looks like it deletes a remote branch or tag. Confirm the ref is actually meant to go -- this is the routine post-merge cleanup step in the ship skill, but is otherwise hard to undo once someone else has fetched it."
 fi
 
-# git branch -D (force delete, unlike the plain -d the ship skill uses for
-# its own already-merged post-PR cleanup)
+# git branch -D: force-deletes a branch even when its commits are merged
+# nowhere else. Skill ship's post-merge cleanup uses -D only when the
+# branch tip is the merged PR head (ship step 4), and -d otherwise.
 # -d/--delete together with -f/--force is the same force delete.
 branch_force_delete() {
     local a
@@ -938,7 +942,7 @@ branch_force_delete() {
 if [ -z "$reason" ] && { { grep -qE '\bbranch\b' <<<"$command" \
     && grep -qE -- '(^|[[:space:]])-[a-zA-Z]*D[a-zA-Z]*([[:space:]]|$)' <<<"$command"; } \
     || branch_force_delete "$command"; }; then
-    reason="'-D' force-deletes a branch even if it has commits not merged anywhere else -- unlike the plain '-d' the ship skill uses for its already-merged post-PR cleanup. Confirm the branch's commits are actually safe to lose."
+    reason="'-D' force-deletes a branch even if it has commits not merged anywhere else. Skill ship uses it after a merge only when the branch tip is the merged PR head. Confirm the branch's commits are on experimental or are safe to lose."
 fi
 
 # history rewriting
@@ -951,19 +955,17 @@ if [ -z "$reason" ] && grep -qE '\bstash\b' <<<"$command" && grep -qE '\b(drop|c
     reason="This permanently discards stashed changes with no undo. Confirm the stash isn't still needed."
 fi
 
-# git restore onto the working tree -- the modern spelling of `checkout -- .`,
-# which tier 1 state-checks; restore stays an ask (--staged . only unstages). A bare-dot target asks regardless of the other
-# flags on it, including --staged: telling `--staged .` (which only unstages)
-# apart from the destructive shapes needs segment-scoped parsing this hook
-# deliberately doesn't do -- a whole-command `--staged` carve-out leaked
-# across `&&` and suppressed the ask for `git restore .` after a
-# `--staged` earlier in the same line (found in review, 2026-09-29), and
-# over-asking is the safe direction for an ask. --worktree/-w asks even on
-# a single file, for symmetry with the checkout force gate.
-# `restore` is anchored to a following space/EOL, not `\brestore\b`, so a
-# path like .../restore-root/ doesn't read as the verb.
-# --pathspec-from-file makes the target every path the file lists, so it is
-# treated as the whole tree, like a dot.
+# git restore onto the working tree, the newer spelling of `checkout -- .`
+# (which tier 1 state-checks). It is always an ask, never state-checked.
+# A bare `.` target asks even with --staged, which only unstages: telling
+# the two apart needs per-segment parsing, and a whole-command --staged
+# exception would also suppress the ask for a later `git restore .` in the
+# same line (2026-09-29: an earlier version of this hook did that). Asking
+# too often is the safe failure for an ask.
+# --worktree/-w asks even for one file, matching the forced-checkout gate.
+# `restore` must be followed by a space or end of line, not `\brestore\b`,
+# so a path such as .../restore-root/ is not read as the verb.
+# --pathspec-from-file counts as the whole tree, like `.`.
 if [ -z "$reason" ] && grep -qE '\brestore([[:space:]]|$)' <<<"$command" \
     && { grep -qE -- '(^|[[:space:]])--worktree([[:space:]]|$)|(^|[[:space:]])-[wW]([[:space:]]|$)|(^|[[:space:]])--pathspec-from-file([[:space:]=]|$)' <<<"$command" \
          || grep -qE '\brestore([[:space:]]([^;|&]*[[:space:]])?)\.([[:space:]]|$)' <<<"$command"; }; then
@@ -971,14 +973,13 @@ if [ -z "$reason" ] && grep -qE '\brestore([[:space:]]|$)' <<<"$command" \
 fi
 
 # git worktree remove --force: deletes a worktree even when it holds
-# uncommitted or unpushed work. Plain `remove` refuses those -- which is what
-# makes the forced form worth a pause, and why only it is matched. This is
-# also `use-a-worktree`'s documented cleanup step, so expect it when tearing
-# down a finished worktree.
+# uncommitted or unpushed work. Plain `remove` refuses those, so only the
+# forced form is matched. Skill ship's step 1 uses it, in its manual loop,
+# to remove the throwaway check worktree.
 if [ -z "$reason" ] && grep -qE '\bworktree([[:space:]]|$)' <<<"$command" \
     && grep -qE '\bremove([[:space:]]|$)' <<<"$command" \
     && grep -qE -- "$force_flag_re" <<<"$command"; then
-    reason="'git worktree remove --force' deletes a worktree even when it holds uncommitted or unpushed changes -- plain 'remove' refuses those. Confirm the worktree has nothing unsaved (this is also the use-a-worktree skill's documented cleanup step, so it's expected then)."
+    reason="'git worktree remove --force' deletes a worktree even when it holds uncommitted or unpushed changes -- plain 'remove' refuses those. Confirm the worktree has nothing unsaved (skill ship's step 1 uses it on its throwaway check worktree, so it is expected there)."
 fi
 
 # git push --mirror: makes the remote exactly match local, deleting every
