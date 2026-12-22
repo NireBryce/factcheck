@@ -94,5 +94,72 @@ class PluginFixer(unittest.TestCase):
         self.assertEqual(rc, 0, out.getvalue())
         self.assertIn('no findings', out.getvalue())
 
+
+class PluginCheckRoot(unittest.TestCase):
+    """A check a plugin registers takes the repository root as its
+    argument, as a built-in check does. Each test runs from a directory
+    that is not the repository."""
+
+    PLUGIN = '''
+from factcheck.findings import Finding
+from factcheck.fixers import fixer
+from factcheck.registry import check
+
+@check('root-check')
+def root_check(root, cfg):
+    return [Finding('ROOT', 'page.md', str(root))]
+
+@fixer('root-fixer')
+def root_fixer(root, cfg, files):
+    (root / 'ran.txt').write_text(' '.join(files))
+'''
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / 'repo'
+        self.outside = Path(tmp.name).resolve() / 'outside'
+        self.outside.mkdir()
+        (self.root / '.agents').mkdir(parents=True)
+        (self.root / 'rootdemo.py').write_text(self.PLUGIN)
+        (self.root / '.agents/factcheck').write_text(
+            '[plugins]\nload = ["rootdemo.py"]\n')
+        self.addCleanup(registry.CHECKS.pop, 'root-check', None)
+        self.addCleanup(fixers.FIXERS.pop, 'root-fixer', None)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.outside)
+
+    def run_cli(self, *argv):
+        out = io.StringIO()
+        return cli.main([str(word) for word in argv], out=out), out.getvalue()
+
+    def test_a_directory_argument_is_the_root(self):
+        code, out = self.run_cli('root-check', self.root)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f'ROOT  page.md: {self.root}', out)
+
+    def test_a_relative_directory_argument_is_the_root(self):
+        code, out = self.run_cli('root-check', '../repo')
+        self.assertEqual(code, 1, out)
+
+    def test_the_root_flag_wins_over_the_argument(self):
+        code, out = self.run_cli('root-check', self.outside,
+                                 '--root', self.root)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f'ROOT  page.md: {self.root}', out)
+
+    def test_a_command_the_root_does_not_register_is_refused(self):
+        code, out = self.run_cli('no-such-check', self.root)
+        self.assertEqual(code, 2)
+        self.assertIn("unexpected argument", out)
+
+    def test_a_directory_is_not_the_root_of_a_plugin_fixer(self):
+        code, out = self.run_cli('root-fixer', self.root)
+        self.assertEqual(code, 2)
+        self.assertIn("unexpected argument", out)
+        self.assertEqual(list(self.outside.iterdir()), [])
+        self.assertFalse((self.root / 'ran.txt').exists())
+
+
 if __name__ == '__main__':
     unittest.main()

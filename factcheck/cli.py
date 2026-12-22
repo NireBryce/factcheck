@@ -392,31 +392,40 @@ def _find_root(cmd, args):
 
 
 def _load_for_unknown(cmd, args):
-    """Loads the plugins when `cmd` may be a fixer that one of them
-    registers; returns whether it did.
+    """Loads the plugins when `cmd` is not known yet and one of them may
+    register it. Returns the root they were loaded from, or None when it
+    loaded none.
 
-    Such a fixer is known only once the plugins load, and its arguments are
-    files, not the root. So for a command that is not known yet, and whose
-    first argument is not a directory (the root a plugin check may take),
-    load the plugins from the root a fixer uses."""
-    if _is_known(cmd) or (len(args.positional) > 1
-                          and Path(args.positional[1]).is_dir()):
-        return False
-    root = Path(args.root or Path.cwd()).resolve()
+    The argument after such a command is the root if the command is a check
+    and a file if it is a fixer, and only the plugins say which. So the
+    root here is `--root`, else the argument when it is a directory, else
+    the current directory."""
+    if _is_known(cmd):
+        return None
+    argument = args.positional[1] if len(args.positional) > 1 else None
+    if argument is not None and not Path(argument).is_dir():
+        argument = None
+    root = Path(args.root or argument or Path.cwd()).resolve()
     if not root.is_dir():
-        return False
+        return None
     plugins.load(config.load(root, args.config))
-    return True
+    return root
 
 
 def _prepare(cmd, args):
     """(root, config) for `cmd`, with the plugins loaded unless it is a
     built-in fixer or pin tool, which needs none. Raises _CannotRun,
     ConfigError or PluginConfigError."""
-    plugins_loaded = _load_for_unknown(cmd, args)
+    loaded_from = _load_for_unknown(cmd, args)
     root = _find_root(cmd, args)
+    if loaded_from not in (None, root):
+        # The argument was a directory, and the plugins there register
+        # `cmd` as a fixer. A fixer's root is never its argument, so its
+        # own root may not register that fixer at all.
+        raise _CannotRun(
+            f"unexpected argument {args.positional[1]!r} for {cmd!r}")
     cfg = config.load(root, args.config)
-    if not plugins_loaded and not _takes_files(cmd):
+    if loaded_from is None and not _takes_files(cmd):
         plugins.load(cfg)
     return root, cfg
 

@@ -41,8 +41,8 @@ chapter explains the same steps from the user's side.
    text that is not TOML, returns 2.
 4. Dispatches a fixer (`factcheck/fixers.py`) or a pin tool
    (`pin-gen`, `pin-show`, in `factcheck/pintool.py`) if the command
-   names one. A name no built-in knows loads the plugins first, so a
-   plugin's `@fixer` is found too.
+   names one. An unknown name loads the plugins first, to learn
+   whether its argument is a fixer's file or a check's root.
    `fix-generated` loads the plugins itself, for their regions.
 5. Loads the plugins with `plugins.load` (`factcheck/plugins.py`): it
    validates each `[plugins] bundled` name against the bundled checks,
