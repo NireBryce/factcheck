@@ -72,9 +72,10 @@ def add_paths(cfg):
 
 def check_bundled(cfg):
     """Raises PluginConfigError when `[plugins] bundled` is not a list of
-    bundled check names, or when the config sets a key that only a
-    bundled plugin reads (`bundled.OWN_KEYS`) while that plugin is listed
-    neither there nor in `[checks] disabled`."""
+    bundled check names, or when the config sets a bundled plugin's key
+    (`bundled.OWN_KEYS`) while that plugin is listed neither there nor
+    in `[checks] disabled` and no other check that reads the key
+    (`bundled.ALSO_READ_BY`) is on."""
     from . import bundled, checks, registry  # noqa: F401  (registers them)
     listed = cfg.section('plugins').get('bundled', [])
     if not (isinstance(listed, list)

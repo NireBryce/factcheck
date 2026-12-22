@@ -23,8 +23,9 @@ directories, `**` is anything, `*` and `?` stay inside one segment,
 from every scope, and a per-scope `<name>-exclude` from one; an exclude
 wins over any include.
 
-The walker enforces two rules, which every check gets by going through
-here instead of globbing directly:
+The walker enforces two rules, which every check that reads a scope
+gets; a check that globs a directory itself applies the first with
+`without_symlinks`:
 
 - **Symlinks are never returned.** Repositories keep symlinks such as
   `CLAUDE.md -> AGENTS.md` so each tool finds a file under the name it
