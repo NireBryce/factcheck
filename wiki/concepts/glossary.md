@@ -1,6 +1,6 @@
 # Concepts glossary
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -110,6 +110,18 @@ instead (see Bundled plugin on the recent-concepts page).
 
 Where: `factcheck/plugins.py`
 Anchor: `def load`
+
+### Recent-pages tables
+_Introduced: 2026-12-08 · Checked: 2026-12-08_
+
+The recent-pages tables are two generated tables that list the wiki pages edited most recently (by each
+page's `_Last modified:` line) and added most recently (by git history,
+renames followed). A wiki edit makes them stale; the pre-commit hook
+regenerates them, and the `generated` check fails while they are out of
+date.
+
+Where: `wiki/meta/scripts/recent_pages.py`, `.githooks/pre-commit`
+Anchor: `CHANGED_LIMIT`
 
 ### REVIEW finding
 _Introduced: 2026-10-30 · Checked: 2026-12-08_

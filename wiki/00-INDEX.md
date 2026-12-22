@@ -1,6 +1,6 @@
 # factcheck wiki
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -31,6 +31,7 @@ point to.
 | Turn factcheck on in an existing repository | [guides/rolling-out-factcheck.md](guides/rolling-out-factcheck.md) |
 | Write a check for your own repository | [guides/writing-a-plugin.md](guides/writing-a-plugin.md) |
 | Keep text that appears in several files the same | [guides/keeping-copies-in-step.md](guides/keeping-copies-in-step.md), then the book's [chapter](../book/src/keeping-copies-in-step.md) |
+| Find passages that two docs both explain | [guides/finding-retold-passages.md](guides/finding-retold-passages.md) |
 | Move a plugin of yours into factcheck | [guides/moving-a-plugin-into-factcheck.md](guides/moving-a-plugin-into-factcheck.md) |
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
@@ -44,8 +45,8 @@ point to.
 
 - [guides/](guides/00-INDEX.md) holds the guides for a maintainer who
   runs factcheck on their own repository: rolling it out, writing a
-  plugin, moving a plugin into factcheck, and keeping copied text in
-  step.
+  plugin, moving a plugin into factcheck, keeping copied text in step, and
+  finding passages that two docs both explain.
 - [internals/](internals/00-INDEX.md) holds the pages for a contributor
   changing factcheck: how a run moves through the code, adding a check,
   and maintaining the book.
