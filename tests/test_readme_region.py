@@ -67,7 +67,7 @@ class ReadmeRegion(unittest.TestCase):
         self.fix()
         core, bundled = self.readme.read_text().split('generated:bundled-table')
         self.assertNotIn('`opt-in`', core)
-        self.assertIn('| `opt-in` |  |  |', bundled)
+        self.assertIn('| [`opt-in`](#opt-in) |  |  |', bundled)
 
     def test_stale_until_regenerated(self):
         tags = [f.tag for f in generated.check_generated(self.root, self.cfg)]
@@ -80,14 +80,16 @@ class ReadmeRegion(unittest.TestCase):
         self.assertIn("dropped  README.md: region 'checks-table' row "
                       "'`gone`'", out)
         text = self.readme.read_text()
-        self.assertIn('| `alpha` | alpha prose | `[alpha]` |', text)
-        self.assertIn('| `beta` |  |  |', text)
+        # The name cell links to the check's subsection, and an old row
+        # with an unlinked name keeps its hand-written cells.
+        self.assertIn('| [`alpha`](#alpha) | alpha prose | `[alpha]` |', text)
+        self.assertIn('| [`beta`](#beta) |  |  |', text)
         self.assertNotIn('gone', text)
 
     def test_filled_in_is_clean_and_idempotent(self):
         self.fix()
         self.readme.write_text(self.readme.read_text().replace(
-            '| `beta` |  |  |', '| `beta` | beta prose | none |'))
+            '| [`beta`](#beta) |  |  |', '| [`beta`](#beta) | beta prose | none |'))
         self.assertEqual(self.fix(), (0, ''))
         self.assertEqual(generated.check_generated(self.root, self.cfg), [])
 

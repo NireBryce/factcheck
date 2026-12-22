@@ -231,9 +231,15 @@ jobs:
 
 ## The checks
 
-The table rows are generated from the check registry. The last two
-columns are written by hand, and a newly registered check fails
-factcheck's self-check (EMPTY HAND CELL) until both are filled in.
+The table below lists every check and fixer, with one sentence on what
+each checks and the settings it reads. Each name links to the check's
+subsection after the table, which gives the details. The `pins` check is
+the exception: its link leads to [Pins](#pins).
+
+The table's rows are generated from the check registry, and the last two
+columns are written by hand. A newly registered check fails factcheck's
+self-check until both cells are filled in (EMPTY HAND CELL) and until it
+has a subsection headed with its backticked name (BROKEN ANCHOR).
 `factcheck fix-generated README.md` regenerates the table, using
 `plugins/readme_checks_table.py`. Checks that this repository adds
 through its own plugins, such as the wiki's `concepts` check, are not
@@ -245,36 +251,180 @@ a config turns them on, have their own table under
 
 | check | what it checks | settings it reads |
 |---|---|---|
-| `config-keys` | Checks that every section in the config, and every key of a section that is a table or an array of tables, is one that a check or fixer declares it reads (`reads=` on `@check` and `@fixer`) or one that factcheck reads itself (`[plugins]`, `[checks]`, `[scopes]`). A key that a `[caps]` value names as `section.key` counts as read. A section named after a check or fixer that declares nothing is skipped. Every finding is a REVIEW finding, with the closest declared name as a hint. | the whole config |
-| `conflicts` | Reports conflict markers that a merge left in a doc: a `<<<<<<<` or `>>>>>>>` line, with a bare `=======` or diff3 base marker between them. A `=======` line on its own is not reported, because it is a heading underline. A finding in prose is hard, and one inside fenced code is a REVIEW. A fence that shows a conflict on purpose takes `<!-- conflict-ok: reason -->` on the line before it. | scope `docs` |
-| `recipes` | Checks that every backticked `` `just <recipe>` `` mention names a real recipe. It handles `just key=value <recipe>` overrides, `mod` module names, `alias` names, `@` and variadic or exported-parameter recipe headers, and just's flags and their values. | scope `docs`, `[recipes] justfile` |
-| `commands` | Checks that a program's subcommands, as the docs mention them, exist in its command tree. It reads each backtick span that starts with the configured program name, and the first backtick span in the first cell of each table row under a configured heading, and walks them down a tree read from a static source; it never runs the program. A word that is not a subcommand where it stands is a hard finding, and one that exists under another parent is a REVIEW naming where. A tree source that yields nothing is a finding too. The check runs only when `prog` is set, and skips a line with `<!-- command-ok: reason -->`. | scope `docs`, `[commands] prog` (required), `tree` (`{ file, pattern }` or `{ plugin }` registered with `register_tree`), `table-headings` |
-| `skills` | Checks that every skill mention, meaning the word "skill" followed or preceded by a backticked name, names a real skill directory under one of the `[skills] dirs` entries. An unquoted name after "skill" is not checked. | scope `docs`, `[skills] dirs` (default `.agents/skills`) |
-| `skill-files` | Checks the skill files under every `[skills] dirs` entry. It applies four of the lookups above to skill prose: `just` mentions (backticked anywhere, or bare in fences), skill mentions, relative links, and repo-rooted backtick paths. It also checks rules that apply only to SKILL.md: the frontmatter `name` matches the directory; the description is one sentence with no repo paths and no parenthetical; an optional `when_to_use`, when present, is non-empty and has no repo paths; description plus `when_to_use` stays under `listing-cap` (1536 characters); each value is plain-YAML-safe and on one line; the frontmatter parses as YAML (YAML PARSE reports the parse errors the npm `yaml` and `js-yaml` parsers agree on); no frontmatter key is outside `allowed-keys` (default: the keys Claude Code documents) or inside `banned-keys`; a `**Needs:**` line, placed under the H1 with tags from `needs-tags`, is present when the body matches `needs-cue`; and the ` ```! ` / `!`backtick`` ` injection syntax is not used. With `last-modified = true`, the `[dates] line` must be the last non-blank line, and a date older than the file's last commit is a REVIEW. These are REVIEW findings only: a description over `desc-max-words` (30), a `when_to_use` over `when-max-words` (40), and a SKILL.md over `max-lines` (500) or about `max-tokens` (5000, estimated as characters / 4). | `[skills] dirs`, `[recipes] justfile`, `[dates] line`, `[skill-files] allowed-keys, banned-keys, desc-max-words, when-max-words, listing-cap, rooted-prefixes, needs-tags, needs-cue, needs-cue-tag, last-modified, max-lines, max-tokens` |
-| `links` | Checks that every relative markdown link outside code resolves to a real file or directory. The link is percent-decoded first, and a link title is not part of the path. | scope `docs` |
-| `anchors` | Checks that every `#fragment` on a link to a markdown page resolves to a real heading, slugged the way GitHub renders it, including `-1` dedup counters. | scope `docs` |
-| `paths` | Reports backticked filenames in the docs that name no git-tracked file. A name matches by suffix after `./` and `../` are dropped, so `checks/links.py` finds `factcheck/checks/links.py`. Every finding is a REVIEW finding, because a doc may keep an old name to explain a rename. The check runs only with `enable = true`, and skips a line with `<!-- path-ok: reason -->`. | scope `docs`, `[paths] enable, exts, ignore` |
-| `symbol-refs` | Checks that a name given beside a backticked path, as in `` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in that file as a whole word; for a dotted name, each part must occur. The finding is hard when the file resolves and lacks the name. A missing or untracked file is left to `paths`. A parenthesis that is not a plain list of names, or that names a file by its extension (`[paths] exts`), is treated as prose and skipped. With `quoted = true`, a double-quoted item, as in `` `AGENTS.md` ("Say which rung you reached") ``, is literal text the file must contain (MISSING TEXT), with whitespace runs folded so that a wrapped phrase matches. Each comma-separated item must then be one quoted literal or one name, or the parenthesis is treated as prose. The check runs only with `enable = true`, and skips a line with `<!-- symbol-ok: reason -->`. | scope `docs`, `[symbol-refs] enable, quoted`, `[paths] exts` |
-| `pins` | Checks that every configured `[[pins]]` entry resolves to exactly one region of its file, and that any `contains` text is still inside the region. A pin selects its region by 1-based `line`, by a `start` literal per-line pattern with an optional `end`, by `heading` (with optional `level`), or by `block` (the region between two marker comments). A `start`, `end` or `heading` that matches more than one line is a hard AMBIGUOUS PIN finding; the check never uses the first match. | config `[[pins]]` tables: `id`, `file`, one of `line` / `start` (optional `end`) / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
-| `mirrors` | Checks that each configured mirror's target region holds the same text as its source region, ignoring blank lines at either end and trailing whitespace. A side that does not resolve, or a malformed `[[mirrors]]` table, is a finding of its own. | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start` with optional `end`, `heading` with optional `level`, or `block`); fixer `fix-mirrors` |
-| `blocks` | Checks that every marked block named after a file in the block library holds that file's text, ignoring blank lines at either end and trailing whitespace. Broken markers are a finding, and a library file that no document marks is a REVIEW. | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
-| `counts` | Checks count claims in prose, such as "all five hosts", "all three nixos hosts" or "two of the three nixos hosts", against the actual counts. | scope `docs`, `[counts] noun, classes, source, counters, total-counter, <class>-counter`, counters from plugins |
-| `generated` | Checks that every registered generated region exists on its home page and matches what its source produces now. Hand-written columns are kept per row, and a new row's empty hand-written cell is a finding until someone fills it in. | scope `pages`; regions registered by plugins |
-| `caps` | Checks that each page a glob names stays at or under its word limit, counted as `wc -w` counts them (the same count as `siblings`). A limit is a number, or a `section.key` naming another setting so that the cap moves with it. The table form `{ words, fix }` also names a command for the finding to suggest. A limit that resolves to no positive number, a `fix` that is not a string, or a glob that matches no page is a hard CAP CONFIG finding. | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
-| `review-age` | Reports dated review lines that are `days` or more days old (default 30). Each line outside fenced code that matches `pattern`, whose named group `date` holds a YYYY-MM-DD date, is aged. A page's overdue lines make one REVIEW finding, which names each line by its nearest heading (or its line number) and adds the configured `action`. A date in the future, one that is not a real date, or one not in YYYY-MM-DD form is a hard finding. So is a malformed watch: a pattern that is not a regex string or has no `date` group, a watch with no pattern, a `days` that is not a whole number of 0 or more, a `files` that is not a list, or an unknown `label`. The check runs only when a watch sets `pattern`; to configure several watches, write them as `[[review-age]]`. | scope `pages`, `[review-age] pattern, days, files, label, action` |
-| `drift` | Shows where an accuracy pass should start. For each doc, it counts the commits since the doc's date (the `dates` line, or else the doc's last commit) under the files and directories the doc cites in backticks or links, not counting changes to markdown files. Every finding is a REVIEW finding, listed with the docs that have most commits first. A commit under a cited path is a lead to follow, not a claim that the doc is wrong. The check runs only with `enable = true`. | scope `docs`, `[dates] line`, `[drift] enable, top, min-commits, min-dir-depth` |
-| `rules` | Checks path-scoped rule files. A rule's frontmatter must be exactly a non-empty `paths:` list of quoted globs, every glob must match a git-tracked file, and the pointer doc must name each rule. A missing pointer doc is one MISSING POINTER finding. | `[rules] dir, pointer` |
-| `summaries` | Checks that every tracked file under `dir` ending in `suffix` matches the `marker` regex (default: `# package summary:` on package modules). Files in `exclude-files`, and paths with a part that starts with `_`, are skipped. | `[summaries] dir, suffix, marker, tag, message, exclude-*` |
-| `docrefs` | Checks cross-references that the narrower checks miss. It reports: a backticked `just agent <helper>` that names no recipe in the justfile that `agent-module` names; a `<skills-dir>/<name>` path, or an unquoted hyphenated skill mention, that names no skill directory under any `[skills] dirs` entry (with `dirs = []`, none are checked); backticked paths under directories that moved, listed in a config data table; and a sentence that names one markdown page and a quoted "…section" the page doesn't have. It also reports BARE COUNT: a number of three or more before a countable noun, at most one word apart. A count is not reported when its sentence names that many items, ends in a colon, carries a date or "as of", or opts out with `<!-- count-ok: reason -->`. | scope `docs` + skills, scope `pages`, `[skills] dirs`, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
-| `issue-refs` | Reports a closed issue cited in a sentence that still reads as pending, meaning it contains `tracked in`, `see issue`, `until`, `planned`, `pending`, `not yet`, `future`, `TODO` or `the ... work`. The check looks up `issue N`, `#N`, and issue or pull request URLs into the same repo with `gh`, caches each lookup for the run, and reports REVIEW findings only. With `all = true`, it reports every closed reference. A reference whose preceding word names another project (a word with a hyphen, dot or slash in it, or one listed in `foreign`) is skipped. The check needs the `gh` capability and prints a skip line without it; a lookup that `gh` fails is reported once. The check runs only with `enable = true`, and skips a line with `<!-- issue-ok: reason -->`. | scope `docs`, `[issue-refs] enable, repo, all, foreign` |
-| `restatement` | Reports prose stated twice. It takes the word 8-grams that two docs share, merges them into spans, and reports the pair once the spans cover `min-words` words. Fences, H1 lines, Contents blocks, marked blocks and generated regions are not counted as prose, because the `blocks`, `mirrors` and `generated` checks own those copies. `<page>` / `<page>-for-agents` sibling pairs are skipped, because they overlap by design. Fenced code is compared separately, line by line: two fences in different docs are reported when `code-min-lines` lines match, or when `code-ratio` of the shorter fence and at least half of `code-min-lines` match. With `paraphrase = true`, sections under headings are also compared by weighted word use (tf-idf cosine), and a pair at `paraphrase-min` or above is reported. A short summary of a long section scores low, so a clean run does not rule out every summary. Findings are REVIEW only, most-overlapping first, except a malformed `exempt-pairs`, which is a hard BAD CONFIG finding. The check runs only with `enable = true`. | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs, code, code-min-lines, code-ratio, paraphrase, paraphrase-min` |
-| `fix-blocks` | This fixer rewrites the named files' library blocks from the block library and prints each file it rewrote. It exits 1 on a file with broken markers or one that is not UTF-8, and 2 on a bad config or a missing file. | config `[blocks] dir` |
-| `fix-contents` | This fixer rewrites a page's Contents block in place, or inserts one just above the first `##` heading. It replaces only the list of links, never the prose around it. | `[dates] line` (to skip the date line when inserting) |
-| `fix-generated` | This fixer rewrites every registered region on the named pages from its source, keeping hand-written cells per row. It prints any hand-written text that a dropped row carried, and exits 1 while any `generated` finding remains, such as an empty hand-written cell. | regions registered by plugins |
-| `fix-mirrors` | This fixer copies each named mirror's source region over its target; `all` names every mirror. It prints each target it rewrote, and exits 1 on an unknown mirror or one that does not resolve. | config `[[mirrors]]` |
-| `fix-refs` | This fixer runs after `git mv` and rewrites references to the moved paths in every tracked text file: markdown links (made relative again from the linking file's new location), reference definitions, and bare repo paths in prose, code and scripts. It works out whole-directory moves itself. Paths that a program builds from pieces, and code in moved scripts that depends on directory depth, are printed as `REVIEW` lines instead of rewritten. `factcheck fix-refs dry-run` lists what would change. | `[fix-refs] exclude`; a mode, `apply` or `dry-run`, then extra moves as `OLD=NEW` arguments |
+| [`config-keys`](#config-keys) | Reports a config section or key that no check or fixer reads. | the whole config |
+| [`conflicts`](#conflicts) | Reports conflict markers that a merge left in a doc. | scope `docs` |
+| [`recipes`](#recipes) | Checks that every backticked `just <recipe>` mention names a real recipe. | scope `docs`, `[recipes] justfile` |
+| [`commands`](#commands) | Checks that the subcommands the docs mention exist in the program's command tree. | scope `docs`, `[commands] prog` (required), `tree` (`{ file, pattern }` or `{ plugin }` registered with `register_tree`), `table-headings` |
+| [`skills`](#skills) | Checks that every skill mention names a real skill directory. | scope `docs`, `[skills] dirs` (default `.agents/skills`) |
+| [`skill-files`](#skill-files) | Checks the skill files: their prose, their frontmatter and their length. | `[skills] dirs`, `[recipes] justfile`, `[dates] line`, `[skill-files] allowed-keys, banned-keys, desc-max-words, when-max-words, listing-cap, rooted-prefixes, needs-tags, needs-cue, needs-cue-tag, last-modified, max-lines, max-tokens` |
+| [`links`](#links) | Checks that every relative markdown link resolves to a real file or directory. | scope `docs` |
+| [`anchors`](#anchors) | Checks that every `#fragment` on a link resolves to a real heading. | scope `docs` |
+| [`paths`](#paths) | Reports backticked filenames that name no git-tracked file. | scope `docs`, `[paths] enable, exts, ignore` |
+| [`symbol-refs`](#symbol-refs) | Checks that a name given beside a backticked path occurs in that file. | scope `docs`, `[symbol-refs] enable, quoted`, `[paths] exts` |
+| [`pins`](#pins) | Checks that every `[[pins]]` entry resolves to exactly one region of its file. | config `[[pins]]` tables: `id`, `file`, one of `line` / `start` (optional `end`) / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
+| [`mirrors`](#mirrors) | Checks that each mirror's target region holds the same text as its source. | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start` with optional `end`, `heading` with optional `level`, or `block`); fixer `fix-mirrors` |
+| [`blocks`](#blocks) | Checks that every marked block holds the text of its block library file. | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
+| [`counts`](#counts) | Checks count claims in prose, such as "all five hosts", against actual counts. | scope `docs`, `[counts] noun, classes, source, counters, total-counter, <class>-counter`, counters from plugins |
+| [`generated`](#generated) | Checks that every generated region matches what its source produces now. | scope `pages`; regions registered by plugins |
+| [`caps`](#caps) | Checks that each page a glob names stays within its word limit. | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
+| [`review-age`](#review-age) | Reports dated review lines that are older than a set number of days. | scope `pages`, `[review-age] pattern, days, files, label, action` |
+| [`drift`](#drift) | Lists the docs whose cited files have changed most since the doc's date. | scope `docs`, `[dates] line`, `[drift] enable, top, min-commits, min-dir-depth` |
+| [`rules`](#rules) | Checks path-scoped rule files: their frontmatter, their globs and their pointer doc. | `[rules] dir, pointer` |
+| [`summaries`](#summaries) | Checks that every file of a kind carries a summary line matching a regex. | `[summaries] dir, suffix, marker, tag, message, exclude-*` |
+| [`docrefs`](#docrefs) | Checks cross-references the narrower checks miss, and bare counts. | scope `docs` + skills, scope `pages`, `[skills] dirs`, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
+| [`issue-refs`](#issue-refs) | Reports a closed issue cited in a sentence that still reads as pending. | scope `docs`, `[issue-refs] enable, repo, all, foreign` |
+| [`restatement`](#restatement) | Reports prose, fenced code or sections stated twice across the docs. | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs, code, code-min-lines, code-ratio, paraphrase, paraphrase-min` |
+| [`fix-blocks`](#fix-blocks) | This fixer rewrites marked blocks from the block library. | config `[blocks] dir` |
+| [`fix-contents`](#fix-contents) | This fixer rewrites or inserts a page's Contents block. | `[dates] line` (to skip the date line when inserting) |
+| [`fix-generated`](#fix-generated) | This fixer rewrites generated regions from their sources. | regions registered by plugins |
+| [`fix-mirrors`](#fix-mirrors) | This fixer copies a mirror's source region over its target. | config `[[mirrors]]` |
+| [`fix-refs`](#fix-refs) | This fixer rewrites references to paths that `git mv` moved. | `[fix-refs] exclude`; a mode, `apply` or `dry-run`, then extra moves as `OLD=NEW` arguments |
 
 <!-- /generated -->
+
+
+Most conventions a check relies on can be set in the config, and the
+defaults are those of the repository factcheck was extracted from. Some
+shapes are fixed in the code, such as the `## Contents` heading and the `_Sibling reviewed:`
+line. A check that enforces one way of keeping docs, rather
+than a fact every repository shares, is a bundled plugin instead, off
+until a config turns it on.
+
+### `config-keys`
+
+Checks that every section in the config, and every key of a section that
+is a table or an array of tables, is one that a check or fixer declares
+it reads (`reads=` on `@check` and `@fixer`) or one that factcheck reads
+itself (`[plugins]`, `[checks]`, `[scopes]`). A key that a `[caps]`
+value names as `section.key` counts as read. A section named after a
+check or fixer that declares nothing is skipped. Every finding is a
+REVIEW finding, with the closest declared name as a hint.
+
+### `conflicts`
+
+Reports conflict markers that a merge left in a doc: a `<<<<<<<` or
+`>>>>>>>` line, with a bare `=======` or diff3 base marker between them.
+A `=======` line on its own is not reported, because it is a heading
+underline. A finding in prose is hard, and one inside fenced code is a
+REVIEW. A fence that shows a conflict on purpose takes
+`<!-- conflict-ok: reason -->` on the line before it.
+
+### `recipes`
+
+Checks that every backticked `` `just <recipe>` `` mention names a real
+recipe. It handles `just key=value <recipe>` overrides, `mod` module
+names, `alias` names, `@` and variadic or exported-parameter recipe
+headers, and just's flags and their values.
+
+### `commands`
+
+Checks that a program's subcommands, as the docs mention them, exist in
+its command tree. It reads two kinds of mention:
+
+- each backtick span that starts with the configured program name;
+- the first backtick span in the first cell of each table row under a
+  configured heading.
+
+It walks each mention down a tree read from a static source, and never
+runs the program. A word that is not a subcommand where it stands is a
+hard finding, and one that exists under another parent is a REVIEW
+naming where. A tree source that yields nothing is a finding too. The
+check runs only when `prog` is set, and skips a line with
+`<!-- command-ok: reason -->`.
+
+### `skills`
+
+Checks that every skill mention, meaning the word "skill" followed or
+preceded by a backticked name, names a real skill directory under one of
+the `[skills] dirs` entries. An unquoted name after "skill" is not
+checked.
+
+### `skill-files`
+
+Checks the skill files under every `[skills] dirs` entry. It applies
+four of the lookups above to skill prose: `just` mentions (backticked
+anywhere, or bare in fences), skill mentions, relative links, and
+repo-rooted backtick paths. It also checks these rules, which apply only
+to SKILL.md:
+
+- the frontmatter `name` matches the directory;
+- the description is one sentence with no repo paths and no
+  parenthetical;
+- an optional `when_to_use`, when present, is non-empty and has no repo
+  paths;
+- description plus `when_to_use` stays under `listing-cap` (1536
+  characters);
+- each value is plain-YAML-safe and on one line;
+- the frontmatter parses as YAML (YAML PARSE reports the parse errors
+  the npm `yaml` and `js-yaml` parsers agree on);
+- no frontmatter key is outside `allowed-keys` (default: the keys Claude
+  Code documents) or inside `banned-keys`;
+- a `**Needs:**` line, placed under the H1 with tags from `needs-tags`,
+  is present when the body matches `needs-cue`;
+- the ` ```! ` / `!`backtick`` ` injection syntax is not used.
+
+With `last-modified = true`, the `[dates] line` must be the last
+non-blank line, and a date older than the file's last commit is a
+REVIEW. These are REVIEW findings only: a description over
+`desc-max-words` (30), a `when_to_use` over `when-max-words` (40), and a
+SKILL.md over `max-lines` (500) or about `max-tokens` (5000, estimated
+as characters / 4).
+
+### `links`
+
+Checks that every relative markdown link outside code resolves to a real
+file or directory. The link is percent-decoded first, and a link title
+is not part of the path.
+
+### `anchors`
+
+Checks that every `#fragment` on a link to a markdown page resolves to a
+real heading, slugged the way GitHub renders it, including `-1` dedup
+counters.
+
+### `paths`
+
+Reports backticked filenames in the docs that name no git-tracked file.
+A name matches by suffix after `./` and `../` are dropped, so
+`checks/links.py` finds `factcheck/checks/links.py`. Every finding is a
+REVIEW finding, because a doc may keep an old name to explain a rename.
+The check runs only with `enable = true`, and skips a line with
+`<!-- path-ok: reason -->`.
+
+### `symbol-refs`
+
+Checks that a name given beside a backticked path, as in
+`` `factcheck/checks/paths.py` (`resolves`, `normalize`) ``, occurs in
+that file as a whole word; for a dotted name, each part must occur. The
+finding is hard when the file resolves and lacks the name. A missing or
+untracked file is left to `paths`. A parenthesis that is not a plain
+list of names, or that names a file by its extension (`[paths] exts`),
+is treated as prose and skipped. With `quoted = true`, a double-quoted
+item, as in `` `AGENTS.md` ("Say which rung you reached") ``, is literal
+text the file must contain (MISSING TEXT), with whitespace runs folded
+so that a wrapped phrase matches. Each comma-separated item must then be
+one quoted literal or one name, or the parenthesis is treated as prose.
+The check runs only with `enable = true`, and skips a line with
+`<!-- symbol-ok: reason -->`.
+
+### `mirrors`
+
+Checks that each configured mirror's target region holds the same text
+as its source region, ignoring blank lines at either end and trailing
+whitespace. A side that does not resolve, or a malformed `[[mirrors]]`
+table, is a finding of its own.
+
+### `blocks`
+
+Checks that every marked block named after a file in the block library
+holds that file's text, ignoring blank lines at either end and trailing
+whitespace. Broken markers are a finding, and a library file that no
+document marks is a REVIEW.
+
+### `counts`
+
+Checks count claims in prose, such as "all five hosts", "all three nixos
+hosts" or "two of the three nixos hosts", against the actual counts.
 
 The `counts` check compares claims with counters: one named `total`,
 plus one per entry in `[counts] classes` (default `nixos` and `darwin`).
@@ -288,12 +438,166 @@ counters configured the check reports nothing. If some counters are
 configured but one it needs is missing, it reports a `NO COUNTER`
 finding naming the missing one.
 
-Most conventions a check relies on can be set in the config, and the
-defaults are those of the repository factcheck was extracted from. Some
-shapes are fixed in the code, such as the `## Contents` heading and the `_Sibling reviewed:`
-line. A check that enforces one way of keeping docs, rather
-than a fact every repository shares, is a bundled plugin instead, off
-until a config turns it on.
+### `generated`
+
+Checks that every registered generated region exists on its home page
+and matches what its source produces now. Hand-written columns are kept
+per row, and a new row's empty hand-written cell is a finding until
+someone fills it in.
+
+### `caps`
+
+Checks that each page a glob names stays at or under its word limit,
+counted as `wc -w` counts them (the same count as `siblings`). A limit
+is a number, or a `section.key` naming another setting so that the cap
+moves with it. The table form `{ words, fix }` also names a command for
+the finding to suggest. A limit that resolves to no positive number, a
+`fix` that is not a string, or a glob that matches no page is a hard CAP
+CONFIG finding.
+
+### `review-age`
+
+Reports dated review lines that are `days` or more days old (default
+30). Each line outside fenced code that matches `pattern`, whose named
+group `date` holds a YYYY-MM-DD date, is aged. A page's overdue lines
+make one REVIEW finding, which names each line by its nearest heading
+(or its line number) and adds the configured `action`.
+
+These are hard findings:
+
+- a date in the future, one that is not a real date, or one not in
+  YYYY-MM-DD form;
+- a pattern that is not a regex string or has no `date` group;
+- a watch with no pattern;
+- a `days` that is not a whole number of 0 or more;
+- a `files` that is not a list;
+- an unknown `label`.
+
+The check runs only when a watch sets `pattern`; to configure several
+watches, write them as `[[review-age]]`.
+
+### `drift`
+
+Shows where an accuracy pass should start. For each doc, it counts the
+commits since the doc's date (the `dates` line, or else the doc's last
+commit) under the files and directories the doc cites in backticks or
+links, not counting changes to markdown files. Every finding is a REVIEW
+finding, listed with the docs that have most commits first. A commit
+under a cited path is a lead to follow, not a claim that the doc is
+wrong. The check runs only with `enable = true`.
+
+### `rules`
+
+Checks path-scoped rule files. A rule's frontmatter must be exactly a
+non-empty `paths:` list of quoted globs, every glob must match a
+git-tracked file, and the pointer doc must name each rule. A missing
+pointer doc is one MISSING POINTER finding.
+
+### `summaries`
+
+Checks that every tracked file under `dir` ending in `suffix` matches
+the `marker` regex (default: `# package summary:` on package modules).
+Files in `exclude-files`, and paths with a part that starts with `_`,
+are skipped.
+
+### `docrefs`
+
+Checks cross-references that the narrower checks miss. It reports:
+
+- a backticked `just agent <helper>` that names no recipe in the
+  justfile that `agent-module` names;
+- a `<skills-dir>/<name>` path, or an unquoted hyphenated skill mention,
+  that names no skill directory under any `[skills] dirs` entry (with
+  `dirs = []`, none are checked);
+- backticked paths under directories that moved, listed in a config
+  data table;
+- a sentence that names one markdown page and a quoted "…section" the
+  page doesn't have;
+- BARE COUNT: a number of three or more before a countable noun, at
+  most one word apart.
+
+A count is not reported when its sentence names that many items, ends
+in a colon, carries a date or "as of", or opts out with
+`<!-- count-ok: reason -->`.
+
+### `issue-refs`
+
+Reports a closed issue cited in a sentence that still reads as pending,
+meaning it contains `tracked in`, `see issue`, `until`, `planned`,
+`pending`, `not yet`, `future`, `TODO` or `the ... work`. The check
+looks up `issue N`, `#N`, and issue or pull request URLs into the same
+repo with `gh`, caches each lookup for the run, and reports REVIEW
+findings only. With `all = true`, it reports every closed reference. A
+reference whose preceding word names another project (a word with a
+hyphen, dot or slash in it, or one listed in `foreign`) is skipped. The
+check needs the `gh` capability and prints a skip line without it; a
+lookup that `gh` fails is reported once. The check runs only with
+`enable = true`, and skips a line with `<!-- issue-ok: reason -->`.
+
+### `restatement`
+
+Reports prose stated twice. It takes the word 8-grams that two docs
+share, merges them into spans, and reports the pair once the spans
+cover `min-words` words. Fences, H1 lines, Contents blocks, marked
+blocks and generated regions are not counted as prose, because the
+`blocks`, `mirrors` and `generated` checks own those copies.
+`<page>` / `<page>-for-agents` sibling pairs are skipped, because they
+overlap by design.
+
+It makes two more comparisons:
+
+- Fenced code is compared line by line: two fences in different docs
+  are reported when `code-min-lines` lines match, or when `code-ratio`
+  of the shorter fence and at least half of `code-min-lines` match.
+- With `paraphrase = true`, sections under headings are compared by
+  weighted word use (tf-idf cosine), and a pair at `paraphrase-min` or
+  above is reported. A short summary of a long section scores low, so a
+  clean run does not rule out every summary.
+
+Findings are REVIEW only, most-overlapping first, except a malformed
+`exempt-pairs`, which is a hard BAD CONFIG finding. The check runs only
+with `enable = true`.
+
+### `fix-blocks`
+
+This fixer rewrites the named files' library blocks from the block
+library and prints each file it rewrote. It exits 1 on a file with
+broken markers or one that is not UTF-8, and 2 on a bad config or a
+missing file.
+
+### `fix-contents`
+
+This fixer rewrites a page's Contents block in place, or inserts one
+just above the first `##` heading. It replaces only the list of links,
+never the prose around it.
+
+### `fix-generated`
+
+This fixer rewrites every registered region on the named pages from its
+source, keeping hand-written cells per row. It prints any hand-written
+text that a dropped row carried, and exits 1 while any `generated`
+finding remains, such as an empty hand-written cell.
+
+### `fix-mirrors`
+
+This fixer copies each named mirror's source region over its target;
+`all` names every mirror. It prints each target it rewrote, and exits 1
+on an unknown mirror or one that does not resolve.
+
+### `fix-refs`
+
+This fixer runs after `git mv` and rewrites references to the moved
+paths in every tracked text file:
+
+- markdown links, made relative again from the linking file's new
+  location;
+- reference definitions;
+- bare repo paths in prose, code and scripts.
+
+It works out whole-directory moves itself. Paths that a program builds
+from pieces, and code in moved scripts that depends on directory depth,
+are printed as `REVIEW` lines instead of rewritten.
+`factcheck fix-refs dry-run` lists what would change.
 
 ## Bundled plugins
 
@@ -338,20 +642,83 @@ To keep a bundled plugin off and keep its settings, list it in
 `fix-contents` stays available either way, because a fixer only rewrites
 the files it is given.
 
-`factcheck fix-generated README.md` regenerates this table too.
+`factcheck fix-generated README.md` regenerates this table too, and
+each name links to the plugin's subsection after it.
 
 <!-- generated:bundled-table -- from the check registry, by factcheck; change the source, not this table. Hand-written, kept per row: what it checks, settings it reads -->
 
 | check | what it checks | settings it reads |
 |---|---|---|
-| `contents` | Checks that a page's `## Contents` list matches the page's own headings, and that every page that should have one has one: a page with at least `min-headings` `##` headings (default 1) that is not exempt. | scope `pages`, `[contents] exempt, min-headings` |
-| `dates` | Checks that the `_Last modified: YYYY-MM-DD_` line exists right after the title, in exactly the configured shape, and names a real date that is not in the future. `[dates.scopes]` maps more scopes to a position: `top` (after the title, the default for `pages`) or `bottom` (the last non-blank line, for files such as skills). A scope that `[dates.scopes]` doesn't list, other than `pages`, is not checked. | scope `pages` and any listed in `[dates.scopes]`, `[dates] line, exempt, scopes` |
-| `siblings` | Checks `<page>-for-agents.md` pairs. It reports a sibling with no source page, a long source with no sibling (unless its first section is `## Quick facts`), a sibling older than its source unless a dated reviewed-line says why, a sibling over its word budget (REVIEW only), and a page of a pair that does not name the other's filename. | scope `pages`, `[dates] line`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
-| `lessons-index` | Checks that a numbered lessons index is complete: one `- **§N**` entry per lesson, each linking its own `N-slug.md` article, stating the rule and carrying the required fields (default `Home:` and `Enforced:`); an article for every number; and no gaps from 1 to the highest number. The check is off until `page` is set <!-- path-ok: example names -->. With `shape = "table"`, the page is instead one table (default header Lesson, Rule, Home): every row has a Home, and every skill and path the Home names resolves (a hard finding). A Home whose files share none of the rule's distinctive terms is a REVIEW. | `[lessons] page` (required, no default), `dir` (default: `page` without `.md`), `exempt, fields, marker`; table shape: `shape, columns, rule-column, home-column, min-overlap`, `[skills] dirs` |
-| `history` | Reports lesson numbers that left the lessons index but are still cited elsewhere: git history shows the number leaving the `**§N**` / `## N.` shapes on the page, and the current docs still say §N. Findings are REVIEW only. A number that was added back, or that changed shape in one commit, is not reported. The check runs only with `enable = true`, and finds nothing without the lessons page <!-- path-ok: example shapes -->. | `[history] enable`, `[lessons] page`, scope `docs` |
-| `no-faces` | Reports any kaomoji or text face in a git-tracked file: a token of three or more characters with at least two kaomoji glyphs, a standalone ASCII face such as `:)` or `^_^`, or the shrug. A line with `no-faces: allow` is skipped, and emoji are not checked. It is meant for repos whose agents use kaomoji in chat and must keep them out of committed text. `faces_in_text`, in the same module, checks one text, such as a commit message. | `[no-faces] exempt, glyphs, ascii-faces, allow-marker` |
+| [`contents`](#contents) | Checks that a page's `## Contents` list matches its headings. | scope `pages`, `[contents] exempt, min-headings` |
+| [`dates`](#dates) | Checks the `_Last modified:` line on each page. | scope `pages` and any listed in `[dates.scopes]`, `[dates] line, exempt, scopes` |
+| [`siblings`](#siblings) | Checks `<page>-for-agents.md` pairs. | scope `pages`, `[dates] line`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
+| [`lessons-index`](#lessons-index) | Checks that a numbered lessons index is complete. | `[lessons] page` (required, no default), `dir` (default: `page` without `.md`), `exempt, fields, marker`; table shape: `shape, columns, rule-column, home-column, min-overlap`, `[skills] dirs` |
+| [`history`](#history) | Reports lesson numbers that left the lessons index but are still cited. | `[history] enable`, `[lessons] page`, scope `docs` |
+| [`no-faces`](#no-faces) | Reports kaomoji and text faces in git-tracked files. | `[no-faces] exempt, glyphs, ascii-faces, allow-marker` |
 
 <!-- /generated -->
+
+### `contents`
+
+Checks that a page's `## Contents` list matches the page's own headings,
+and that every page that should have one has one: a page with at least
+`min-headings` `##` headings (default 1) that is not exempt.
+
+### `dates`
+
+Checks that the `_Last modified: YYYY-MM-DD_` line exists right after
+the title, in exactly the configured shape, and names a real date that
+is not in the future. `[dates.scopes]` maps more scopes to a position:
+`top` (after the title, the default for `pages`) or `bottom` (the last
+non-blank line, for files such as skills). A scope that `[dates.scopes]`
+doesn't list, other than `pages`, is not checked.
+
+### `siblings`
+
+Checks `<page>-for-agents.md` pairs. It reports:
+
+- a sibling with no source page;
+- a long source with no sibling, unless its first section is
+  `## Quick facts`;
+- a sibling older than its source, unless a dated reviewed-line says
+  why;
+- a sibling over its word budget (REVIEW only);
+- a page of a pair that does not name the other's filename.
+
+### `lessons-index`
+
+Checks that a numbered lessons index is complete:
+
+- one `- **§N**` entry per lesson, each linking its own `N-slug.md` <!-- path-ok: example names -->
+  article, stating the rule and carrying the required fields (default
+  `Home:` and `Enforced:`);
+- an article for every number;
+- no gaps from 1 to the highest number.
+
+The check is off until `page` is set.
+With `shape = "table"`, the page is instead one table (default header
+Lesson, Rule, Home): every row has a Home, and every skill and path the
+Home names resolves (a hard finding). A Home whose files share none of
+the rule's distinctive terms is a REVIEW.
+
+### `history`
+
+Reports lesson numbers that left the lessons index but are still cited
+elsewhere: git history shows the number leaving the `**§N**` / `## N.`
+shapes on the page, and the current docs still say §N. Findings are
+REVIEW only. A number that was added back, or that changed shape in one
+commit, is not reported. The check runs only with `enable = true`, and
+finds nothing without the lessons page <!-- path-ok: example shapes -->.
+
+### `no-faces`
+
+Reports any kaomoji or text face in a git-tracked file: a token of three
+or more characters with at least two kaomoji glyphs, a standalone ASCII
+face such as `:)` or `^_^`, or the shrug. A line with `no-faces: allow`
+is skipped, and emoji are not checked. It is meant for repos whose
+agents use kaomoji in chat and must keep them out of committed text.
+`faces_in_text`, in the same module, checks one text, such as a commit
+message.
 
 ## Findings
 
@@ -421,15 +788,16 @@ an optional `end`, `heading` with an optional `level`, or `block`.
 `start` and `end` match any line that contains the text; each must match
 exactly one line (`end` is searched after `start`), and the region
 includes both lines. `heading` (with an optional `level`) selects a
-section the same way a
-markdown renderer nests headings; a heading inside a fenced code block
-is never matched. `block` selects the lines between two marker comments,
-described under [Marked blocks and mirrors](#marked-blocks-and-mirrors). The `pins` check reports a hard finding when a pin no
-longer resolves, when it matches more than one place, or when its
+section the same way a markdown renderer nests headings; a heading
+inside a fenced code block is never matched. `block` selects the lines
+between two marker comments, described under [Marked blocks and
+mirrors](#marked-blocks-and-mirrors). The `pins` check reports a hard
+finding when a pin no longer resolves, when it matches more than one
+place (AMBIGUOUS PIN; it never uses the first match), or when its
 `contains` text is gone, so a pin whose region was moved or rewritten
-fails the run instead of pointing at the wrong text. You can generate pins from the current
-file (`--write` adds them to the config) and show where existing pins
-resolve:
+fails the run instead of pointing at the wrong text. You can generate
+pins from the current file (`--write` adds them to the config) and show
+where existing pins resolve:
 
 ```sh
 factcheck pin-gen README.md --id install-steps --heading Install
