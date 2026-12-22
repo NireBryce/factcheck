@@ -1,6 +1,6 @@
 # Writing a plugin
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -11,8 +11,8 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 This page takes a repository-specific check from the first line of its
 plugin to a fixture test and a run on the real docs. A plugin is a
 Python file in your repository that registers checks when factcheck
-loads it. The API it uses is documented under "Plugins" in the
-[README](../../README.md#plugins); this page is the procedure around it.
+loads it. The API it uses is documented in the book's
+[Plugin API](../../book/src/plugin-api.md) chapter; this page is the procedure around it.
 The book's [walk-through](../../book/src/walkthrough.md) writes the
 plugin this page tests.
 

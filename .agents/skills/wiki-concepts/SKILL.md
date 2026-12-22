@@ -120,8 +120,8 @@ The sweep looks for concepts that were added without an entry, which
 the `wiki-sync` step should have caught.
 
 1. Run `wiki/meta/scripts/concepts.py suggest`. It collects the lines
-   added since the sweep date to README.md, AGENTS.md, the rules, the
-   skills and the wiki (excluding the concept pages), and prints up to
+   added since the sweep date to README.md, the book, AGENTS.md, the
+   rules, the skills and the wiki (excluding the concept pages), and prints up to
    eight `CANDIDATE <term>: <file> -- <meaning>` lines for terms that no
    entry covers. If it says the input was truncated, run it again with a
    later `--since` date to see the rest.

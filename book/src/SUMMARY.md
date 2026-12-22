@@ -7,3 +7,12 @@
 - [Generating a table](generating-a-table.md)
 - [How a run works](how-it-works.md)
 - [Going further](going-further.md)
+
+# Reference
+
+- [Setting up factcheck](setting-up.md)
+- [The checks](checks.md)
+- [Bundled plugins](bundled-plugins.md)
+- [Findings and exit statuses](findings.md)
+- [Blocks, mirrors and pins](blocks-mirrors-pins.md)
+- [Plugin API](plugin-api.md)

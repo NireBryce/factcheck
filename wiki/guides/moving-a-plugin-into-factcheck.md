@@ -90,8 +90,8 @@ checks were moved from core to bundled plugins for that reason.
 factcheck's first checks were moved this way out of nixos-configs, the
 repository it was extracted from. Some checks' docstrings name where
 they came from ("Generalized from", "Adapted from", "Ported from"), and
-the README's [Provenance](../../README.md#provenance-parity-with-check_docspy)
-section records how the parity of the first move was verified.
+the [Provenance](../internals/design-notes.md#provenance-parity-with-check_docspy)
+section of the design notes records how the parity of the first move was verified.
 `examples/nixos-plugins/` keeps the plugin versions that stayed in
 nixos-configs at that time, as worked examples of plugins that read a
 repository's own files.

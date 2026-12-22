@@ -1,6 +1,6 @@
 # Rolling out factcheck
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -11,8 +11,9 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 This page gives an order for turning factcheck on in a repository whose
 docs already exist, so that each step leaves the repository passing and
 each decision is recorded where the next maintainer will see it. The
-commands and config keys are in the [README](../../README.md); the
-book's [walk-through](../../book/src/walkthrough.md) shows them on a
+commands and config keys are in the book's
+[Setting up factcheck](../../book/src/setting-up.md) and
+[The checks](../../book/src/checks.md); its [walk-through](../../book/src/walkthrough.md) shows them on a
 small repository first.
 
 ## Contents
@@ -31,8 +32,9 @@ Install factcheck at a named commit (this page calls that commit the
 pin), so a change merged to factcheck reaches your repository only when
 you move the pin. With nix, a flake
 input records the commit in `flake.lock`; without nix, put the commit in
-the install URL. "Using factcheck in a repository" in the
-[README](../../README.md#using-factcheck-in-a-repository) shows both.
+the install URL. The book's
+[Setting up factcheck](../../book/src/setting-up.md#pin-a-revision-and-run-it-automatically)
+shows both.
 
 ## Run it once with no config
 
@@ -63,7 +65,9 @@ extension) and set the two scopes most checks read:
   `docrefs`, `review-age` and `caps` checks.
 
 Exclude generated and vendored markdown with `[scopes] exclude`. The
-[README's Quickstart](../../README.md#quickstart) shows the syntax.
+book's
+[Setting up factcheck](../../book/src/setting-up.md#scopes-and-the-config-file)
+shows the syntax.
 
 ## Turn on more checks one at a time
 
@@ -89,7 +93,7 @@ A reasonable order, from the fewest false findings to the most:
 4. Checks that need you to describe the repository, such as `counts`,
    `commands`, `pins` (named regions of a document, unrelated to the
    revision pin above) and `mirrors`. Each needs config before it reports
-   anything; the README's checks table lists the keys.
+   anything; the book's checks table lists the keys.
 
 After turning a check on, confirm it can report something on your docs:
 introduce one error the check should catch in a real page, such as a
@@ -117,7 +121,9 @@ the list unnoticed.
 
 Once `factcheck check` passes, run it from a pre-commit hook and in CI.
 CI needs the full git history (`fetch-depth: 0`), because some checks
-read when files last changed. The README shows both setups.
+read when files last changed. The book's
+[Setting up factcheck](../../book/src/setting-up.md#pin-a-revision-and-run-it-automatically)
+shows both setups.
 
 ## Moving the pin
 
