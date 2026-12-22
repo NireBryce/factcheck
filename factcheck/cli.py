@@ -287,6 +287,19 @@ def _help(cmd, out):
     return 2
 
 
+def _takes_files(cmd):
+    """True for a fixer or a pin tool. Its arguments are files, and no
+    argument is the repository root."""
+    return cmd in fixers.FIXERS or cmd in pintool.COMMANDS
+
+
+def _is_known(cmd):
+    """True when `cmd` is a command now. A command that a plugin adds is
+    known only after the plugins load."""
+    return (cmd in ('check', 'checks') or cmd in registry.CHECKS
+            or _takes_files(cmd))
+
+
 def _help_after_plugins(positional, root_override, config_override, out):
     """`--help` for any command, including a check a plugin registers.
     A built-in command, fixer or pin tool is answered at once, so its
@@ -295,10 +308,7 @@ def _help_after_plugins(positional, root_override, config_override, out):
     the config is read and its plugins loaded first; without that, a
     registered plugin check would get "unknown command"."""
     cmd = positional[0] if positional else None
-    known = (cmd is None or cmd in RENAMED or cmd in fixers.FIXERS
-             or cmd in pintool.COMMANDS or cmd in registry.CHECKS
-             or cmd in ('check', 'checks'))
-    if not known:
+    if not (cmd is None or cmd in RENAMED or _is_known(cmd)):
         root_arg = positional[1] if len(positional) > 1 else None
         root = Path(root_override or root_arg or Path.cwd()).resolve()
         if root.is_dir():
@@ -353,40 +363,14 @@ def _parse_args(argv):
     return args
 
 
-def main(argv=None, out=None):
-    out = out or sys.stdout
-    try:
-        args = _parse_args(sys.argv[1:] if argv is None else argv)
-    except _UsageError as error:
-        out.write(f"{error}\n" + USAGE)
-        return 2
-    positional, skip = args.positional, args.skip
-    root_override, config_override = args.root, args.config
+class _CannotRun(Exception):
+    """The command can't run with these arguments; the message says why."""
 
-    if args.help:
-        return _help_after_plugins(positional, root_override,
-                                   config_override, out)
-    cmd = positional[0] if positional else 'check'
-    if cmd in RENAMED:
-        out.write(RENAMED[cmd] + '\n')
-        return 2
-    # A fixer a plugin registers is known only once the plugins load, and
-    # its arguments are files, not the root. So for a name that is not a
-    # built-in check, fixer or pin tool, and whose first argument is not a
-    # directory (the root a plugin check may take), load the plugins from
-    # the root a fixer uses first.
-    plugins_loaded = False
-    if (cmd not in ('check', 'checks') and cmd not in registry.CHECKS
-            and cmd not in fixers.FIXERS and cmd not in pintool.COMMANDS
-            and not (len(positional) > 1 and Path(positional[1]).is_dir())):
-        probe_root = Path(root_override or Path.cwd()).resolve()
-        if probe_root.is_dir():
-            try:
-                plugins.load(config.load(probe_root, config_override))
-            except (config.ConfigError, plugins.PluginConfigError) as error:
-                out.write(f"{error}\n")
-                return 2
-            plugins_loaded = True
+
+def _find_root(cmd, args):
+    """The repository root to use: `--root`, else the argument after a
+    check, else the current directory. Raises _CannotRun when that is not a
+    directory or the command takes no argument."""
     # A check command takes an optional positional repo-root --
     # `factcheck siblings /path/to/repo`, which is how hooks and scripts
     # call it. Ignoring that argument would run the check on the current
@@ -394,52 +378,85 @@ def main(argv=None, out=None):
     # repository. A fixer's or pin tool's arguments are its files, never
     # the root: taking the first one as the root would load config from
     # `<page>/.agents/factcheck`.
-    root_arg = (positional[1] if len(positional) > 1
-                and cmd not in fixers.FIXERS and cmd not in pintool.COMMANDS
-                else None)
-    root = Path(root_override or root_arg or Path.cwd()).resolve()
+    argument = args.positional[1] if len(args.positional) > 1 else None
+    root_arg = None if _takes_files(cmd) else argument
+    root = Path(args.root or root_arg or Path.cwd()).resolve()
     if not root.is_dir():
-        given = root_override or root_arg
-        out.write(f"not a directory: {given} -- `{cmd}` takes an optional "
-                  f"repository root (or --root); to run one check, name it "
-                  f"(`factcheck checks` lists them)\n")
-        return 2
-    if len(positional) > 1 and cmd not in ('check', *registry.names(),
-                                           *fixers.FIXERS, *pintool.COMMANDS):
-        out.write(f"unexpected argument {positional[1]!r} for {cmd!r}\n")
+        raise _CannotRun(
+            f"not a directory: {args.root or root_arg} -- `{cmd}` takes an "
+            f"optional repository root (or --root); to run one check, name "
+            f"it (`factcheck checks` lists them)")
+    if argument is not None and (cmd == 'checks' or not _is_known(cmd)):
+        raise _CannotRun(f"unexpected argument {argument!r} for {cmd!r}")
+    return root
+
+
+def _load_for_unknown(cmd, args):
+    """Loads the plugins when `cmd` may be a fixer that one of them
+    registers; returns whether it did.
+
+    Such a fixer is known only once the plugins load, and its arguments are
+    files, not the root. So for a command that is not known yet, and whose
+    first argument is not a directory (the root a plugin check may take),
+    load the plugins from the root a fixer uses."""
+    if _is_known(cmd) or (len(args.positional) > 1
+                          and Path(args.positional[1]).is_dir()):
+        return False
+    root = Path(args.root or Path.cwd()).resolve()
+    if not root.is_dir():
+        return False
+    plugins.load(config.load(root, args.config))
+    return True
+
+
+def _prepare(cmd, args):
+    """(root, config) for `cmd`, with the plugins loaded unless it is a
+    built-in fixer or pin tool, which needs none. Raises _CannotRun,
+    ConfigError or PluginConfigError."""
+    plugins_loaded = _load_for_unknown(cmd, args)
+    root = _find_root(cmd, args)
+    cfg = config.load(root, args.config)
+    if not plugins_loaded and not _takes_files(cmd):
+        plugins.load(cfg)
+    return root, cfg
+
+
+def _run_on_files(cmd, root, cfg, files, out):
+    """Runs a fixer or a pin tool. Fixers rewrite files, so they take
+    explicit paths and are never part of `check`."""
+    if cmd in fixers.FIXERS and not files:
+        out.write(fixers.USAGE.get(
+            cmd, f"usage: factcheck {cmd} <file.md> [file.md ...]\n"))
         return 2
     try:
-        cfg = config.load(root, config_override)
-    except config.ConfigError as error:
-        out.write(f"{error}\n")
+        if cmd in fixers.FIXERS:
+            return fixers.FIXERS[cmd](root, cfg, files) or 0
+        return pintool.run(cmd, root, cfg, files, out)
+    except NotText as error:
+        out.write(_not_text_line(cmd, error, root))
         return 2
 
-    # Fixers rewrite files, so they take explicit paths and never join
-    # `check`'s aggregate; a fixer name never collides with a check name.
-    if cmd in fixers.FIXERS:
-        if len(positional) < 2:
-            out.write(fixers.USAGE.get(
-                cmd, f"usage: factcheck {cmd} <file.md> [file.md ...]\n"))
-            return 2
-        try:
-            return fixers.FIXERS[cmd](root, cfg, positional[1:]) or 0
-        except NotText as error:
-            out.write(_not_text_line(cmd, error, root))
-            return 2
 
-    # The pin tools read config and prose and print; they need no plugin
-    # registrations, so they dispatch before plugins load.
-    if cmd in pintool.COMMANDS:
-        try:
-            return pintool.run(cmd, root, cfg, positional[1:], out)
-        except NotText as error:
-            out.write(_not_text_line(cmd, error, root))
-            return 2
-
-    if not plugins_loaded:
-        try:
-            plugins.load(cfg)
-        except plugins.PluginConfigError as error:
-            out.write(f"{error}\n")
-            return 2
-    return _run_checks(cmd, root, cfg, skip, out)
+def main(argv=None, out=None):
+    out = out or sys.stdout
+    try:
+        args = _parse_args(sys.argv[1:] if argv is None else argv)
+    except _UsageError as error:
+        out.write(f"{error}\n" + USAGE)
+        return 2
+    if args.help:
+        return _help_after_plugins(args.positional, args.root, args.config,
+                                   out)
+    cmd = args.positional[0] if args.positional else 'check'
+    if cmd in RENAMED:
+        out.write(RENAMED[cmd] + '\n')
+        return 2
+    try:
+        root, cfg = _prepare(cmd, args)
+    except (_CannotRun, config.ConfigError,
+            plugins.PluginConfigError) as error:
+        out.write(f"{error}\n")
+        return 2
+    if _takes_files(cmd):
+        return _run_on_files(cmd, root, cfg, args.positional[1:], out)
+    return _run_checks(cmd, root, cfg, args.skip, out)
