@@ -23,6 +23,7 @@ sections list every setting.
 
 - [Quick facts](#quick-facts)
 - [Choosing a mechanism](#choosing-a-mechanism)
+- [Working with a block library](#working-with-a-block-library)
 - [Writing a generated region](#writing-a-generated-region)
 - [Blocks in code files](#blocks-in-code-files)
 - [Mistakes the checks report](#mistakes-the-checks-report)
@@ -42,6 +43,10 @@ sections list every setting.
   repository's is `plugins/required_blocks.py`.
 - `restatement` skips marked blocks and generated regions, because the
   checks above own them.
+- The `blocks` check only reads, and nothing runs `fix-blocks` for you.
+  A stale copy fails `factcheck check` until you run it.
+- `fix-blocks` rewrites the lines between the markers and keeps the
+  markers. Two empty markers are enough to add a library block to a page.
 
 ## Choosing a mechanism
 
@@ -59,6 +64,42 @@ region of a real page, which suits a passage written for that page and
 quoted once elsewhere. When a mirrored passage gains a third copy, move
 it to the library; each mirror compares one pair, so three copies take
 two mirrors pointing at the same source.
+
+## Working with a block library
+
+The `blocks` check compares each copy with its library file and never
+writes. `fix-blocks` is the only command that changes a copy, and
+nothing in factcheck, its git hooks or CI runs it for you. It replaces
+the lines between `<!-- block:NAME -->` and `<!-- /block:NAME -->` and
+leaves the markers, including any note on the opening marker, as they
+were.
+
+- **To add a block to a page**, write the two markers with nothing
+  between them and run `python3 -m factcheck fix-blocks <page>`. It
+  fills in the library text with a blank line on each side. For example,
+  these two lines give a new wiki page the LLM notice:
+
+  ```md
+  <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
+  <!-- /block:llm-notice -->
+  ```
+
+- **To change a block's text**, edit the library file, then rewrite
+  every page that carries it. `fix-blocks` leaves a page whose copy
+  already matches untouched, so it is safe to pass it every page that
+  mentions the block:
+
+  ```sh
+  git grep -l 'block:llm-notice' -- '*.md' | xargs python3 -m factcheck fix-blocks
+  ```
+
+  It prints an `updated` line for each page it rewrote. Each
+  `BLOCK DRIFT` finding from `scripts/check` also names a stale page,
+  with the `fix-blocks` command for it.
+- **To add a new library block**, put its text in a new file under the
+  library directory (`.agents/blocks/` here). The block's name is the
+  filename without its extension. Until a page marks it, the check
+  reports an `UNUSED BLOCK` REVIEW finding.
 
 ## Writing a generated region
 
