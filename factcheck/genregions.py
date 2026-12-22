@@ -68,7 +68,7 @@ class GenError(Exception):
 
 def render_table(headers, rows):
     lines = ['| ' + ' | '.join(headers) + ' |', '|' + '---|' * len(headers)]
-    lines += ['| ' + ' | '.join(r) + ' |' for r in rows]
+    lines += ['| ' + ' | '.join(row) + ' |' for row in rows]
     return '\n'.join(lines)
 
 
@@ -76,24 +76,24 @@ def parse_table(body):
     """[{header: cell}, ...] for the first markdown table in `body`; [] if
     there is none (a region being adopted for the first time). Raises
     GenError for a row whose cell count differs from the header's."""
-    lines = [l.strip() for l in body.splitlines()
-             if l.strip().startswith('|')]
+    lines = [line.strip() for line in body.splitlines()
+             if line.strip().startswith('|')]
     if len(lines) < 2:
         return []
 
-    def split(l):
-        return [c.strip() for c in CELL_SPLIT.split(l.strip('|'))]
+    def split(line):
+        return [cell.strip() for cell in CELL_SPLIT.split(line.strip('|'))]
     headers = split(lines[0])
     rows = []
-    for l in lines[2:]:
-        cells = split(l)
+    for line in lines[2:]:
+        cells = split(line)
         if len(cells) != len(headers):
             # zip() would drop the extra cells, and with them the hand
             # text the next write run is about to carry over.
             raise GenError(
                 f"a table row has {len(cells)} cells, the header has "
                 f"{len(headers)} -- a literal `|` in a cell is written "
-                f"`\\|`: {l[:60]}")
+                f"`\\|`: {line[:60]}")
         rows.append(dict(zip(headers, cells)))
     return rows
 
@@ -152,17 +152,17 @@ class Region:
         old = parse_table(old_body)
         out, empty, used = [], [], set()
         for row_id, cells in self.rows_fn(root):
-            prev = next((i for i, r in enumerate(old)
-                         if i not in used
-                         and _same_key(row_id, r.get(self.key, ''))), None)
+            prev = next((index for index, row in enumerate(old)
+                         if index not in used
+                         and _same_key(row_id, row.get(self.key, ''))), None)
             if prev is not None:
                 used.add(prev)
             for col in self.hand:
                 cells[col] = old[prev].get(col, '') if prev is not None else ''
                 if not cells[col]:
                     empty.append((row_id, col))
-            out.append([cells[h] for h in self.headers])
-        dropped = [r for i, r in enumerate(old) if i not in used]
+            out.append([cells[header] for header in self.headers])
+        dropped = [row for index, row in enumerate(old) if index not in used]
         text = (self.marker() + '\n\n'
                 + render_table(self.headers, out) + '\n\n' + END)
         return text, empty, dropped
@@ -213,8 +213,8 @@ def run(root, pages, write):
                 f"`<!-- generated:<name> ... -->` line needs its own "
                 f"`{END}`"))
         new_text, pos = [], 0
-        for m in regions:
-            name = m.group('name')
+        for match in regions:
+            name = match.group('name')
             seen.setdefault(name, []).append(rel)
             region = REGIONS.get(name)
             if region is None:
@@ -223,8 +223,8 @@ def run(root, pages, write):
                     f"'generated:{name}' is not a registered region "
                     f"({', '.join(sorted(REGIONS)) or 'none registered'})"))
                 continue
-            if missing := [n for n in region.needs
-                           if not capabilities.available(n)]:
+            if missing := [need for need in region.needs
+                           if not capabilities.available(need)]:
                 findings.append(Finding(
                     'REGION NEEDS', rel,
                     f"region '{name}' needs {missing[0]}, unavailable here "
@@ -232,10 +232,10 @@ def run(root, pages, write):
                 continue
             try:
                 fresh, empty, dropped = region.render(
-                    root, text[m.start('body'):m.end('body')])
-            except GenError as e:
+                    root, text[match.start('body'):match.end('body')])
+            except GenError as error:
                 findings.append(Finding(
-                    'GEN ERROR', rel, f"region '{name}': {e}"))
+                    'GEN ERROR', rel, f"region '{name}': {error}"))
                 continue
             for row_id, col in empty:
                 findings.append(Finding(
@@ -243,18 +243,20 @@ def run(root, pages, write):
                     f"region '{name}' row '{row_id}' has no {col} -- it is "
                     f"hand-written; fill it in (the generated columns come "
                     f"from {region.source})"))
-            if fresh != text[m.start():m.end()]:
+            if fresh != text[match.start():match.end()]:
                 if write:
-                    for r in dropped:
-                        if not any(r.get(c) for c in region.hand):
+                    for row in dropped:
+                        if not any(row.get(column) for column in region.hand):
                             continue  # nothing hand-written was lost
+                        kept = {column: row.get(column, '')
+                                for column in region.hand}
                         notes.append(
                             f"dropped  {rel}: region '{name}' row "
-                            f"{r.get(region.key, '?')!r} (no longer in "
+                            f"{row.get(region.key, '?')!r} (no longer in "
                             f"{region.source}); its hand cells were "
-                            f"{ {c: r.get(c, '') for c in region.hand} }")
-                    new_text.append(text[pos:m.start()] + fresh)
-                    pos = m.end()
+                            f"{kept}")
+                    new_text.append(text[pos:match.start()] + fresh)
+                    pos = match.end()
                 else:
                     findings.append(Finding(
                         'STALE GENERATED', rel,
@@ -271,8 +273,9 @@ def run(root, pages, write):
                 f"no 'generated:{name}' region -- its table is gone, moved, "
                 f"or lost its markers, so nothing keeps it current"))
         if len(where) != len(set(where)):
+            repeated = {rel for rel in where if where.count(rel) > 1}
             findings.append(Finding(
                 'DUPLICATE REGION', name,
                 f"'generated:{name}' appears more than once on one page: "
-                f"{sorted(set(p for p in where if where.count(p) > 1))}"))
+                f"{sorted(repeated)}"))
     return findings, notes

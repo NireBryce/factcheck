@@ -55,13 +55,14 @@ DEFAULT_EXEMPT = ()
 
 
 def _settings(cfg):
-    s = cfg.section('siblings')
+    section = cfg.section('siblings')
     return {
-        'suffix': s.get('suffix', '-for-agents'),
-        'required_words': int(s.get('required-words', 1000)),
-        'budget': float(s.get('budget', 0.5)),
-        'fold': s.get('fold-heading', 'Quick facts'),
-        'exempt': [re.compile(rx) for rx in s.get('exempt', DEFAULT_EXEMPT)],
+        'suffix': section.get('suffix', '-for-agents'),
+        'required_words': int(section.get('required-words', 1000)),
+        'budget': float(section.get('budget', 0.5)),
+        'fold': section.get('fold-heading', 'Quick facts'),
+        'exempt': [re.compile(rx)
+                   for rx in section.get('exempt', DEFAULT_EXEMPT)],
     }
 
 
@@ -92,12 +93,12 @@ def _reviewed(text):
     has no usable date."""
     from .dates import parse_date
     for line in text.splitlines()[:8]:
-        m = REVIEWED_LINE.match(line)
-        if m:
-            date = parse_date(m.group(1))
+        match = REVIEWED_LINE.match(line)
+        if match:
+            date = parse_date(match.group(1))
             if date is None:
-                return False, m.group(1)
-            return date, m.group(2).strip()
+                return False, match.group(1)
+            return date, match.group(2).strip()
     return None, None
 
 

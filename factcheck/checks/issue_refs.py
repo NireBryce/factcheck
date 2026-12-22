@@ -54,23 +54,24 @@ SEE = ("a closed issue cited as pending: update the sentence to say what "
 def lookup(root, repo, number):
     """(state, reason) of issue or PR `number`, or None when `gh` cannot
     say. The one call out to GitHub; tests replace it."""
-    r = subprocess.run(
+    result = subprocess.run(
         ['gh', 'api', f'repos/{repo}/issues/{number}'],
         cwd=root, capture_output=True, text=True)
-    if r.returncode != 0:
+    if result.returncode != 0:
         return None
     try:
-        data = json.loads(r.stdout)
+        data = json.loads(result.stdout)
     except ValueError:
         return None
     return data.get('state'), data.get('state_reason')
 
 
 def own_repo(root):
-    r = subprocess.run(
+    result = subprocess.run(
         ['gh', 'repo', 'view', '--json', 'nameWithOwner', '-q',
          '.nameWithOwner'], cwd=root, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+    name = result.stdout.strip()
+    return name if result.returncode == 0 and name else None
 
 
 def other_project(line, start, foreign):
@@ -91,10 +92,10 @@ def other_project(line, start, foreign):
 def sentence_around(line, start):
     """The sentence of `line` that holds offset `start`."""
     lo = 0
-    for m in SENTENCE_END.finditer(line):
-        if m.end() > start:
-            return line[lo:m.start()]
-        lo = m.end()
+    for match in SENTENCE_END.finditer(line):
+        if match.end() > start:
+            return line[lo:match.start()]
+        lo = match.end()
     return line[lo:]
 
 
@@ -120,13 +121,13 @@ def check_issue_refs(root, cfg):
         for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT or ISSUE_OK.search(line):
                 continue
-            for m in REF.finditer(line):
-                if m.group(3) and m.group(3) != repo:
+            for match in REF.finditer(line):
+                if match.group(3) and match.group(3) != repo:
                     continue            # another repo's issue
-                if not m.group(3) and other_project(line, m.start(),
+                if not match.group(3) and other_project(line, match.start(),
                                                     foreign):
                     continue            # "other-project issue N"
-                num = int(m.group(1) or m.group(2) or m.group(4))
+                num = int(match.group(1) or match.group(2) or match.group(4))
                 if num not in cache:
                     cache[num] = lookup(root, repo, num)
                 got = cache[num]
@@ -136,7 +137,7 @@ def check_issue_refs(root, cfg):
                 state, reason = got
                 if state != 'closed':
                     continue
-                sentence = sentence_around(line, m.start())
+                sentence = sentence_around(line, match.start())
                 if not (every or PENDING.search(sentence)):
                     continue
                 why = f" ({reason.replace('_', ' ')})" if reason else ''
@@ -146,7 +147,7 @@ def check_issue_refs(root, cfg):
                 findings.append(Finding('CLOSED ISSUE', f'{rel}:{lineno}', msg,
                                         review=True, see=SEE))
     if failed:
-        nums = ', '.join(f'#{x}' for x in sorted(failed))
+        nums = ', '.join(f'#{number}' for number in sorted(failed))
         findings.append(Finding(
             'ISSUE LOOKUP', 'gh',
             f"could not look up {nums} in {repo}; left unjudged",

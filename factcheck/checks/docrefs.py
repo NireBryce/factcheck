@@ -90,12 +90,12 @@ def bare_counts(text, nouns=None):
                 sent = ' '.join(sent.split())
                 # Quoted examples ("all four files") and `code` spans are
                 # mentions, not claims; "N of M modules" is a measurement.
-                m = rx.search(QUOTED.sub(' ', sent))
-                if not m or DATED.search(sent) or sent.endswith(':'):
+                match = rx.search(QUOTED.sub(' ', sent))
+                if not match or DATED.search(sent) or sent.endswith(':'):
                     continue
-                if len(NAMED.findall(sent)) >= _count_value(m.group('n')):
+                if len(NAMED.findall(sent)) >= _count_value(match.group('n')):
                     continue
-                yield m.group('n'), sent
+                yield match.group('n'), sent
 
 
 def _norm_heading(text):
@@ -106,9 +106,9 @@ def _resolve_md(root, doc, ref, pages):
     """The one real file a markdown reference means, or None if it is
     missing or ambiguous (then the sentence is skipped, never flagged)."""
     cands = {(doc.parent / ref).resolve(), (root / ref).resolve()}
-    cands = {c for c in cands if c.is_file()}
+    cands = {candidate for candidate in cands if candidate.is_file()}
     if not cands and '/' not in ref:
-        cands = {p.resolve() for p in pages if p.name == ref}
+        cands = {page.resolve() for page in pages if page.name == ref}
     return cands.pop() if len(cands) == 1 else None
 
 
@@ -158,8 +158,8 @@ def check_docrefs(root, cfg):
                if path.is_relative_to(root) else str(path))
 
         if agent is not None:
-            for m in JUST_MENTION.finditer(text):
-                tokens = m.group(1).split()
+            for match in JUST_MENTION.finditer(text):
+                tokens = match.group(1).split()
                 if len(tokens) < 2 or tokens[0] != 'agent':
                     continue
                 helper = tokens[1]
@@ -168,7 +168,7 @@ def check_docrefs(root, cfg):
                 if helper not in agent:
                     findings.append(Finding(
                         'UNKNOWN HELPER', rel,
-                        f"`just {m.group(1)}` -- '{helper}' is not a recipe "
+                        f"`just {match.group(1)}` -- '{helper}' is not a recipe "
                         f"in {agent_path}", see=SEE))
 
         for pattern in skill_patterns:
@@ -185,17 +185,17 @@ def check_docrefs(root, cfg):
                         see=SEE))
 
         for old, new in moved.items():
-            for m in re.finditer(
+            for match in re.finditer(
                     r'`[^`\n]*' + re.escape(old) + r'[^`\n]*`', text):
                 findings.append(Finding(
                     'MOVED PATH', rel,
-                    f"{m.group(0)} -- {old} is now {new}", see=SEE))
+                    f"{match.group(0)} -- {old} is now {new}", see=SEE))
 
         if not any(rx.search(rel) for rx in exempt):
-            for n, sent in bare_counts(text, nouns):
+            for count, sent in bare_counts(text, nouns):
                 findings.append(Finding(
                     'BARE COUNT', rel,
-                    f"'{n} ...' -- {sent[:100]}", see=(
+                    f"'{count} ...' -- {sent[:100]}", see=(
                         "a count of repo things rots: point at where the "
                         "list lives or name the items; a dated record takes "
                         "a date or 'as of', else <!-- count-ok: reason -->")))
@@ -203,23 +203,23 @@ def check_docrefs(root, cfg):
         for sentence in SENTENCE_SPLIT.split(text):
             sentence = ' '.join(sentence.split())
             refs = list(MD_REF.finditer(sentence))
-            if len({m.group(1) or m.group(2) for m in refs}) != 1:
+            if len({match.group(1) or match.group(2) for match in refs}) != 1:
                 continue
             ref = refs[0]
             for qm in QUOTED_SECTION.finditer(sentence):
                 # The quote must sit right next to the page reference, with
                 # no other backticked name or "skill" between: otherwise
                 # the heading belongs to some other page in the sentence.
-                a, b = sorted((ref.span(), qm.span()))
-                gap = sentence[a[1]:b[0]]
+                first, second = sorted((ref.span(), qm.span()))
+                gap = sentence[first[1]:second[0]]
                 if len(gap) > 45 or '`' in gap or 'skill' in gap.lower():
                     continue
                 target = _resolve_md(root, path, ref.group(1) or ref.group(2),
                                      pages)
                 if target is None:
                     continue
-                q = qm.group(1) or qm.group(2)
-                want = _norm_heading(q)
+                quoted = qm.group(1) or qm.group(2)
+                want = _norm_heading(quoted)
                 heads = [_norm_heading(heading)
                          for _, heading in iter_headings(read_text(target))]
                 if want and not any(
@@ -228,6 +228,6 @@ def check_docrefs(root, cfg):
                         for heading in heads):
                     findings.append(Finding(
                         'UNKNOWN SECTION', rel,
-                        f'heading "{q}" is not in '
+                        f'heading "{quoted}" is not in '
                         f'{target.relative_to(root)}', see=SEE))
     return findings

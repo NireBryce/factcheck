@@ -99,19 +99,19 @@ def mention_recipe(mention):
     first remaining token is the recipe. A mention made only of flags
     (`just --list`) names no recipe."""
     tokens = mention.split()
-    i = 0
-    while i < len(tokens):
-        tok = tokens[i]
+    index = 0
+    while index < len(tokens):
+        tok = tokens[index]
         if tok in NO_RECIPE_FLAGS:
             return None
         if '=' in tok:
-            i += 1
+            index += 1
         elif tok in TWO_VALUE_FLAGS:
-            i += 3
+            index += 3
         elif tok in VALUE_FLAGS:
-            i += 2
+            index += 2
         elif tok.startswith('-'):
-            i += 1
+            index += 1
         else:
             return tok
     return None

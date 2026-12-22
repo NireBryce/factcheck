@@ -21,10 +21,11 @@ def skill_dirs(root, cfg):
     shape)."""
     dirs = cfg.section('skills').get('dirs', ['.agents/skills'])
     real = {}
-    for d in dirs:
-        sd = root / d
+    for name in dirs:
+        sd = root / name
         if sd.is_dir():
-            real.update({p.name: p for p in sd.iterdir() if p.is_dir()})
+            real.update({entry.name: entry for entry in sd.iterdir()
+                         if entry.is_dir()})
     return real, dirs
 
 

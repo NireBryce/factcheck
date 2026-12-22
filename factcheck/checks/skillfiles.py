@@ -44,7 +44,7 @@ DESC_PATH_PREFIXES = ('wiki', 'flake', '.agents', '.github', 'scripts')
 
 def _desc_path(prefixes):
     return re.compile(
-        r'(?:\.{1,2}/|(?:' + '|'.join(re.escape(p) for p in prefixes)
+        r'(?:\.{1,2}/|(?:' + '|'.join(re.escape(prefix) for prefix in prefixes)
         + r')/[\w./-]+)')
 DESC_SENTENCE_END = re.compile(r'[.!?](?:\s|$)')
 FRONTMATTER_WHEN = re.compile(r'^when_to_use:(.*)$', re.M)
@@ -102,10 +102,11 @@ def _just_mentions_in_skill(text):
     inside fenced code blocks. Prose ("just say what you're doing") sits
     outside both, which is what keeps this free of the false positives a
     raw-text scan drowns in."""
-    found = [m.group(1) for m in re.compile(r'`just ([^`]+)`').finditer(text)]
+    backticked = re.compile(r'`just ([^`]+)`')
+    found = [match.group(1) for match in backticked.finditer(text)]
     for _, line, kind in fences.scan_lines(text):
         if kind == fences.BODY:
-            found.extend(m.group(1) for m in BARE_JUST.finditer(line))
+            found.extend(match.group(1) for match in BARE_JUST.finditer(line))
     return [found_one.strip() for found_one in found]
 
 
@@ -329,8 +330,8 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
             continue
         if line.startswith('## '):
             seen_h2 = True
-        m = NEEDS_LINE.match(line)
-        if not m:
+        match = NEEDS_LINE.match(line)
+        if not match:
             continue
         if seen_h2:
             findings.append(Finding(
@@ -338,7 +339,7 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
                 "the **Needs:** line belongs between the H1 and the first "
                 "'## ' heading"))
             continue
-        for tag in (t.strip() for t in m.group(1).split(',')):
+        for tag in (raw.strip() for raw in match.group(1).split(',')):
             if tag not in tags_allowed:
                 findings.append(Finding(
                     'UNKNOWN TAG', str(rel),
@@ -358,17 +359,17 @@ def _check_needs(rel, text, tags_allowed, cue_rx, cue_tag):
 
 def _check_injection(rel, text):
     findings = []
-    for n, line, kind in fences.scan_lines(text):
+    for lineno, line, kind in fences.scan_lines(text):
         if kind == fences.OPENER:
             if line.lstrip().startswith("```!"):
                 findings.append(Finding(
-                    'INJECTION', f"{rel}:{n}",
+                    'INJECTION', f"{rel}:{lineno}",
                     "a ```! block runs at skill load, with no prompt -- "
                     "spell the command in ## Applies to instead"))
             continue
         if kind == fences.TEXT and INJECTION.search(line):
             findings.append(Finding(
-                'INJECTION', f"{rel}:{n}",
+                'INJECTION', f"{rel}:{lineno}",
                 "an inline !`command` runs at skill load, with no prompt; "
                 "in prose, don't put ! directly before a backtick"))
     return findings
@@ -431,7 +432,8 @@ def _check_frontmatter_extras(rel, head, desc, st, unparsed=()):
         if key in unparsed:
             continue
         if value and (value.startswith(YAML_PLAIN_BAD_START)
-                      or any(x in value for x in YAML_PLAIN_BAD_INNER)):
+                      or any(inner in value
+                             for inner in YAML_PLAIN_BAD_INNER)):
             findings.append(Finding(
                 'FRONTMATTER SHAPE', str(rel),
                 f"{key} is not a plain YAML scalar (leading indicator "
@@ -444,18 +446,17 @@ def _check_frontmatter_extras(rel, head, desc, st, unparsed=()):
        reads={'skill-files': (*DEFAULTS, 'frontmatter-keys'),
               'recipes': ('justfile',), 'dates': ('line',)})
 def check_skill_files(root, cfg):
-    s = cfg.section('skill-files')
-    st = {**DEFAULTS, **s}
-    if 'allowed-keys' not in s and 'frontmatter-keys' in s:
-        st['allowed-keys'] = s['frontmatter-keys']
+    section = cfg.section('skill-files')
+    st = {**DEFAULTS, **section}
+    if 'allowed-keys' not in section and 'frontmatter-keys' in section:
+        st['allowed-keys'] = section['frontmatter-keys']
     date_rx = dates.line_regex(cfg) if st['last-modified'] else None
     git_state = {}
     st['needs-tags'] = set(st['needs-tags'])
     cue_rx = re.compile(st['needs-cue']) if st['needs-cue'] else None
     desc_path = _desc_path(st['rooted-prefixes'])
-    rooted = re.compile(
-        r'`((?:' + '|'.join(re.escape(p) for p in st['rooted-prefixes'])
-        + r')/[\w./-]+)`')
+    prefixes = '|'.join(re.escape(prefix) for prefix in st['rooted-prefixes'])
+    rooted = re.compile(r'`((?:' + prefixes + r')/[\w./-]+)`')
 
     # Every configured skills dir, as `skills` reads them: a skill in the
     # second dir is a real skill, and its files are checked too.
@@ -482,15 +483,15 @@ def check_skill_files(root, cfg):
 
         # Relative links (a narrower shape than links': no percent-decoding
         # yet no fragment checking -- the file half only).
-        for m in re.compile(r'\]\(([^)\s]+)\)').finditer(text):
-            target = m.group(1).split('#', 1)[0]
+        for match in re.compile(r'\]\(([^)\s]+)\)').finditer(text):
+            target = match.group(1).split('#', 1)[0]
             if (not target or '<' in target or '*' in target
                     or target.startswith(('http://', 'https://', 'mailto:'))):
                 continue
             if not (path.parent / target).resolve().exists():
                 findings.append(Finding(
                     'MISSING LINK', str(rel),
-                    f"({m.group(1)}) resolves to nothing"))
+                    f"({match.group(1)}) resolves to nothing"))
 
         seen = set()
         for mention in _just_mentions_in_skill(text):
@@ -506,8 +507,8 @@ def check_skill_files(root, cfg):
                     f"`just {mention}` -- '{name}' is not a recipe in "
                     f"{jf.relative_to(root).as_posix()}"))
 
-        for m in rooted.finditer(text):
-            candidate = m.group(1).rstrip('/')
+        for match in rooted.finditer(text):
+            candidate = match.group(1).rstrip('/')
             if '<' in candidate or '*' in candidate:
                 continue
             if not (root / candidate).exists():
@@ -515,8 +516,8 @@ def check_skill_files(root, cfg):
                     'MISSING PATH', str(rel),
                     f"`{candidate}` does not exist at the repo root"))
 
-        for m in SKILL_MENTION.finditer(text):
-            name = m.group(1) or m.group(2)
+        for match in SKILL_MENTION.finditer(text):
+            name = match.group(1) or match.group(2)
             if name not in real:
                 findings.append(Finding(
                     'UNKNOWN SKILL', str(rel),

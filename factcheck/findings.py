@@ -46,11 +46,11 @@ def see_lines(findings):
     finding says where to go without every line repeating it. Findings
     with no advice add no line."""
     by_advice = {}
-    for f in findings:
-        if not f.see:
+    for finding in findings:
+        if not finding.see:
             continue
-        tags = by_advice.setdefault(f.see, [])
-        if f.tag not in tags:
-            tags.append(f.tag)
+        tags = by_advice.setdefault(finding.see, [])
+        if finding.tag not in tags:
+            tags.append(finding.tag)
     return [f"  -> {' / '.join(tags)}: see {advice}"
             for advice, tags in by_advice.items()]

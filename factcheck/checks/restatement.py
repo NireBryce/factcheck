@@ -154,10 +154,11 @@ def spans_from_shared(shared):
     return spans
 
 
-def is_sibling_pair(a, b, suffix):
+def is_sibling_pair(first, second, suffix):
     tail = f"{suffix}.md"
-    for x, y in ((a, b), (b, a)):
-        if x.endswith(tail) and x[:-len(tail)] + ".md" == y:
+    for condensed, source in ((first, second), (second, first)):
+        if (condensed.endswith(tail)
+                and condensed[:-len(tail)] + ".md" == source):
             return True
     return False
 
@@ -170,17 +171,19 @@ def overlaps(files, min_words):
     # copy with every copy elsewhere, quadratic in the repeats.
     index = collections.defaultdict(dict)
     for name, tagged in files.items():
-        words = [w for w, _ in tagged]
-        for i in range(len(words) - NGRAM + 1):
-            index[tuple(words[i:i + NGRAM])].setdefault(name, i)
+        words = [word for word, _ in tagged]
+        for position in range(len(words) - NGRAM + 1):
+            shingle = tuple(words[position:position + NGRAM])
+            index[shingle].setdefault(name, position)
     pairs = collections.defaultdict(list)
     for positions in index.values():
         names = sorted(positions)
-        for i, a in enumerate(names):
-            for b in names[i + 1:]:
-                pairs[(a, b)].append((positions[a], positions[b]))
+        for name_index, name_a in enumerate(names):
+            for name_b in names[name_index + 1:]:
+                pairs[(name_a, name_b)].append(
+                    (positions[name_a], positions[name_b]))
     out = []
-    for (a, b), shared in pairs.items():
+    for (name_a, name_b), shared in pairs.items():
         spans = spans_from_shared(shared)
         # Spans can overlap: when one side repeats part of a passage, the
         # first-position index above puts that side's windows out of line,
@@ -192,7 +195,7 @@ def overlaps(files, min_words):
             covered_b.update(range(start_b, start_b + count + NGRAM - 1))
         total = min(len(covered_a), len(covered_b))
         if total >= min_words:
-            out.append((total, (a, b), spans))
+            out.append((total, (name_a, name_b), spans))
     out.sort(reverse=True)
     return out
 

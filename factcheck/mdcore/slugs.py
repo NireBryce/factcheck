@@ -25,9 +25,9 @@ def github_slug(raw, seen):
     stripped as a unit. Backticks, `**bold**`, and `*italic*` are fine,
     since stripping their marker characters one at a time happens to
     produce the same result GitHub's real markdown-aware slugger gives."""
-    s = raw.lower()
-    s = ''.join(c for c in s if c.isalnum() or c in ' -_')
-    s = s.replace(' ', '-')
-    n = seen.get(s, 0)
-    seen[s] = n + 1
-    return s if n == 0 else f'{s}-{n}'
+    slug = raw.lower()
+    slug = ''.join(char for char in slug if char.isalnum() or char in ' -_')
+    slug = slug.replace(' ', '-')
+    count = seen.get(slug, 0)
+    seen[slug] = count + 1
+    return slug if count == 0 else f'{slug}-{count}'

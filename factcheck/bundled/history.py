@@ -35,8 +35,8 @@ CITED = re.compile(r'§\s*(\d+)')
 
 def page_numbers(text):
     """Every lesson number the page states, in either shape."""
-    return ({int(n) for n in ENTRY_NUM.findall(text)}
-            | {int(n) for n in SECTION_NUM.findall(text)})
+    return ({int(number) for number in ENTRY_NUM.findall(text)}
+            | {int(number) for number in SECTION_NUM.findall(text)})
 
 
 def removed_numbers(root, page_rel):
@@ -45,15 +45,15 @@ def removed_numbers(root, page_rel):
     Per commit the deletions apply before the additions, so a number
     that changes shape (entry to section) in one commit was never
     gone."""
-    r = subprocess.run(
+    result = subprocess.run(
         ['git', '-C', str(root), 'log', '--follow', '-p',
          '--format=\x02%H', '--', page_rel],
         capture_output=True, text=True)
-    if r.returncode != 0:
+    if result.returncode != 0:
         raise gitfiles.NotAGitCheckout(f'{root} is not inside a git checkout')
     commits = []
     sha, removed, added = None, set(), set()
-    for line in r.stdout.splitlines():
+    for line in result.stdout.splitlines():
         if line.startswith('\x02'):
             if sha is not None:
                 commits.append((sha, removed, added))
@@ -67,12 +67,13 @@ def removed_numbers(root, page_rel):
 
     present, ghosts = set(), {}
     for csha, c_removed, c_added in reversed(commits):
-        for n in c_removed:
-            if n in present:
-                ghosts[n] = csha
-            present.discard(n)
+        for number in c_removed:
+            if number in present:
+                ghosts[number] = csha
+            present.discard(number)
         present |= c_added
-    return {n: s for n, s in ghosts.items() if n not in present}
+    return {number: short_sha for number, short_sha in ghosts.items()
+            if number not in present}
 
 
 @check('history', order=180,

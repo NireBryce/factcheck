@@ -84,8 +84,9 @@ def check(name, order=None, needs=(), reads=None):
 
 def registered():
     """[(name, Check)] in run order."""
-    return [(c.name, c) for c in
-            sorted(CHECKS.values(), key=lambda c: (c.order, c.seq))]
+    in_order = sorted(CHECKS.values(),
+                      key=lambda entry: (entry.order, entry.seq))
+    return [(entry.name, entry) for entry in in_order]
 
 
 def names():

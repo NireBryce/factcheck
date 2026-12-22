@@ -49,9 +49,9 @@ def last_modified(text, rx):
     whose date isn't a real day. `check_dates` is what reports either;
     this just can't compare without a date."""
     for line in text.splitlines()[:6]:
-        m = rx.match(line)
-        if m:
-            return parse_date(m.group(1))
+        match = rx.match(line)
+        if match:
+            return parse_date(match.group(1))
     return None
 
 

@@ -64,14 +64,14 @@ def actual_contents_items(text):
     """[(heading_text, slug), ...] the page's existing block lists,
     read back from the file rather than assumed -- or `None` if the
     page has no such section at all."""
-    m = CONTENTS_HEADING.search(text)
-    if not m:
+    heading = CONTENTS_HEADING.search(text)
+    if not heading:
         return None
-    rest = text[m.end():]
+    rest = text[heading.end():]
     end = NEXT_HEADING.search(rest)
     section = rest[:end.start()] if end else rest
-    return [(mm.group('text'), mm.group('slug'))
-            for mm in CONTENTS_ITEM.finditer(section)]
+    return [(item.group('text'), item.group('slug'))
+            for item in CONTENTS_ITEM.finditer(section)]
 
 
 @check('contents', order=100,
@@ -109,8 +109,8 @@ def check_contents(root, cfg):
 def fix_contents(root, cfg, files):
     """Rewrites each page's Contents block in place to match its current
     headings exactly -- idempotent, safe any time a heading changed."""
-    for f in files:
-        _regenerate(root, cfg, f)
+    for file_arg in files:
+        _regenerate(root, cfg, file_arg)
 
 
 def _regenerate(root, cfg, file_arg):
@@ -127,15 +127,15 @@ def _regenerate(root, cfg, file_arg):
         print(f"SKIP {path}: no `##` headings to list")
         return
     block = '## Contents\n\n' + '\n'.join(
-        f'- [{t}](#{s})' for t, s in items) + '\n'
-    m = CONTENTS_HEADING.search(text)
-    if m:
-        rest = text[m.end():]
+        f'- [{title}](#{slug})' for title, slug in items) + '\n'
+    heading = CONTENTS_HEADING.search(text)
+    if heading:
+        rest = text[heading.end():]
         lines = rest.splitlines(keepends=True)
-        i = 0
-        while i < len(lines) and lines[i].strip() == '':
-            i += 1
-        while i < len(lines):
+        index = 0
+        while index < len(lines) and lines[index].strip() == '':
+            index += 1
+        while index < len(lines):
             # An entry at any indentation is part of the run: the block
             # lists `##` headings only, so a hand-written indented entry
             # for a `###` heading that survived the rewrite would list its
@@ -144,21 +144,21 @@ def _regenerate(root, cfg, file_arg):
             # so prose sitting between the list and the next heading is
             # kept -- never replace "everything up to the next heading",
             # which once deleted that prose on every page that had any.
-            if CONTENTS_ITEM_LINE.match(lines[i].lstrip()):
-                i += 1
-            elif lines[i].strip() == '':
-                j = i
-                while j < len(lines) and lines[j].strip() == '':
-                    j += 1
-                if j < len(lines) and CONTENTS_ITEM_LINE.match(
-                        lines[j].lstrip()):
-                    i = j
+            if CONTENTS_ITEM_LINE.match(lines[index].lstrip()):
+                index += 1
+            elif lines[index].strip() == '':
+                ahead = index
+                while ahead < len(lines) and lines[ahead].strip() == '':
+                    ahead += 1
+                if ahead < len(lines) and CONTENTS_ITEM_LINE.match(
+                        lines[ahead].lstrip()):
+                    index = ahead
                 else:
                     break
             else:
                 break
-        tail = m.end() + sum(len(l) for l in lines[:i])
-        new_text = text[:m.start()] + block + text[tail:]
+        tail = heading.end() + sum(len(line) for line in lines[:index])
+        new_text = text[:heading.start()] + block + text[tail:]
     else:
         lines = text.splitlines(keepends=True)
         if not lines or not lines[0].startswith('# '):
@@ -179,8 +179,8 @@ def _regenerate(root, cfg, file_arg):
         # the title/date position above is only the floor, used when the
         # page has no `##` heading to sit in front of.
         first_heading = next(
-            (i for i, l in enumerate(lines)
-             if i >= insert_at and l.startswith('## ')), None)
+            (index for index, line in enumerate(lines)
+             if index >= insert_at and line.startswith('## ')), None)
         if first_heading is not None:
             insert_at = first_heading
         new_text = ''.join(lines[:insert_at]) + block + '\n' + ''.join(

@@ -69,7 +69,8 @@ def git(root, *args):
 
 def staged_renames(root):
     ren = {}
-    for line in git(root, "diff", "--cached", "-M", "--name-status", "HEAD").splitlines():
+    renames = git(root, "diff", "--cached", "-M", "--name-status", "HEAD")
+    for line in renames.splitlines():
         parts = line.split("\t")
         if parts[0].startswith("R"):
             ren[parts[1]] = parts[2]
@@ -81,18 +82,21 @@ def infer_dirs(ren, old_files):
     at HEAD was renamed to the same relative place under the new dir."""
     cands = set()
     for old, new in ren.items():
-        o, n = posixpath.dirname(old), posixpath.dirname(new)
-        while o and n:
-            cands.add((o, n))
-            o, n = posixpath.dirname(o), posixpath.dirname(n)
+        old_dir, new_dir = posixpath.dirname(old), posixpath.dirname(new)
+        while old_dir and new_dir:
+            cands.add((old_dir, new_dir))
+            old_dir = posixpath.dirname(old_dir)
+            new_dir = posixpath.dirname(new_dir)
     dirs = {}
-    for o, n in cands:
-        under = [f for f in old_files if f.startswith(o + "/")]
-        if under and all(ren.get(f) == n + f[len(o):] for f in under):
-            dirs[o] = n
+    for old_dir, new_dir in cands:
+        under = [name for name in old_files if name.startswith(old_dir + "/")]
+        if under and all(ren.get(name) == new_dir + name[len(old_dir):]
+                         for name in under):
+            dirs[old_dir] = new_dir
     # keep only outermost: a dir inside an already-mapped dir adds nothing
-    return {o: n for o, n in dirs.items()
-            if not any(o != p and o.startswith(p + "/") for p in dirs)}
+    return {old_dir: new_dir for old_dir, new_dir in dirs.items()
+            if not any(old_dir != other and old_dir.startswith(other + "/")
+                       for other in dirs)}
 
 
 class Mapper:
@@ -102,9 +106,9 @@ class Mapper:
     def new(self, path):
         if path in self.ren:
             return self.ren[path]
-        for o, n in self.dirs.items():
-            if path == o or path.startswith(o + "/"):
-                return n + path[len(o):]
+        for old_dir, new_dir in self.dirs.items():
+            if path == old_dir or path.startswith(old_dir + "/"):
+                return new_dir + path[len(old_dir):]
         return path
 
 
@@ -138,10 +142,13 @@ def fix_links(text, old_dir, new_dir, old_exists, mapper):
     def one(raw):
         new = fix_target(raw, old_dir, new_dir, old_exists, mapper)
         if new != raw:
-            changed[raw.strip("<>").partition("#")[0]] = new.strip("<>").partition("#")[0]
+            old_path = raw.strip("<>").partition("#")[0]
+            changed[old_path] = new.strip("<>").partition("#")[0]
         return new
-    text = LINK.sub(lambda m: m.group(1) + one(m.group(2)) + m.group(3), text)
-    text = REFDEF.sub(lambda m: m.group(1) + one(m.group(2)), text)
+    text = LINK.sub(
+        lambda match: match.group(1) + one(match.group(2)) + match.group(3),
+        text)
+    text = REFDEF.sub(lambda match: match.group(1) + one(match.group(2)), text)
     return text, changed
 
 
@@ -150,16 +157,18 @@ def fix_visible(text, changed):
     if not changed:
         return text
 
-    def sub(m):
-        tick, vis, tgt, frag = m.group(1), m.group(2), m.group(3), m.group(4) or ""
+    def sub(match):
+        tick, vis, tgt = match.group(1), match.group(2), match.group(3)
+        frag = match.group(4) or ""
         if changed.get(vis) == tgt.strip("<>"):
-            return f"[{tick}{tgt.strip('<>')}{tick}]({m.group(3)}{frag})"
-        return m.group(0)
+            return f"[{tick}{tgt.strip('<>')}{tick}]({match.group(3)}{frag})"
+        return match.group(0)
     return re.sub(r"\[(`?)([^\]\s`]+)\1\]\((<?[^)\s#>]+>?)(#[^)\s]*)?\)", sub, text)
 
 
 def bare_regex(keys):
-    alts = "|".join(re.escape(k) for k in sorted(keys, key=len, reverse=True))
+    longest_first = sorted(keys, key=len, reverse=True)
+    alts = "|".join(re.escape(key) for key in longest_first)
     # Either a recognised prefix (`$root/`, `${root}/`, `../`, `./`) or the
     # start of a path: not preceded by a path character.
     return re.compile(
@@ -170,22 +179,27 @@ def bare_regex(keys):
 def fix_bare(text, rx, mapper):
     if not rx:
         return text
-    return rx.sub(lambda m: (m.group("pre") or "") + mapper.new(m.group("path")), text)
+    return rx.sub(
+        lambda match: ((match.group("pre") or "")
+                       + mapper.new(match.group("path"))),
+        text)
 
 
 def segment_review(text, name, segments):
     """Lines that build a moved path from quoted pieces."""
     out = []
-    for i, line in enumerate(text.splitlines(), 1):
+    for lineno, line in enumerate(text.splitlines(), 1):
         for seg in segments:
             if re.search(rf"""(?:/|join\(|,)\s*['"]{re.escape(seg)}['"]""", line) or \
                re.search(rf"""['"]{re.escape(seg)}['"]\s*(?:/|,)""", line):
-                out.append(f"REVIEW {name}:{i}: builds a moved path from '{seg}': {line.strip()[:110]}")
+                out.append(f"REVIEW {name}:{lineno}: builds a moved path "
+                           f"from '{seg}': {line.strip()[:110]}")
                 break
     return out
 
 
-DEPTH = re.compile(r"parents\[\d+\]|\.parent\.parent|os\.path\.dirname|dirname\b|BASH_SOURCE|\$0\b|__file__|\.\./")
+DEPTH = re.compile(r"parents\[\d+\]|\.parent\.parent|os\.path\.dirname|dirname\b"
+                   r"|BASH_SOURCE|\$0\b|__file__|\.\./")
 
 
 @fixer('fix-refs', usage=USAGE, reads={'fix-refs': ('exclude',)})
@@ -213,72 +227,76 @@ def fix_refs(root, cfg, args):
         return 2
     try:
         return _fix_refs(root, exclude, pairs, dry_run)
-    except subprocess.CalledProcessError as e:
-        print(f"fix-refs: git failed: {(e.stderr or '').strip()}")
+    except subprocess.CalledProcessError as error:
+        print(f"fix-refs: git failed: {(error.stderr or '').strip()}")
         return 2
 
 
 def _fix_refs(root, exclude, pairs, dry_run):
     ren = staged_renames(root)
     for pair in pairs:
-        o, _, n = pair.partition("=")
-        if not n:
+        old, _, new = pair.partition("=")
+        if not new:
             print(f"fix-refs: OLD=NEW wanted, got {pair!r}")
             return 2
-        ren[o] = n
+        ren[old] = new
     if not ren:
         print("fix-refs: no staged renames (git mv first) and no OLD=NEW")
         return 2
 
-    old_files = set(git(root, "ls-tree", "-r", "HEAD", "--name-only").splitlines())
+    at_head = git(root, "ls-tree", "-r", "HEAD", "--name-only")
+    old_files = set(at_head.splitlines())
     old_dirs = set()
-    for f in old_files:
-        d = posixpath.dirname(f)
-        while d:
-            old_dirs.add(d)
-            d = posixpath.dirname(d)
+    for name in old_files:
+        parent = posixpath.dirname(name)
+        while parent:
+            old_dirs.add(parent)
+            parent = posixpath.dirname(parent)
     dirs = infer_dirs(ren, old_files)
     mapper = Mapper(ren, dirs)
-    rev = {v: k for k, v in ren.items()}
+    rev = {value: key for key, value in ren.items()}
     keys = set(ren) | set(dirs)
     rx = bare_regex(keys) if keys else None
 
-    moved_segments = {posixpath.basename(k) for k in keys if len(posixpath.basename(k)) >= 4
-                      and not posixpath.basename(k).endswith((".md", ".py", ".sh", ".nix"))}
+    moved_segments = {
+        base for base in (posixpath.basename(key) for key in keys)
+        if len(base) >= 4 and not base.endswith((".md", ".py", ".sh", ".nix"))}
     changed_files, review = [], []
-    for f in git(root, "ls-files").splitlines():
-        if any(fnmatch.fnmatch(f, g) for g in exclude):
+    for name in git(root, "ls-files").splitlines():
+        if any(fnmatch.fnmatch(name, glob) for glob in exclude):
             continue
-        full = os.path.join(root, f)
+        full = os.path.join(root, name)
         if os.path.islink(full) or not os.path.isfile(full):
             continue
         try:
             text = read_text(pathlib.Path(full))
         except UnicodeDecodeError:
             continue
-        old_f = rev.get(f, f)
-        out, changed = fix_links(text, posixpath.dirname(old_f), posixpath.dirname(f),
-                                 lambda p: p in old_files or p in old_dirs, mapper)
+        old_f = rev.get(name, name)
+        out, changed = fix_links(
+            text, posixpath.dirname(old_f), posixpath.dirname(name),
+            lambda path: path in old_files or path in old_dirs, mapper)
         out = fix_visible(out, changed)
         out = fix_bare(out, rx, mapper)
         if out != text:
-            changed_files.append(f)
+            changed_files.append(name)
             if not dry_run:
                 pathlib.Path(full).write_text(out, encoding="utf-8")
         scan = out
-        if f.endswith((".py", ".sh", ".bash", ".just", ".justfile", ".nix")):
-            review += segment_review(scan, f, moved_segments)
-        if f in rev and f.endswith((".py", ".sh", ".bash")):
-            for i, line in enumerate(scan.splitlines(), 1):
+        if name.endswith((".py", ".sh", ".bash", ".just", ".justfile", ".nix")):
+            review += segment_review(scan, name, moved_segments)
+        if name in rev and name.endswith((".py", ".sh", ".bash")):
+            for lineno, line in enumerate(scan.splitlines(), 1):
                 if DEPTH.search(line):
-                    review.append(f"REVIEW {f}:{i}: moved script, depth-sensitive? {line.strip()[:110]}")
+                    review.append(f"REVIEW {name}:{lineno}: moved script, "
+                                  f"depth-sensitive? {line.strip()[:110]}")
 
     verb = "would rewrite" if dry_run else "rewrote"
     print(f"fix-refs: {verb} {len(changed_files)} file(s); "
           f"{len(ren)} renamed path(s), {len(dirs)} whole-directory move(s)")
     if dry_run:
-        for f in changed_files:
-            print(f"  {f}")
+        for name in changed_files:
+            print(f"  {name}")
     for line in review:
         print(line)
     if review:

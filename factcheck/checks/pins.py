@@ -13,23 +13,24 @@ def check_pins(root, cfg):
     """Vacuous with no pins configured."""
     try:
         pins = parse(cfg.section('pins'))
-    except PinError as e:
-        return [Finding(e.tag, str(cfg.source or 'config'), str(e))]
+    except PinError as error:
+        return [Finding(error.tag, str(cfg.source or 'config'), str(error))]
     findings = []
     for pin in pins:
         path = root / pin['file']
         try:
             lo, hi, lines = resolve(root, pin)
-        except PinError as e:
+        except PinError as error:
             # resolve() names the file so the pin tools can print its
             # errors standalone; the finding's path already says it.
-            msg = str(e)
+            msg = str(error)
             prefix = f"{pin['file']}: "
             findings.append(Finding(
-                e.tag, str(path),
+                error.tag, str(path),
                 msg[len(prefix):] if msg.startswith(prefix) else msg))
             continue
-        if 'contains' in pin and pin['contains'] not in span_text(lines, lo, hi):
+        if ('contains' in pin
+                and pin['contains'] not in span_text(lines, lo, hi)):
             findings.append(Finding(
                 'DRIFTED PIN', str(path),
                 f"pin {pin['id']!r} resolves to lines {lo}-{hi}, but its "
