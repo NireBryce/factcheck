@@ -640,7 +640,7 @@ Each of these notes records a decision made after a bug.
   in the document in order, not only the ones a link points at.
 - **A passing run does not show that a check works.** A check is
   added together with a fixture test of the case it exists to catch, in
-  the same change. `summaries` has no such test yet.
+  the same change.
 
 ## Development
 
