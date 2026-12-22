@@ -17,7 +17,7 @@ in `AGENTS.md`.
 | Place | What it holds |
 |---|---|
 | `wiki/` root | only `00-INDEX.md` and a `README.md` symlink to it |
-| `wiki/meta/` | the style guide pair, the skills index, the recent-pages tables, and `scripts/` |
+| `wiki/meta/` | `00-INDEX.md` (maintenance tasks for the wiki and the book), the style guide pair, the skills index, the recent-pages tables, and `scripts/` |
 | `wiki/concepts/` | `recent.md` (newest first, length-limited) and `glossary.md` (alphabetical) |
 | `wiki/<topic>/` | two or more pages for the same reader; has its own `00-INDEX.md` and `README.md` symlink, and is linked from the root index |
 | `<page>-for-agents.md` | the condensed sibling of a long page |
