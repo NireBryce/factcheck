@@ -454,6 +454,15 @@ file, then rewrite the copies:
 factcheck fix-blocks AGENTS.md wiki/style-guide.md
 ```
 
+`fix-blocks` replaces only the lines between the markers and keeps the
+markers, including any note on the opening one, so there is no need to
+delete the old text first. To add a library block to a new page, write
+the two markers with nothing between them and run `fix-blocks` on the
+page; it fills in the text. A file whose copies already match is left
+unchanged. The `blocks` check never writes, and nothing runs
+`fix-blocks` for you: a stale copy fails `factcheck check` until you
+run the fixer.
+
 The library text is copied as written, so a block inside a code file
 needs a library file whose lines already carry that language's comment
 leader.
