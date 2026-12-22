@@ -1,5 +1,5 @@
-"""anchors: the fragment half of a link, against GitHub's real slug
-behavior."""
+"""anchors: link fragments that do and don't match a heading, with the
+slugs GitHub generates."""
 from .helpers import Tree
 
 from factcheck.checks import anchors

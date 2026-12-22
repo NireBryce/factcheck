@@ -101,7 +101,7 @@ class LessonsTable(Tree):
         self.write('docs/lessons.md', f'```\n{HEAD}| A | r | |\n```\n')
         self.assertEqual(
             [f.tag for f in lessons.check_lessons_index(
-                self.root, self.cfg())], [])  # unconfigured: vacuous
+                self.root, self.cfg())], [])  # not configured: no findings
         self.assertEqual(
             [f.tag for f in lessons.check_lessons_index(
                 self.root, self.cfg(CFG))], ['LESSON TABLE'])

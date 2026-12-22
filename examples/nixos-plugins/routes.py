@@ -18,11 +18,10 @@ Config (`[routes]`):
     kept-path = 'path\\s+/([\\w-]+)\\s+/\\1/\\*'      # prefix kept on the app
     stripped-path = 'handle_path\\s+/([\\w-]+)/\\*'   # prefix stripped
 
-The second source is where this fleet's retired routes are documented:
-the docs legitimately name routes that are gone, and the mention check
-would otherwise flag every one of them. It has never distinguished live
-from retired -- it catches a doc naming a prefix that exists nowhere at
-all, which is the whole claim.
+The second source documents routes that were retired. Other docs name those
+routes too, and without this source the check would report each one. The
+check does not tell a live route from a retired one; it reports a prefix
+that neither source has.
 """
 import re
 
@@ -34,9 +33,8 @@ DEFAULT_STRIPPED = r'handle_path\s+/([\w-]+)/\*'
 
 
 def routes(root, s):
-    """path-prefix name -> True if the proxy strips it before reaching the
-    app -- read straight out of the configured sources rather than
-    assumed."""
+    """{path prefix: True if the proxy strips it before the request reaches
+    the app}, read from the configured sources."""
     out = {}
     for rel in s.get('sources', []):
         p = root / rel

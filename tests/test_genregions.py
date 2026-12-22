@@ -1,6 +1,6 @@
-"""The generated-region engine: region syntax, staleness, hand-column
-preservation keyed by row, broken/duplicate/missing regions, and the
-fence-masking rule."""
+"""The generated-region engine: region syntax, stale regions, hand-written
+cells kept per row, broken, duplicate and missing regions, and markers
+inside fenced code."""
 import unittest
 
 from .helpers import Tree

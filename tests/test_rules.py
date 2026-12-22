@@ -47,8 +47,8 @@ class Rules(Tree):
         self.assertIn("'nope/**'", f[0].message)
 
     def test_untracked_match_is_dead(self):
-        # On disk but not in git: clones never see it, so the rule would
-        # never load where it matters.
+        # The file is on disk but not in git, so it is missing from every
+        # clone, and the rule would never load there.
         self.write('src/other.nix', '{ }\n')
         self.write('.agents/rules/good.md',
                    GOOD.replace('src/**/*.nix', 'src/other.nix'))

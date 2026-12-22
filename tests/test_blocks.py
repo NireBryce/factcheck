@@ -1,8 +1,8 @@
 """blocks: a document's copy of a library block that differs from the
 library file is a hard finding, `fix-blocks` rewrites it, an unused
 library block is a REVIEW, and broken markers and bad bindings are
-findings of their own. The fixtures use the consumer case the check was
-written for: one rule passage shared by AGENTS.md and a wiki page."""
+findings of their own. The fixtures are based on a real use of the check:
+one rule passage shared by AGENTS.md and a wiki page."""
 import contextlib
 import io
 

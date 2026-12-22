@@ -15,7 +15,8 @@ from .hook_fixtures import (
 
 @needs_jq
 class GitGuardAsks(GuardCase):
-    """Ask-tier patterns: no repo state settles them."""
+    """Commands the guard always asks about, because no state of the repo
+    shows whether they are safe."""
     script = GIT_GUARD
 
     def test_force_push_asks(self):
@@ -53,8 +54,8 @@ class GitGuardAsks(GuardCase):
                     'git restore .', 'git restore --worktree .',
                     'git restore -W some-file.txt',
                     'git restore -w some-file.txt',
-                    # --staged . only unstages, but telling it apart needs
-                    # segment parsing; over-asking is the safe direction.
+                    # --staged . only unstages, but the guard can't tell it
+                    # from `restore .`, so it asks.
                     'git restore --staged .',
                     'git restore --staged file1 && git restore .',
                     'git restore . && echo --staged',

@@ -1,7 +1,5 @@
-"""The registry is the subcommand table, and the re-registration rules are
-what make reloads safe. Ported from the ancestor suite, which grew these
-tests from real breakage (a double-registration assert, a reload that
-duplicated every check)."""
+"""The registry supplies the subcommands, and loading a plugin twice
+replaces its checks. Ported from nixos-configs' tests."""
 import contextlib
 import importlib.util
 import io
@@ -59,8 +57,8 @@ class Ordering(unittest.TestCase):
             registry.CHECKS.update(saved)
 
     def test_same_module_and_qualname_replaces_its_entry(self):
-        # A plugin exec'd afresh arrives as a new object: that replaces, and
-        # keeps the original registration sequence instead of appending.
+        # Loading a plugin again creates a new function object. It replaces
+        # the old entry and keeps its place in the registration sequence.
         saved = dict(registry.CHECKS)
         try:
             def fn(root, cfg):
@@ -82,11 +80,10 @@ class Ordering(unittest.TestCase):
 
 class Cli(unittest.TestCase):
     def setUp(self):
-        # Dispatch tests get an empty config by default: this repo's own
-        # config (scopes, disabled names, plugins) would otherwise leak
-        # into a `check` run that is only testing dispatch -- and strict
-        # `disabled` validation fails those runs once the registry is
-        # cleared by the test. A test passing --config explicitly wins.
+        # Tests of dispatch get an empty config by default. This repo's own
+        # config would add its scopes, plugins and disabled names, and an
+        # unknown disabled name is an error once a test has cleared the
+        # registry. A test can pass its own --config.
         import tempfile
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
@@ -143,9 +140,7 @@ class Cli(unittest.TestCase):
 
     def test_a_check_returning_strings_exits_2_and_names_the_check(self):
         # A plugin that cannot import factcheck (a stdlib-only hook module)
-        # can hand back plain strings. The runner used to die in
-        # `see_lines` with `'str' object has no attribute 'see'`, naming
-        # no check.
+        # can return plain strings. The runner must name the check.
         saved = dict(registry.CHECKS)
         try:
             registry.CHECKS.clear()
@@ -183,10 +178,9 @@ class Cli(unittest.TestCase):
             registry.CHECKS.update(saved)
 
     def test_config_disabled_names_are_strict(self):
-        # [checks] disabled validates like --skip now: a name nothing
-        # answers to stops the run naming itself, instead of silently
-        # doing nothing (#21). The --config file replaces the repo's own,
-        # so this runs on this repo without its plugins.
+        # An unknown name in [checks] disabled stops the run with a message
+        # that names it, as in --skip (#21). The --config file replaces the
+        # repo's own, so this runs on this repo without its plugins.
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             cfg_file = pathlib.Path(tmp) / 'cfg.toml'
@@ -213,9 +207,9 @@ class Cli(unittest.TestCase):
         self.assertIn('switched off by --skip', outtext)
 
     def test_positional_repo_root_is_honored_not_dropped(self):
-        # The edit hook calls `factcheck siblings <root>`. The positional
-        # root must be the one scanned; scanning the cwd instead would
-        # check the wrong repository and could exit 0.
+        # A consumer's edit hook calls `factcheck siblings <root>`. The run
+        # must read that root and not the current directory, or it could
+        # exit 0 without checking the right repository.
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -240,9 +234,8 @@ class Cli(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
 
     def test_config_disabled_unknown_name_exits_2(self):
-        # `disabled` validates like --skip now: a name nothing answers to
-        # is a stale decision the run must surface, not silently drop
-        # (#21). A known name still skips its check without a word.
+        # An unknown name in `disabled` is an error, as in --skip (#21). A
+        # known name leaves its check out with no message.
         import tempfile
         from factcheck.config import Config
         saved = dict(registry.CHECKS)
@@ -326,7 +319,7 @@ def check_zz(root, cfg):
             cfg = config.Config(
                 root, {'plugins': {'load': ['plugins/zz.py']}})
             plugins.load(cfg)
-            plugins.load(cfg)  # a fresh exec per call must not duplicate
+            plugins.load(cfg)  # loading it again must not add a second entry
             self.assertEqual(registry.names().count('zz-plugin'), 1)
             registry.CHECKS.pop('zz-plugin')
 

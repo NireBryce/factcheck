@@ -1,5 +1,5 @@
-"""siblings: the staleness guard, the reviewed line, the
-budget REVIEW, and the missing/orphan/link halves."""
+"""siblings: a stale sibling, the reviewed line, the budget REVIEW, and a
+missing sibling, source or link."""
 import datetime
 import unittest
 
@@ -75,8 +75,8 @@ class Siblings(Tree):
         self.write_pair(OLD, OLDER,
                         sib_text=sib_page(OLDER, reviewed=future))
         f = self.findings()
-        # The forged date is called out, and it satisfies nothing: the
-        # pair is still stale underneath it.
+        # The impossible date is a finding, and the pair is still reported
+        # as stale.
         self.assertEqual(sorted(x.tag for x in f),
                          ['FUTURE REVIEW', 'STALE SIBLING'])
 
@@ -112,8 +112,7 @@ class Siblings(Tree):
         self.assertEqual(self.findings(), [])
 
     def test_history_pages_exempt_from_requiring_a_sibling(self):
-        # The -history exempt used to be a default; now it is a
-        # consumer's decision (#20).
+        # No page is exempt by default; a config names the pages (#20).
         self.write('wiki/long-history.md', page(OLD, LONG_BODY))
         self.assertEqual(
             self.findings({'siblings': {'exempt': ['-history\\.md$']}}), [])
@@ -152,9 +151,7 @@ class Siblings(Tree):
 
 
 class Defaults(unittest.TestCase):
-    """The exempt list is a consumer's decision, not the tool's: the
-    source repo's lessons tree and -history pages both used to ride in
-    as defaults (#20)."""
+    """Pages are exempt only when a config lists them (#20)."""
 
     def test_default_exempt_is_empty(self):
         from factcheck.bundled.siblings import DEFAULT_EXEMPT

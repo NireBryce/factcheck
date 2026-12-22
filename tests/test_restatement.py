@@ -1,6 +1,6 @@
 """restatement: shared 8-gram prose between docs as REVIEW findings;
-what's excluded from matching, sibling pairs held back, exempt pairs,
-the floor, and opt-in."""
+text left out of the comparison, sibling and exempt pairs, the minimum word
+count, and the `enable` setting."""
 from .helpers import Tree
 
 from factcheck.checks import restatement

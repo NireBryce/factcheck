@@ -1,6 +1,6 @@
 """The repository root `check` is given (issue 8): a file or a missing
-path is a usage error, and a directory outside git is reported per check
-that needs git -- never a traceback, never a silent pass."""
+path is a usage error, and a directory outside git is reported for each
+check that needs git, without a traceback and with exit status 2."""
 import io
 import os
 import subprocess

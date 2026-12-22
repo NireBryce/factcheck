@@ -1,9 +1,10 @@
 """scripts/ship.py against a fake `gh` on PATH, in throwaway repos with a
-bare `origin`: the gate, land's merge and cleanup, pr's push and body
-check, commit's pathspec, branch refusal and trailer handling, and each's
-per-commit run. Nothing here talks to GitHub. The fake gh answers from a
-JSON state file and, on `pr merge`, does what GitHub would: moves origin's
-experimental to the PR head and (delete-on-merge) deletes the remote branch.
+bare `origin`: the checks before a merge, `land`'s merge and cleanup,
+`pr`'s push and body check, `commit`'s paths, refused branches and
+trailers, and `each`'s run on every commit. Nothing here talks to GitHub.
+The fake gh answers from a JSON state file and, on `pr merge`, does what
+GitHub would: moves origin's experimental to the PR head and
+(delete-on-merge) deletes the remote branch.
 
 Adapted from nixos-configs' .agents/scripts/test_ship.py."""
 
@@ -291,7 +292,7 @@ class LandTest(Base):
 
     def test_head_moved_since_ready_is_refused(self):
         # ready showed `shown`; a push then moved the PR head to `pushed`.
-        # land must refuse rather than merge the unseen commit.
+        # land must refuse, because the user has not seen that commit.
         shown = self.feature(self.repo)
         commit(self.repo, 'late')
         git(self.repo, 'push', '-q', 'origin', 'feat/x')

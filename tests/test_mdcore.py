@@ -1,6 +1,5 @@
-"""Fence handling and slug computation, against the cases that broke the
-ancestor tool: its scripts once disagreed with each other (and with
-CommonMark) on every one of these."""
+"""Fences and slugs. The fence cases follow CommonMark, and the slug cases
+follow GitHub's rendering."""
 import unittest
 
 from factcheck.mdcore import fences

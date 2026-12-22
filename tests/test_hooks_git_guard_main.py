@@ -1,4 +1,5 @@
-"""Fixture tests for the git guard's rule against moving main (see test_hooks.py).
+"""Fixture tests for the git guard's rule against commits on main and
+experimental (see test_hooks.py).
 
 The hook tests are split across test_hooks*.py so each runs in its own
 process; the shared helpers are in hook_fixtures.py.

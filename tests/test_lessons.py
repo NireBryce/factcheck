@@ -12,9 +12,8 @@ from .helpers import Tree
 from factcheck.bundled import lessons
 
 CFG = {'lessons': {'page': 'docs/lessons.md'}}
-# Two entries verbatim from the source repo's index (its §1 and §2 shapes),
-# so the entry pattern is tested against real input, not only against
-# the fixture author's model of it.
+# Two entries copied from nixos-configs' index, so the entry pattern is
+# tested on real input.
 REAL_1 = ('- **§1** [A tool that reports success has not been tested]'
           '(lessons/1-success-is-not-tested.md) — test a checker against '
           'a case it should catch, in the same commit; prefer shapes that '
@@ -84,10 +83,8 @@ class LessonsIndex(Tree):
             'LESSON ARTICLE NAME', 'LESSON ARTICLE TITLE'])
 
     def test_no_exempt_by_default(self):
-        # The default exempt carried the source repo's 0-human-README.md;
-        # a default naming one repo's layout belongs in that repo's
-        # config, so without configuration every file in the dir must
-        # look like a lesson (#20).
+        # No file is exempt by default, so without configuration every file
+        # in the directory must be named like a lesson (#20).
         self.write('docs/lessons/0-human-README.md', '# about\n')
         self.assertEqual(self.tags(f'{REAL_1}\n{REAL_2}\n'),
                          ['LESSON ARTICLE NAME'])
@@ -101,8 +98,8 @@ class LessonsIndex(Tree):
 
 
 class LessonsLayouts(Tree):
-    """Where the page and the article directory sit relative to each other,
-    and the branches the first suite left unexercised."""
+    """The page and the article directory in different places relative to
+    each other, and the remaining findings."""
 
     def run_check(self, data):
         return sorted(f.tag for f in

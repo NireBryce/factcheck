@@ -1,7 +1,6 @@
 """fix-refs: a throwaway git repo, a move, and what the fixer does to every
-kind of reference. Each case is one a real reorganisation hit in the repo
-the fixer came from, including the two its first pass there missed
-(`<...>` links and `$root/`-prefixed paths). Also: the CLI wiring."""
+kind of reference. The cases come from a real reorganisation of
+nixos-configs. It also tests running the fixer from the command line."""
 import pathlib
 import subprocess
 import tempfile

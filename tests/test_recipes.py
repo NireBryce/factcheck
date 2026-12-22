@@ -91,8 +91,8 @@ class Recipes(Tree):
         self.assertEqual([x.tag for x in f], ['MISSING JUSTFILE'])
 
     def test_unqualified_default_justfile_is_found(self):
-        # `justfile` is just's own first-choice default name; a repo using
-        # it with nothing configured used to get no check at all.
+        # `justfile` is just's default name, so the check reads it with
+        # nothing configured.
         self.root.joinpath('.justfile').unlink()
         self.write('justfile', JUSTFILE)
         self.write('docs/guide.md', 'run `just build` or `just gone`.\n')

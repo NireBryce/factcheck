@@ -1,5 +1,5 @@
-"""skill-files: the five lookups re-applied to skill prose, plus the
-SKILL.md-only frontmatter, Needs, and injection rules."""
+"""skill-files: the lookups on every skill file, and the rules for a
+SKILL.md's frontmatter, its Needs line and injected commands."""
 from .helpers import Tree
 
 from factcheck.checks import skillfiles
