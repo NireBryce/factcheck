@@ -1,6 +1,6 @@
 # Adding a check to factcheck
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -105,9 +105,12 @@ the check is registered, run:
 python3 -m factcheck fix-generated README.md
 ```
 
-The new row's two hand-written cells, "claims it checks" and "bindings
-(config)", start empty, and the `generated` check fails until they are
-filled. Write a literal `|` in a cell as `\|`. If the check changes how
+The new row's two hand-written cells, "what it checks" and "settings
+it reads", start empty, and the `generated` check fails until they are
+filled. Write one sentence in "what it checks". The row links to
+`#<name>`, so also add a subsection headed with the backticked name
+after the table, giving the details; the `anchors` check fails until it
+exists. Write a literal `|` in a cell as `\|`. If the check changes how
 a run behaves, such as a new exit-status cause, update the README's
 prose sections too.
 

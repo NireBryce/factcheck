@@ -27,6 +27,7 @@ of factcheck's own PR bodies.
 - [A sentence that explains why the evidence matters](#a-sentence-that-explains-why-the-evidence-matters)
 - [A reason told as one consumer's wish](#a-reason-told-as-one-consumers-wish)
 - [A reason that describes the feature](#a-reason-that-describes-the-feature)
+- [A table cell that finishes its column header](#a-table-cell-that-finishes-its-column-header)
 
 ## A section that only gives provenance
 
@@ -155,4 +156,28 @@ A passage repeated in three or more files needs one mirror per copy,
 each pointing at whichever file holds the original. With a library, the
 passage lives in a file of its own, and every copy is checked against
 that file.
+```
+
+## A table cell that finishes its column header
+
+From factcheck's README checks table, where the column was headed
+"claims it checks". Each cell only made sense read as the end of that
+header, and a reader scanning the rows met a fragment such as the one
+below. The user pointed this out. The column is now headed "what it
+checks", and each cell opens with a full sentence.
+
+Before:
+
+```
+| `conflicts` | a merge left its conflict markers in a doc: a
+`<<<<<<<` or `>>>>>>>` line, ... Hard in prose, REVIEW inside fenced
+code; ...
+```
+
+After:
+
+```
+| `conflicts` | Reports conflict markers that a merge left in a doc:
+a `<<<<<<<` or `>>>>>>>` line, ... A finding in prose is hard, and one
+inside fenced code is a REVIEW. ...
 ```

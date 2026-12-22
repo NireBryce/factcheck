@@ -176,8 +176,9 @@ something is broken.
 The README's checks table, config keys and examples describe the code,
 so they must change when the code does. Before finishing, grep for any
 names you changed. For a new check, generate its table row with
-`python3 -m factcheck fix-generated README.md`, then fill in the two
-hand-written cells. Write a literal `|` in a hand-written cell as `\|`:
+`python3 -m factcheck fix-generated README.md`, fill in the two
+hand-written cells, and add the check's `###` subsection after the
+table. Write a literal `|` in a hand-written cell as `\|`:
 an unescaped one changes the number of columns in the row, which the
 `generated` check reports as GEN ERROR.
 

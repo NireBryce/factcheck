@@ -34,6 +34,7 @@ point to.
 | Move a plugin of yours into factcheck | [guides/moving-a-plugin-into-factcheck.md](guides/moving-a-plugin-into-factcheck.md) |
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
+| See which limits of a check are known, and when to revisit them | [internals/known-limits.md](internals/known-limits.md) |
 | Maintain the wiki or the book: add or edit a page, find stale ones, or build the book | [meta/00-INDEX.md](meta/00-INDEX.md) |
 | Find the agent skill for a task | [meta/skills-index.md](meta/skills-index.md) |
 | Look up an unfamiliar term | [concepts/recent.md](concepts/recent.md), then [concepts/glossary.md](concepts/glossary.md) |
