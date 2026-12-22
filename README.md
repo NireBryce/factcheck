@@ -565,8 +565,8 @@ It makes two more comparisons:
   comparison. It is off by default, because two sections on one topic can
   use the same words without repeating each other.
 
-These are all the settings. Each has its default value here, except
-`enable` and `paraphrase`, which are off by default:
+These are all the `[restatement]` settings. Each has its default value
+here, except `enable` and `paraphrase`, which are off by default:
 
 ```toml
 [restatement]

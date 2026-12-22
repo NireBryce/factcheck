@@ -87,16 +87,18 @@ The finding gives the heading and line of both sections, and their score.
 
 ## How the score is computed
 
-1. The check splits each file of the `docs` scope (the files that the
-   `[scopes] docs` config key lists) into sections. A section is the text
-   under one `##` to `######` heading, up to the next heading of any level,
-   so a subsection is compared on its own. Fenced code, the Contents list,
-   marked blocks and generated regions are left out.
+1. The check splits each file of the `docs` scope (every markdown file,
+   unless the `[scopes]` table in the config says otherwise) into sections.
+   A section is the text under one `##` to `######` heading, up to the next
+   heading of any level, so a subsection is compared on its own. Fenced
+   code, the Contents list, marked blocks and generated regions are left
+   out.
 2. It reduces each section to a list of words. It lowercases them, drops
    backticked text and common words such as "the", and trims the endings
    `-ing`, `-es`, `-ed` and `-s` where at least four letters remain. The
    heading's own words are not counted. Link addresses and HTML comments
-   are. A section with fewer than 15 distinct words left is not compared.
+   are counted. A section with fewer than 15 distinct words left is not
+   compared.
 3. It weights each word. A word counts for more when the section repeats
    it and when few other sections use it. A word that every section uses
    counts for nothing.
