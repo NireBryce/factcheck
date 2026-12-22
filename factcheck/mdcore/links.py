@@ -32,8 +32,11 @@ def prose(text):
 
 
 def link_targets(text):
-    """Match objects for every markdown link outside code; group(1) is the
-    target, which may still carry a title (see `destination`)."""
+    """Match objects for every inline link `[text](target)` outside code;
+    group(1) is the target, which may still carry a title (see
+    `destination`). Images (`![alt](src)`) match too. Reference links
+    (`[text][ref]`) are not matched, and a target that contains `)` is cut
+    at the first one."""
     return MD_LINK.finditer(prose(text))
 
 

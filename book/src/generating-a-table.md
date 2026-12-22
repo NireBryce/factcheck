@@ -16,13 +16,14 @@ check fails while the table differs from what the plugin renders, and
 the `fix-generated` fixer rewrites it.
 
 A table usually also has a column nobody can derive from the files,
-such as a description of what each script does. The region marks that
+such as a description of what each script does. The plugin names that
 column as *hand-written*: the fixer keeps each row's hand-written cells
-when it regenerates the table, and the check fails while one is empty.
+when it regenerates the table, and the check fails while one of them is
+empty.
 
 This chapter builds a repository with two scripts and a README that
-lists them. Like the walk-through, it is run by the test suite, so the
-output shown is what factcheck prints.
+lists them. Like the [walk-through](walkthrough.md), it is run by the
+test suite, so the output shown is what factcheck prints.
 
 ## Write the plugin
 
@@ -36,8 +37,8 @@ $ mkdir -p scripts plugins .agents
 $ touch scripts/build.sh scripts/test.sh
 ```
 
-A generated region is defined by a plugin, because only the repository
-knows where its facts are. This one reads `scripts/` and yields one row
+A plugin defines a generated region, because where the facts live
+differs from one repository to the next. This one reads `scripts/` and yields one row
 for each script:
 
 <!-- walkthrough: file plugins/scripts_table.py -->
@@ -75,8 +76,8 @@ The function yields each row as a pair: the row's id and a dictionary
 of its generated cells. The fixer matches a row of the new table to a
 row of the old one by the id, to carry its hand-written cells over, so
 use the key cell's text as the id. The function raises `GenError` when
-the facts are missing: the check reports it, where an empty table would
-pass.
+the facts are missing. The check reports it as a `GEN ERROR` finding and
+fails, so a missing source cannot pass as an empty table.
 
 List the plugin in the config:
 

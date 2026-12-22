@@ -165,8 +165,7 @@ class Cli(unittest.TestCase):
             registry.CHECKS.update(saved)
 
     def test_a_check_returning_none_exits_2_and_names_the_check(self):
-        # The other common slip: a check that builds its list and forgets
-        # `return`.
+        # A check that builds its list and has no `return` statement.
         saved = dict(registry.CHECKS)
         try:
             registry.CHECKS.clear()
@@ -198,10 +197,10 @@ class Cli(unittest.TestCase):
         self.assertIn('nope-check', outtext)
 
     def test_single_check_of_disabled_check_is_refused(self):
-        # The aggregate skips disabled checks silently (the config is the
-        # record); naming the check directly must not fall through to a
-        # findings-less pass -- that is the wrong-repo green in
-        # miniature. Same refusal for --skip naming the command itself.
+        # `check` leaves a disabled check out without a line (the config
+        # records it); running that check by name must exit 2, not pass
+        # with no findings. The same holds for --skip naming the command
+        # itself.
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             cfg_file = pathlib.Path(tmp) / 'cfg.toml'
@@ -214,9 +213,9 @@ class Cli(unittest.TestCase):
         self.assertIn('switched off by --skip', outtext)
 
     def test_positional_repo_root_is_honored_not_dropped(self):
-        # The edit hook calls `factcheck siblings <root>`; a silently
-        # ignored positional made the check scan the harness's cwd and
-        # exit 0 -- the wrong-repo green this test exists to prevent.
+        # The edit hook calls `factcheck siblings <root>`. The positional
+        # root must be the one scanned; scanning the cwd instead would
+        # check the wrong repository and could exit 0.
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

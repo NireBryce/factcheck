@@ -38,6 +38,11 @@ class Rewrite(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(book_pages_links.main([]), 2)
 
+    def test_base_without_a_value_prints_usage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(book_pages_links.main([tmp, '--base']), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

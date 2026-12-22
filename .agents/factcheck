@@ -105,3 +105,31 @@ scope = "llm-notice-full"
 [restatement]
 enable = true
 paraphrase = true
+# Raised from 12 and 0.45: below these, a pair is two pages on one topic
+# sharing a few nine-word phrases, not a passage written twice
+# (issue #137 lists the pairs these hide).
+min-words = 25
+paraphrase-min = 0.5
+# Pairs that cover the same topic on purpose, for different readers
+# (issue #137 records the triage):
+exempt-pairs = [
+  # A concept entry summarises a term that another page defines in full.
+  ["^wiki/concepts/", "."],
+  # The book teaches by example what the README lists as reference.
+  ["^README\\.md$", "^book/src/"],
+  # A wiki guide continues a book chapter for someone already using
+  # factcheck, so it restates the chapter's setup.
+  ["^book/src/", "^wiki/"],
+  # A wiki guide puts the README's reference in task order and links
+  # back to it.
+  ["^README\\.md$", "^wiki/guides/"],
+  # The README says what each check enforces; the style guide states the
+  # page conventions those checks enforce.
+  ["^README\\.md$", "^wiki/meta/styleguide(-for-agents)?\\.md$"],
+  # AGENTS.md restates, as rules for agents, the development rules the
+  # README gives contributors (bundled plugins, short names, git hooks).
+  ["^AGENTS\\.md$", "^README\\.md$"],
+  # A skill or rule is the procedure for a rule that AGENTS.md or the
+  # style guide states, and skills share a template.
+  ["^\\.agents/(skills|rules)/", "^(AGENTS\\.md|wiki/meta/styleguide(-for-agents)?\\.md|\\.agents/(skills|rules)/)"],
+]

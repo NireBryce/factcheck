@@ -3,14 +3,18 @@
 The subcommand table IS the check registry: `factcheck <check-name>` runs
 one check, `factcheck check` runs them all in registered order, and
 `factcheck checks` lists what is registered (built-ins and plugins). A
-`--skip=name` that names no check is an error, not a no-op, and every
-skip -- explicit or capability-driven -- is printed, never silent. A
-bundled plugin (`factcheck.bundled`) is registered but runs only where
-`[plugins] bundled` lists it; run by name while off, it refuses rather
+`--skip=name` that names no check is an error. Every `--skip` and every
+capability skip is printed; a check in `[checks] disabled` is left out of
+`check` without a line, because the config already records that
+decision. A bundled plugin (`factcheck.bundled`) is registered but runs
+only where `[plugins] bundled` lists it; run by name while off, it refuses rather
 than report a findings-less pass.
 
-Exit codes: 0 = clean or only REVIEW findings (stated in the output), 1 =
-any hard finding, 2 = usage error.
+Exit codes: 0 = no findings or only REVIEW findings (the output says
+which), 1 = at least one hard finding, 2 = the run could not do its job:
+a usage error, a config or plugin error, or a check that could not run
+(no git checkout, a file that is not UTF-8, a check that returned
+something other than Findings).
 """
 import dataclasses
 import sys
@@ -20,13 +24,14 @@ from . import capabilities, checks, config, fixers, gitfiles, plugins, registry
 from .findings import Finding, see_lines
 from .textfile import NotText, read_text
 
-# Commands the ancestor tool had under another name. A user (or a doc)
-# reaching for the old verb gets the new one, not "unknown command".
+# Commands that had another name in the nixos-configs script factcheck
+# was extracted from. A user (or a doc) reaching for the old name gets
+# the new one, not "unknown command".
 RENAMED = {
     'gen-contents': (
         "`gen-contents` is now `factcheck fix-contents <page.md...>`: it "
-        "takes the pages to rewrite. There is deliberately no whole-tree "
-        "form, which would add Contents blocks to pages exempt from them."),
+        "takes the pages to rewrite. There is no whole-tree form, because "
+        "it would add Contents blocks to pages exempt from them."),
 }
 
 USAGE = """\
@@ -94,8 +99,8 @@ def _findings_of(name, c, result):
     """`result` as a list of Findings, or _BadCheckResult naming the check.
 
     A plugin that cannot import factcheck (a stdlib-only hook module) can
-    hand back plain strings, and a check that forgets `return` hands back
-    None. Without this, the run died later in `see_lines` with an
+    hand back plain strings, and a check with no `return` statement hands
+    back None. Without this, the run died later in `see_lines` with an
     AttributeError that named neither the check nor its plugin."""
     where = f"check {name!r} ({c.fn.__module__}.{c.fn.__qualname__})"
     want = "; a check must return a list of factcheck.findings.Finding"
@@ -181,9 +186,9 @@ def _run_checks(cmd, root, cfg, skip, out):
     all_findings = []
     no_git = []
     # A check named as the command while switched off would fall through
-    # the loop and read as "no findings" -- a false claim, the wrong-repo
-    # green in miniature. The aggregate stays silent (the config is the
-    # record); a direct invocation is refused loudly, like a check that
+    # the loop and print as "no findings", although the check never ran.
+    # `check` leaves it out without a line (the config records it); a run
+    # of that check by name is refused with exit 2, like a check that
     # could not run.
     if cmd != 'check' and (cmd in disabled or cmd in skip):
         how = ('[checks] disabled' if cmd in disabled else '--skip')
@@ -364,6 +369,23 @@ def main(argv=None, out=None):
     if cmd in RENAMED:
         out.write(RENAMED[cmd] + '\n')
         return 2
+    # A fixer a plugin registers is known only once the plugins load, and
+    # its arguments are files, not the root. So for a name that is not a
+    # built-in check, fixer or pin tool, and whose first argument is not a
+    # directory (the root a plugin check may take), load the plugins from
+    # the root a fixer uses first.
+    plugins_loaded = False
+    if (cmd not in ('check', 'checks') and cmd not in registry.CHECKS
+            and cmd not in fixers.FIXERS and cmd not in PIN_TOOLS
+            and not (len(positional) > 1 and Path(positional[1]).is_dir())):
+        probe_root = Path(root_override or Path.cwd()).resolve()
+        if probe_root.is_dir():
+            try:
+                plugins.load(config.load(probe_root, config_override))
+            except (config.ConfigError, plugins.PluginConfigError) as error:
+                out.write(f"{error}\n")
+                return 2
+            plugins_loaded = True
     # A check command takes an optional positional repo-root --
     # `factcheck siblings /path/to/repo`, the shape hooks and scripts
     # call with. It must never be silently dropped: a root that stays
@@ -413,11 +435,12 @@ def main(argv=None, out=None):
             out.write(_not_text_line(cmd, error, root))
             return 2
 
-    try:
-        plugins.load(cfg)
-    except plugins.PluginConfigError as error:
-        out.write(f"{error}\n")
-        return 2
+    if not plugins_loaded:
+        try:
+            plugins.load(cfg)
+        except plugins.PluginConfigError as error:
+            out.write(f"{error}\n")
+            return 2
     return _run_checks(cmd, root, cfg, skip, out)
 
 
@@ -484,8 +507,8 @@ def _pin_tool(cmd, root, cfg, args, out):
     if 'contains' not in pin:
         span = pins_mod.span_text(lines, lo, hi).splitlines()
         if 'heading' in pin:
-            # The heading line is already guarded by the heading selector
-            # itself; tripwire on the body's first line instead.
+            # The heading selector already requires the heading line, so
+            # `contains` names the body's first line instead.
             span = span[1:]
         first = next((l.strip() for l in span if l.strip()), '')
         if first:

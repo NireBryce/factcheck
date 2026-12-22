@@ -16,12 +16,12 @@ from factcheck.config import Config
 PLUGIN = (pathlib.Path(__file__).resolve().parent.parent / 'plugins'
           / 'readme_checks_table.py')
 TABLE = ('<!-- generated:checks-table -->\n'
-         '| check | claims it checks | bindings (config) |\n|---|---|---|\n'
+         '| check | what it checks | settings it reads |\n|---|---|---|\n'
          '| `alpha` | alpha prose | `[alpha]` |\n'
          '| `gone` | gone prose | `[gone]` |\n'
          '<!-- /generated -->\n')
 BUNDLED_TABLE = ('<!-- generated:bundled-table -->\n'
-                 '| check | claims it checks | bindings (config) |\n'
+                 '| check | what it checks | settings it reads |\n'
                  '|---|---|---|\n'
                  '<!-- /generated -->\n')
 
@@ -67,7 +67,7 @@ class ReadmeRegion(unittest.TestCase):
         self.fix()
         core, bundled = self.readme.read_text().split('generated:bundled-table')
         self.assertNotIn('`opt-in`', core)
-        self.assertIn('| `opt-in` |  |  |', bundled)
+        self.assertIn('| [`opt-in`](#opt-in) |  |  |', bundled)
 
     def test_stale_until_regenerated(self):
         tags = [f.tag for f in generated.check_generated(self.root, self.cfg)]
@@ -76,18 +76,20 @@ class ReadmeRegion(unittest.TestCase):
     def test_new_check_row_is_empty_and_fails_removed_row_reported(self):
         rc, out = self.fix()
         self.assertEqual(rc, 1)
-        self.assertIn("row 'beta' has no claims it checks", out)
+        self.assertIn("row 'beta' has no what it checks", out)
         self.assertIn("dropped  README.md: region 'checks-table' row "
                       "'`gone`'", out)
         text = self.readme.read_text()
-        self.assertIn('| `alpha` | alpha prose | `[alpha]` |', text)
-        self.assertIn('| `beta` |  |  |', text)
+        # The name cell links to the check's subsection, and an old row
+        # with an unlinked name keeps its hand-written cells.
+        self.assertIn('| [`alpha`](#alpha) | alpha prose | `[alpha]` |', text)
+        self.assertIn('| [`beta`](#beta) |  |  |', text)
         self.assertNotIn('gone', text)
 
     def test_filled_in_is_clean_and_idempotent(self):
         self.fix()
         self.readme.write_text(self.readme.read_text().replace(
-            '| `beta` |  |  |', '| `beta` | beta prose | none |'))
+            '| [`beta`](#beta) |  |  |', '| [`beta`](#beta) | beta prose | none |'))
         self.assertEqual(self.fix(), (0, ''))
         self.assertEqual(generated.check_generated(self.root, self.cfg), [])
 

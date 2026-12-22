@@ -1,9 +1,9 @@
 """Git-tracked file listing.
 
-Checks that distinguish "on disk" from "in the repo" (a glob that matches
-only untracked files means a rule never loads; a clone never sees the
-untracked file) go through here. Needs git; a check calling it should say
-so in its docstring."""
+Checks that must tell "on disk" from "in the repository" go through
+here: an untracked file is missing from every clone, so a glob or link
+that matches only untracked files is broken everywhere else. Needs git;
+a check calling it should say so in its docstring."""
 import subprocess
 
 
@@ -14,9 +14,9 @@ class NotAGitCheckout(Exception):
 
 
 def tracked_files(root):
-    """Repo-relative paths of every git-tracked file under `root`, sorted
-    as `git ls-files` yields them. Raises NotAGitCheckout when there is
-    no repository to ask."""
+    """Paths, relative to `root`, of every git-tracked file under `root`,
+    in the order `git ls-files` prints them. Raises NotAGitCheckout when
+    git is missing or `root` is not inside a git checkout."""
     try:
         r = subprocess.run(['git', '-C', str(root), 'ls-files', '-z'],
                            capture_output=True, text=True)

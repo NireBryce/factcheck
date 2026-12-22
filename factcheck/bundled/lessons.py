@@ -62,7 +62,8 @@ from ..findings import Finding
 from ..gitfiles import NotAGitCheckout, tracked_files
 from ..mdcore import fences
 from ..registry import check
-from ..checks.paths import DEFAULT_EXTS, all_suffixes, mention_rx, resolves
+from ..checks.paths import (DEFAULT_EXTS, all_suffixes, mention_rx,
+                            normalize, resolves)
 from ..checks.skills import SKILL_MENTION, skill_dirs
 from ..textfile import read_text
 
@@ -281,7 +282,7 @@ def table_findings(root, cfg, page_rel):
                         'UNKNOWN HOME', where,
                         f'`{tok}` names no tracked file'))
                     continue
-                name = tok.lstrip('./')
+                name = normalize(tok)
                 for rel in (t for t in tracked
                             if t == name or t.endswith('/' + name)):
                     try:

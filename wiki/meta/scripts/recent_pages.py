@@ -8,7 +8,7 @@ Both tables are on `wiki/meta/recent-pages.md`.
   generated region being rewritten, doesn't move a page up the list.
 - The "created" table lists the CREATED_LIMIT pages most
   recently added under wiki/, from git history with renames followed. A
-  moved page keeps the date it was first added. A page git doesn't know yet
+  moved page keeps the date it was first added. A page git doesn't track yet
   (new and not yet committed) counts as created today, so the table goes
   stale in the same change that adds the page.
 

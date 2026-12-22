@@ -1,9 +1,9 @@
 """The check registry.
 
 `@check("name")` on `fn(root, cfg) -> [Finding]` makes `fn` the subcommand
-`name` and part of `check`'s aggregate run. There is no second list of
-names to keep in step: a check that isn't registered isn't a subcommand,
-and one that is registered can't be missing from either.
+`name` and, unless it is a bundled plugin (below), part of `check`'s
+aggregate run. There is no second list of names to keep in step: a check
+that isn't registered isn't a subcommand.
 
 `order` fixes where a check's findings print in `check`'s combined output;
 a check without one runs after all ordered checks, in registration order.
@@ -27,11 +27,11 @@ only where the config's `[plugins] bundled` lists it. Deciding this from
 the module rather than a decorator argument keeps the opt-in in one
 place: a module in that package cannot register an always-on check.
 
-Re-registration semantics, kept deliberately from this registry's ancestor:
-a plugin module may be exec'd afresh (a new function object each time), so
-the same module+qualname *replaces* its entry and keeps the original
-registration sequence; a *different* function under a taken name is a bug
-and asserts.
+Re-registration rules, kept from the nixos-configs script factcheck was
+extracted from: a plugin module may be exec'd afresh (a new function
+object each time), so the same module+qualname *replaces* its entry and
+keeps the original registration sequence; a *different* function under
+a taken name is a bug and asserts.
 """
 CHECKS = {}
 _UNORDERED = 10_000
@@ -56,7 +56,15 @@ class Check:
 
 
 def check(name, order=None, needs=(), reads=None):
-    """Registers `fn(root, cfg) -> [Finding]` as the subcommand `name`."""
+    """Registers `fn(root, cfg) -> [Finding]` as the subcommand `name` and
+    returns `fn` unchanged. `order` is a number: checks with a lower one
+    print first, and a check without one prints after every ordered check,
+    in registration order. `needs` is a tuple of capability names
+    (`capabilities`); where one is missing, the check is skipped with a
+    line saying so. `reads` declares the config keys the check reads
+    (see the module docstring). Registering a different function under a
+    taken name raises AssertionError; loading the same module again
+    replaces its entry."""
     def register(fn):
         old = CHECKS.get(name)
         if old is not None:

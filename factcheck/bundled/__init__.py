@@ -6,9 +6,10 @@ repo's config turns them on by name:
 
 Each enforces one way of keeping docs rather than a fact every repo
 shares: a `## Contents` block on every page, a `_Last modified:` line, a
-condensed `-for-agents` sibling, a numbered lessons index, no kaomoji in
-committed text. On by default, they reported dozens of findings on any
-repo that keeps docs another way.
+condensed `-for-agents` sibling, a numbered lessons index, citations of
+lessons that left that index (`history`), no kaomoji in committed text.
+They are off by default because a repo that keeps docs another way would
+get a finding on most of its pages.
 
 Every module here registers its checks on import, like the built-ins,
 and `registry.Check.bundled` marks them by their module, so importing

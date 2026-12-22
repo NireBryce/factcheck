@@ -1,12 +1,12 @@
 """restatement: prose stated twice across the docs.
 
-"One pointer per fact": an instructions file carries the always-loaded
-summary, skills the on-demand detail, deeper docs the full account, and
-a fact stated twice in prose across them is a future stale claim -- the
-next change fixes one copy and leaves the other. This check is the
-mechanical half: shared word 8-grams between every pair of docs in the
-docs scope, merged into contiguous spans, a pair reported once its spans
-add up to `min-words`.
+A fact written out in two docs goes stale when a later change updates
+one copy and not the other, so each fact should live in one doc that the
+others link to. This check finds candidates. It compares every pair of
+docs in the docs scope by their shared runs of 8 consecutive words
+(called shingles below), merges shingles that follow each other into
+contiguous spans, and reports a pair once its spans add up to
+`min-words` words.
 
 Every finding is REVIEW. Some overlap is by design (a one-line index
 entry and the article it summarises, a quoted command whose one true home
@@ -22,12 +22,13 @@ theirs. A page whose block markers are malformed is matched whole; the
 
 A `<page>.md` / `<page><suffix>.md` sibling pair (the `siblings` check's
 convention) restates its source densely on purpose, so it is held back
-unless `siblings = true`; counting it would bury every real hit.
+unless `siblings = true`; counting it would fill the `top` list with pairs
+that are meant to overlap.
 
     [restatement]
     enable = true
     min-words = 12          # a pair under this isn't reported
-    top = 15                # most-overlapping pairs first
+    top = 15                # report at most this many pairs, most-overlapping first
     siblings = false        # rank the by-design sibling pairs in too
     exempt-pairs = [["^docs/lessons\\.md$", "^docs/lessons/"]]
 
@@ -181,9 +182,15 @@ def overlaps(files, min_words):
     out = []
     for (a, b), shared in pairs.items():
         spans = spans_from_shared(shared)
-        # Overlapping spans can't share more words than the shorter doc has.
-        total = min(sum(n + NGRAM - 1 for _, _, n in spans),
-                    len(files[a]), len(files[b]))
+        # Spans can overlap: when one side repeats part of a passage, the
+        # first-position index above puts that side's windows out of line,
+        # and each window becomes a span of its own. So count the distinct
+        # words the spans cover in each doc, and take the smaller count.
+        covered_a, covered_b = set(), set()
+        for start_a, start_b, count in spans:
+            covered_a.update(range(start_a, start_a + count + NGRAM - 1))
+            covered_b.update(range(start_b, start_b + count + NGRAM - 1))
+        total = min(len(covered_a), len(covered_b))
         if total >= min_words:
             out.append((total, (a, b), spans))
     out.sort(reverse=True)

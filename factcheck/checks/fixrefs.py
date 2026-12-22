@@ -24,11 +24,14 @@ file:
                     moved to one common new location maps as a whole.
 
 It does NOT rewrite paths a program builds from pieces. Those print as
-`REVIEW` lines, because they are where a move quietly breaks things after
-every link checker is green:
+`REVIEW` lines, because a move can break them while every link check
+still passes:
 
-  - a quoted segment of a moved directory or file next to a path join
-    (`root / 'docs' / 'categories'`, `os.path.join(x, "scripts")`)
+  - in a .py, .sh, .bash, .just, .justfile or .nix file, a quoted
+    segment of a moved path next to a path join (`root / 'docs' /
+    'categories'`, `os.path.join(x, "scripts")`). Only segments of 4 or
+    more characters that do not end in .md, .py, .sh or .nix are looked
+    for, because other names match too much unrelated code.
   - in a moved script, anything that finds the repo root by counting
     directories up (`parents[2]`, `dirname`, `BASH_SOURCE`, `..`): the script
     is now at a different depth

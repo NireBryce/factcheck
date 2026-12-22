@@ -1,6 +1,6 @@
 # Moving a plugin into factcheck
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -43,13 +43,12 @@ there share its code. A copy in factcheck would let the two disagree.
 
 ## Core check or bundled plugin
 
-- **A core check** tests a fact every repository shares, such as a link,
-  an anchor or a backticked path. It is on in every repository without
-  being listed in the config, though some core checks need config keys
-  before they report anything.
-- **A bundled plugin** enforces one way of keeping docs, such as a date
-  line under every title. It ships with factcheck but runs only where a
-  config lists it under `[plugins] bundled`.
+A core check tests a fact every repository shares and runs everywhere;
+a bundled plugin enforces one way of keeping docs and runs only where a
+config lists it under `[plugins] bundled`.
+[Choose where the check goes](../internals/adding-a-check.md#choose-where-the-check-goes)
+in "Adding a check" gives the full rule and the files each kind
+touches.
 
 When unsure, choose a bundled plugin. A core check that enforces a
 convention reports a finding on every page of a repository that keeps
@@ -66,9 +65,12 @@ checks were moved from core to bundled plugins for that reason.
    plugin's tests covered to a fixture test in factcheck, plus one test
    showing the check reports the case it was written for.
 3. **Show parity on your repository.** Run your plugin and the new check
-   over the same checkout and compare the findings line by line. Then
-   break one thing per finding kind in a throwaway copy, and confirm
-   both report each break. A clean run on a clean tree cannot show that
+   over the same checkout and compare the findings line by line. While
+   both exist, give your plugin's check a different name from the new
+   check (for example `roster-old`): the registry refuses two functions
+   under one name and stops the run with `AssertionError: check 'roster'
+   registered twice`. Then, in a throwaway copy, introduce one error for
+   each tag the check reports, and confirm both report each one. A clean run on a clean tree cannot show that
    the new check still finds anything.
 4. **Propose it.** Open an issue or a PR in factcheck's repository with
    the check, its tests and the parity results.
@@ -77,7 +79,11 @@ checks were moved from core to bundled plugins for that reason.
 5. **Remove the plugin when you move the pin.** Once the check is
    promoted to factcheck's `main`, move your repository's pin to a commit
    that has it and delete your plugin in the same commit, so that no commit of
-   your repository runs both checks or neither.
+   your repository runs both checks or neither. In that commit, also
+   move the plugin's settings to the new check's config keys, and if the
+   check is a bundled plugin, add its name to `[plugins] bundled`. A
+   config that sets a bundled plugin's keys while the plugin is off
+   stops the run with exit status 2.
 
 ## Where factcheck's own checks came from
 

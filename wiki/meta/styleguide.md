@@ -101,7 +101,8 @@ _Last modified: 2026-12-08_
   Contents block, a typo fix) does not update it. The date determines
   the order of the Changed table on [recent-pages.md](recent-pages.md),
   and it is what the `siblings` check compares. The `dates` check fails a page
-  that lacks the line, or whose date is malformed or in the future. It
+  whose line is missing or not directly under the title, whose date is
+  malformed or not a real date, or whose date is in the future. It
   cannot tell whether the date is still accurate; that is the editor's
   responsibility.
 - **The LLM notice** comes next: the one-line `llm-notice` block from
@@ -126,8 +127,9 @@ _Last modified: 2026-12-08_
   module docstring, `AGENTS.md`, a skill) rather than copying the fact
   in. When a page starts collecting explanations of *why* rather than
   pointers to *where*, the explanation belongs in the header of the
-  linked file. The exceptions are this page, which has nothing to link
-  to, and the concept pages, whose entries are definitions by design.
+  linked file. The exceptions are this page, which is the source of the
+  rules it states, and the concept pages, whose entries are definitions
+  by design.
 - **Write dates in full** (`2026-12-08`), never "today" or "last week",
   so a reader can tell from the page itself that it may be out of date.
 - **See-also sections** point sideways to sibling pages and outward to
@@ -154,7 +156,8 @@ page, and every edit would have to be made twice. Put the condensed
 facts at the top and leave the rest of the page as it is. Merge an
 existing pair into this form when the sibling grows past about 45% of
 its source's length, or when the two halves usually change in the same
-commits.
+commits. The 45% is a judgment call that no check enforces; the
+`siblings` check's REVIEW finding starts at 50%.
 
 **A sibling contains** paths, config keys, exact commands, check
 names, and each pitfall as a single statement. Use tables where they

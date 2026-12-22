@@ -143,8 +143,8 @@ def trunk_patch_ids(depth):
 def pr_merged(branch, tip):
     """True when gh records a MERGED PR from `branch` whose head commit is
     exactly `tip`. A name alone proves nothing: a new branch can reuse the
-    name of one merged long ago, and its tip, cut from main, then has
-    that old head as an ancestor. No PR, a gh failure or unreadable
+    name of one merged long ago, and its tip, cut from origin/experimental,
+    then has that old head as an ancestor. No PR, a gh failure or unreadable
     output reads False: the worktree is kept, the safe direction."""
     result = subprocess.run(["gh", "pr", "list", "--head", branch, "--state",
                              "all", "--json", "number,state,headRefOid"],
@@ -220,7 +220,7 @@ def verdict(worktree, landed, min_age):
     if ahead:
         why = "landed" if landed.check(ahead) else "NOT landed"
     elif branch is None:
-        why = "landed"  # detached at or behind main: nothing to lose
+        why = "landed"  # detached at or behind origin/experimental: nothing to lose
     else:
         # Nothing ahead: the age guard applies to every verdict that could
         # remove it, the PR record included.
@@ -299,16 +299,26 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="worktree.py",
                                  description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    subparser = sub.add_parser("new")
-    subparser.add_argument("branch")
-    subparser.add_argument("base", nargs="?", default=BASE)
-    subparser.add_argument("--root")
+    root_help = ("directory for worktrees (default $AGENT_SCRATCH, else"
+                 " <main checkout>/.claude/worktrees)")
+    subparser = sub.add_parser(
+        "new", help="create ROOT/wt-<name> on a new branch from origin/experimental")
+    subparser.add_argument("branch", help="new branch name, such as feat/x")
+    subparser.add_argument("base", nargs="?", default=BASE,
+                           help=f"start point (default {BASE})")
+    subparser.add_argument("--root", help=root_help)
     subparser.set_defaults(fn=cmd_new)
-    subparser = sub.add_parser("prune")
-    subparser.add_argument("--yes", action="store_true")
-    subparser.add_argument("--root")
-    subparser.add_argument("--min-age", type=float, default=60, metavar="MIN")
-    subparser.add_argument("--depth", type=int, default=400)
+    subparser = sub.add_parser(
+        "prune", help="list removable wt-* worktrees under ROOT; remove them with --yes")
+    subparser.add_argument("--yes", action="store_true",
+                           help="remove them; without it, only print what would go")
+    subparser.add_argument("--root", help=root_help)
+    subparser.add_argument("--min-age", type=float, default=60, metavar="MIN",
+                           help="keep a worktree with no commits ahead until it"
+                                " has been untouched this many minutes (default 60)")
+    subparser.add_argument("--depth", type=int, default=400,
+                           help="how many origin/experimental commits to search"
+                                " for matching patch ids (default 400)")
     subparser.set_defaults(fn=cmd_prune)
     args = ap.parse_args(argv)
     return args.fn(args)

@@ -7,8 +7,8 @@
 #
 # Only trailers naming Claude are touched. Any other agent's trailer (its
 # own name, no model, no email) passes through; AGENTS.md says to form
-# those correctly at write time, since no hook can know which agent wrote
-# a commit. Existing commits keep their labels.
+# those correctly at write time, since nothing in a commit says which
+# agent wrote it. Existing commits keep their labels.
 #
 # One of three layers: `attribution.commit` in .agents/settings.json tells
 # Claude Code the canonical form, this hook fixes the message in clones

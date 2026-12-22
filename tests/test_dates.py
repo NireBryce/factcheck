@@ -70,8 +70,11 @@ class Dates(Tree):
         self.write('wiki/p.md', '# P\n\nModified: 2026-10-01\n\n## A\n')
         self.assertEqual(self.findings(cfg), [])
         self.write('wiki/p.md', '# P\n\n## A\n')
-        f = self.findings(cfg)
-        self.assertEqual([x.tag for x in f], ['MISSING LAST-MODIFIED'])
+        found = self.findings(cfg)
+        self.assertEqual([finding.tag for finding in found],
+                         ['MISSING LAST-MODIFIED'])
+        # The message quotes the configured line, the one to add.
+        self.assertIn('`Modified: YYYY-MM-DD`', found[0].message)
 
 
 SKILL = ('---\nname: s\ndescription: Does a thing.\n---\n\n# S\n\n'
