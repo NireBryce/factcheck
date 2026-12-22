@@ -65,11 +65,13 @@ heuristic over prose, a name that might be historical, a count that
 might mean something else. A REVIEW finding never fails a run, so a
 wrong guess costs a reader a look and blocks no commit.
 
-When a check could be wrong on a line that is right, give it an opt-out
-marker: a comment such as `<!-- todo-ok: reason -->` on the line. The
-core checks use this form (`path-ok`, `count-ok`, `symbol-ok`). They
-do not reject an empty reason, so writing one is a convention; the
-reason tells the next reader why the line is exempt.
+When the check can report a line that is correct, let the line opt out
+with a marker such as `<!-- todo-ok: reason -->`. factcheck does not
+handle markers for you: the check must skip any line that matches one,
+as the core checks do (`path-ok`, `count-ok`, `symbol-ok`; see
+`PATH_OK` in `factcheck/checks/paths.py`). The core checks do not reject
+an empty reason, so writing one is a convention; the reason tells the
+next reader why the line is exempt.
 
 ## Write the check
 
@@ -78,7 +80,15 @@ root and the config, and returns a list of `Finding` objects. The
 book's walk-through builds a complete example, a `todo` check that
 reports a line containing `TODO`, in
 [Write a plugin](../../book/src/walkthrough.md#write-a-plugin). The
-test below is written for that plugin. The rest of the plugin API is:
+test below is written for that plugin.
+
+A finding is `Finding(tag, path, message)`. `tag` is the short
+upper-case label printed first (`TODO`); `path` is the file, followed by
+`:line` when the finding has one (`f'{path}:{number}'`); `message` says
+what is wrong. `root` is an absolute `pathlib.Path`, and `cfg.scope()`
+returns a sorted list of absolute `Path`s.
+
+The parts of the plugin API most checks use are:
 
 - Read files with `factcheck.textfile.read_text`. For a file that is not
   UTF-8 it stops the run with a message that names the file.
@@ -91,11 +101,26 @@ test below is written for that plugin. The rest of the plugin API is:
   check then reports a key in `[todo]` that the check does not read,
   such as a misspelled one. Without `reads`, `config-keys` accepts any
   key in `[todo]`.
-- Give a finding advice with `see='...'`. factcheck prints it once after
-  all the findings, for each kind of finding.
+- Skip code with `factcheck.mdcore`. `mdcore.fences.iter_lines(text)`
+  yields `(lineno, line, in_fence)`, and `mdcore.links.prose(text)`
+  returns the text with fenced blocks and inline code blanked to
+  spaces, keeping line numbers. Without them, a check reports words
+  inside code examples.
+- Give a finding advice with `see='...'`. After all the findings,
+  factcheck prints each distinct piece of advice once, with the tags it
+  applies to: `  -> TODO: see docs/style.md#todos`.
 - `@check('name', needs=('gh',))` makes factcheck skip the check, and
   say so, on a machine without that capability.
-  `factcheck/capabilities.py` lists the capabilities it knows.
+  `factcheck/capabilities.py` lists the capabilities it knows. A name
+  that file does not list counts as unavailable, so a misspelled
+  capability skips the check on every machine.
+
+`factcheck.fixers`, `register_counter` in `factcheck.checks.counts`,
+`register_tree` in `factcheck.checks.commands` and `factcheck.genregions`
+are further extension points. `checks.*` and `genregions` are not public
+API modules, so their signatures may change. A `@fixer` registered by a
+plugin is not reachable from the command line today: fixers are looked
+up before plugins load.
 
 A path in a finding may be absolute. The command line prints it relative
 to the repository root.
@@ -111,7 +136,9 @@ like.
 
 `factcheck.testing` holds the helpers factcheck's own tests use. `Tree`
 is a `unittest.TestCase` with a temporary directory and a `write`
-helper; `run_check` loads the plugins a config lists and runs one check:
+helper; `run_check` loads the plugins a config lists and runs one check.
+Save this as `tests/test_todo.py`, beside the `plugins/` directory; <!-- path-ok: a file of the reader's repository -->
+`unittest discover` runs only files whose names start with `test`:
 
 ```python
 import pathlib
@@ -143,8 +170,9 @@ The plugin path is absolute because the temporary repository holds only
 what the test writes. `run_check` returns paths as the check made them,
 which here are absolute, so the test compares the end of the path.
 
-factcheck must be importable when the test runs. In a clone of
-factcheck, put the clone on `PYTHONPATH`:
+factcheck must be importable when the test runs. If you installed it
+with pip into the Python that runs the tests, it already is. With a
+clone of factcheck, put the clone on `PYTHONPATH`:
 
 ```sh
 PYTHONPATH=/path/to/factcheck python3 -m unittest discover -s tests
@@ -154,23 +182,31 @@ Then break the check on purpose, for example by searching for the wrong
 word, and confirm the first test fails. A test that passes against a
 broken check tests nothing.
 
+A `Tree` directory is not a git repository. A check that reads
+git-tracked files needs one: run `git init` in `self.root` in `setUp`.
 A test that runs git should call `strip_inherited_git_env()` and
-`isolate_git_config()` from `factcheck.testing` once before it starts.
+`isolate_git_config()` from `factcheck.testing` once, at module level,
+before it starts.
 The first stops a test run from a git hook acting on the hook's
 repository; the second stops it reading your global git config.
 
 ## Run it on the real repository
 
-List the plugin under `[plugins] load` in the config, then run the check
-by name:
+List the plugin in the config file, `.agents/factcheck`, then run the
+check by name:
+
+```toml
+[plugins]
+load = ["plugins/todo.py"]
+```
 
 ```sh
 factcheck todo
 ```
 
 Read every finding. On the first run, a check that reports nothing on
-real docs is as suspect as one that reports hundreds of findings: break
-one real line and confirm the check reports it. When the check reports
+real docs is as suspect as one that reports hundreds of findings: add
+`TODO` to one real line and confirm the check reports it. When the check reports
 a line that is right, fix the check before reaching for its opt-out
 marker. A marker hides that one line; a fix to the check covers every
 line like it.

@@ -10,9 +10,9 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 This page says where the book lives, what checks it, and how to build
 and change it. The book is a short mdBook under `book/` for a reader
-deciding whether factcheck fits their repository. It teaches the model
-with a walk-through and links to the README and this wiki for the
-rest.
+deciding whether factcheck fits their repository. It teaches how
+factcheck checks docs against the repository, through a walk-through,
+and links to the README and this wiki for the rest.
 
 ## Contents
 
@@ -64,15 +64,21 @@ what the block is:
   starts with `$ ` is a command, and the lines under it are its
   expected output, compared exactly.
 - `<!-- walkthrough: file PATH -->` before a block: the block is the
-  whole content of PATH.
+  whole content of PATH, relative to the directory the chapter's last
+  `cd` moved to.
 
 A block with no comment is not run. A `console` block always needs the
 `walkthrough: run` comment: the test fails on one without it, so a
 misspelled comment cannot leave a block of commands unrun. Each chapter
 runs in its own temporary directory, so a chapter cannot depend on
 another's files. The test's docstring gives the rest: the commands run
-under bash, `factcheck` is this checkout's `bin/factcheck`, and `cd` and
-`echo $?` are handled by the runner.
+under bash, and `factcheck` is this checkout's `bin/factcheck`. Each
+`$ ` line runs in a new `bash -c` with stderr merged into stdout, so
+shell state does not carry from one line to the next. The runner
+handles two kinds of line itself, so their effect carries across
+lines: a line that starts with `cd `, whose remainder is the directory,
+and a line that is exactly `echo $?`. `export`, shell variables and
+`cd a && b` do not carry.
 
 To change a step, edit the chapter, then run:
 

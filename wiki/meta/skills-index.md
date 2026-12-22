@@ -55,9 +55,10 @@ says which skills were adapted from nixos-configs.
 Each skill is a plain markdown file at `.agents/skills/<name>/SKILL.md`.
 Claude Code reads them through the `.claude/skills` symlink and lists
 each one by its `description` and `when_to_use` frontmatter; other
-agent harnesses, and people, can read the files directly. The directory
-has no subfolders. Skills that share a prefix (`wiki-*`) sort together,
-and that is the only grouping.
+agent harnesses, and people, can read the files directly. Skills are
+not grouped into category folders: each skill's folder sits directly
+under `.agents/skills/`. Skills that share a prefix (`wiki-*`) sort
+together, and that is the only grouping.
 
 ## Adding or changing a skill
 

@@ -55,9 +55,11 @@ Anchor: `hand-written`
 ### Plugin
 _Introduced: 2026-10-30 · Checked: 2026-12-08_
 
-A plugin is a Python file in the consuming repository, named in `[plugins] load`, that
-registers its own checks or generated regions through factcheck's public
-modules. Repo-specific checks live there, not in factcheck.
+A plugin is a Python file that registers its own checks or generated
+regions through factcheck's public modules. A repository plugin lives
+in the consuming repository and is named in `[plugins] load`;
+repo-specific checks go there. A bundled plugin ships with factcheck
+instead (see Bundled plugin on the recent-concepts page).
 
 Where: `factcheck/plugins.py`
 Anchor: `def load`

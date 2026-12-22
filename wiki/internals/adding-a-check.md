@@ -53,9 +53,14 @@ from.
    the file name). Open it with a docstring whose
    first paragraph starts `<name>:` and says what the check enforces.
    `factcheck <name> --help` prints that paragraph.
-2. Register the function with `@check('<name>', order=N)`. `order` sets
-   where its findings print in `check`'s output; look at the `order`
-   values of the existing checks in `factcheck/checks/` and pick a gap.
+2. Register the function with `@check('<name>', order=N)`. The
+   function takes `(root, cfg)`, the repository root as a `Path` and the
+   loaded `Config`, and returns a list of `Finding` objects. `order`
+   sets where the check runs, and so where its findings print, in
+   `check`'s output: lower runs first, and equal values run in
+   registration order. A check without `order` runs after all ordered
+   checks. List the values in use with
+   `grep -rn "order=" factcheck/checks factcheck/bundled`.
    Declare every config key the check reads with
    `reads={'<section>': ('<key>', ...)}`, `{}` when it reads none: the
    test in `tests/test_config_keys.py` fails on a `cfg.section` read
@@ -67,10 +72,14 @@ from.
    through `factcheck/mdcore/`
    ([how a run works](how-a-run-works.md#reading-markdown) says why).
 5. Report a hard finding only when the check is sure. A heuristic
-   reports `Finding(..., review=True)`. Give each kind of finding a
-   `see=` line that says how to fix it.
+   reports `Finding(..., review=True)`. Pass each kind of finding a
+   `see='...'` argument that says how to fix it; the run prints each
+   distinct piece of advice once, after all findings, as
+   `-> TAG: see <advice>`.
 6. Give a check that can be wrong on a correct line an opt-out marker,
-   `<!-- <name>-ok: reason -->`, like `path-ok` and `count-ok`.
+   `<!-- <name>-ok: reason -->`, like `path-ok` and `count-ok`. Each
+   check matches its own marker; copy `PATH_OK` in
+   `factcheck/checks/paths.py` and skip any line it matches.
 
 Use only the standard library and Python 3.11 syntax.
 
@@ -87,8 +96,10 @@ it done", gives the reason for the fixture test.
 
 ## Add the README row
 
-The README's checks table is generated from the registry. After the
-check is registered, run:
+The README's checks tables are generated from the registry:
+`fix-generated` adds a core check's row to the table under "The checks",
+and a bundled plugin's row to the table under "Bundled plugins". After
+the check is registered, run:
 
 ```sh
 python3 -m factcheck fix-generated README.md
