@@ -351,25 +351,14 @@ exempt-pairs = []       # [regex, regex] pairs of file paths to leave out
 ```
 
 The paraphrase comparison gives each pair of sections a similarity score
-from 0 to 1 (tf-idf cosine similarity). A word that few sections use
-raises the score more than a word that many use. The comparison reads
-sections and words this way:
-
-- A section is the text under one `##` to `######` heading, up to the next
-  heading of any level. Sections with fewer than 15 distinct words are
-  left out, and so is text under a `#` heading or above the first heading.
-- Backticked text and common words such as "the" are ignored. The endings
-  `-ing`, `-es`, `-ed` and `-s` are trimmed where at least four letters
-  remain, so "loads" matches "loaded".
-
-A short summary of a long section scores low, so a clean run does not rule
-out every summary.
+from 0 to 1. A short summary of a long section scores low, so a clean run
+does not rule out every summary. The wiki's guide
+[Finding retold passages](../../wiki/guides/finding-retold-passages.md)
+says how the score is computed and which text is left out, shows a
+finding, and says how to choose `paraphrase-min`.
 
 A pair of files that `exempt-pairs` matches is left out of all three
-comparisons. The wiki's guide
-[Finding retold passages](../../wiki/guides/finding-retold-passages.md) shows a
-finding, says how to choose `paraphrase-min`, and lists what the
-comparison misses.
+comparisons.
 
 Findings are REVIEW only, most-overlapping first, except a malformed
 `exempt-pairs`, which is a hard BAD CONFIG finding. The check runs only

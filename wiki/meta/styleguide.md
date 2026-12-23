@@ -254,12 +254,10 @@ commit whenever a commit includes a wiki page.
 
 ### Sections that retell a skill
 
-A wiki section may give a person the procedure that a skill gives an
-agent. A `retells` marker under its heading names the skill section and
-records a digest of both. The `retells` check (`plugins/retells.py`)
-fails when either side changes, until someone compares them and runs
-`python3 -m factcheck fix-retells <page>`. See skill `wiki-sync`. Link to
-the skill instead when a person can follow it as it is.
+A wiki section that retells a skill carries a `retells` marker under its
+heading. Skill `wiki-sync` says how to add one, and what to do when the
+`retells` check reports it. Link to the skill instead when a person can follow it as it
+is.
 
 ### Concepts
 

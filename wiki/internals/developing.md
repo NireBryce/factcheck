@@ -30,14 +30,9 @@ tests when built with that repository's nixpkgs. With arguments, it
 passes them to one serial `unittest discover` run.
 
 The short-names check (`scripts/short_names.py check`) fails on a
-one-character variable name in a Python file the baseline does not list,
-and on a baselined file whose count differs from its baseline (a lower
-count means running `short_names.py update`). It also fails on a
-one-character name on any line the branch adds or changes against
-`origin/experimental`, uncommitted edits included; `--base REF` names another
-base. In a clone without the base ref it says it skipped that rule and
-checks only the counts. A name that has to stay one character takes a
-trailing `# short-name: ok` comment.
+one-character variable name in a Python file. The script's docstring
+describes the baseline for files that still have such names, the rule for
+changed lines, and the comment that exempts a line.
 
 CI runs exactly that script on Python 3.11, 3.13 and 3.14. It also
 installs the package with `pip install .` and runs the installed

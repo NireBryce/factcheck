@@ -85,15 +85,11 @@ $ echo $?
 
 ## Scopes and the config file
 
-The checks read named sets of files, called scopes. The `docs` scope
-holds the files whose claims the checks test (links, recipe mentions,
-counts and the like). The `pages` scope holds the files that must
-follow the page layout conventions (Contents blocks, date lines, paired
-pages). The settings column of each check's row in
-[The checks](checks.md) names the scope it reads. Without a config
-file, both scopes include every markdown file under the root, except
-symlinks, files inside symlinked directories, and `.git`. Most real
-repositories set the scopes in a config file:
+[How a run works](how-it-works.md#scopes) says what a scope is, what the
+`docs` and `pages` scopes hold, and which files they include without a
+config. The settings column of each check's row in
+[The checks](checks.md) names the scope it reads. Most real repositories
+set the scopes in a config file:
 
 ```toml
 # .agents/factcheck
