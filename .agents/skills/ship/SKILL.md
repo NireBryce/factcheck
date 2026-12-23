@@ -98,7 +98,8 @@ Write the PR body to a file, using the headings in
 harness adds its own generated-by footer, that counts as the bottom
 line, whatever its wording. Keeping the body in a file, rather than
 inline on the command line, stops the shell from executing backticks in
-it.
+it. Write each paragraph and list item on one line, however long: GitHub
+shows a newline inside a paragraph of a PR body as a line break.
 
 ```sh
 scripts/ship.py pr <body-file> [--title "<type>: <summary>"]
@@ -107,8 +108,9 @@ scripts/ship.py pr <body-file> --edit <n>    # replace the body of an open PR
 
 The script pushes the branch if needed and opens the PR against `experimental`.
 It refuses a body that lacks the disclosure line before the first `## `
-heading, or that contains a kaomoji or text face (checked by
-`scripts/no_faces.py`). `--title` is required when the branch has more
+heading, that contains a kaomoji or text face (checked by
+`scripts/no_faces.py`), or that has a line break inside a paragraph
+(checked by `scripts/hard_wraps.py`). `--title` is required when the branch has more
 than one commit. Without the script, run `git push -u origin <branch>`, then
 `gh pr create --base experimental --body-file <body-file> --title "<type>:
 <summary>"`.
@@ -258,6 +260,19 @@ To release, tag the promotion's merge commit on `main` (`git tag -a
 v<version> <merge commit>`, then `git push origin v<version>`), after the
 user's yes. A pushed tag is permanent in practice: a wrong release gets
 a new patch version, not a moved tag.
+
+Then write the release notes to a file, with each paragraph and list item
+on one line as in a PR body, and publish them after the user's yes:
+
+```sh
+scripts/ship.py release v<version> <notes-file>
+scripts/ship.py release v<version> <notes-file> --edit   # replace published notes; the tag stays
+```
+
+The script refuses notes that contain a kaomoji or text face, or a line
+break inside a paragraph. Without the script, run
+`scripts/hard_wraps.py <notes-file>`, then `gh release create v<version>
+--verify-tag --title "factcheck <version>" --notes-file <notes-file>`.
 
 ## Stacked PRs
 

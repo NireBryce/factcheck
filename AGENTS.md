@@ -446,7 +446,7 @@ bin/factcheck-test                   # run_parallel.py as an installed command; 
 python3 -m factcheck <check> --root <repo>   # one check against another repo
 python3 -m factcheck <check> --root <repo> --config <file>   # with a config kept outside that repo
 scripts/worktree.py new <branch>     # worktree based on origin/experimental (skill use-a-worktree); prune cleans up
-scripts/ship.py each|commit|pr|ready|land   # skill ship's steps; the script's header says what each checks
+scripts/ship.py each|commit|pr|ready|land|release   # skill ship's steps; the script's header says what each checks
 python3 -m factcheck fix-generated <page>   # rewrite a page's generated regions
 scripts/comments.py [--grep RE] [PATH]      # every comment and docstring line (skill plain-prose)
 python3 -m unittest tests.test_book_walkthrough   # run the book's executable chapters
