@@ -28,6 +28,7 @@ The `block` pin selector (factcheck/pins.py) and the `mirrors` check
 import re
 
 from .mdcore import fences
+from .textfile import split_lines
 
 MARKER = re.compile(
     r'^\s*(?:<!--|#|//|/\*|;|--)\s*(?P<end>/)?block:(?P<name>[\w.-]+)'
@@ -55,7 +56,7 @@ def _lines_with_fences(text, markdown):
     if markdown:
         yield from fences.iter_lines(text)
     else:
-        for lineno, line in enumerate(text.splitlines(), 1):
+        for lineno, line in enumerate(split_lines(text), 1):
             yield lineno, line, False
 
 
@@ -109,7 +110,7 @@ def body(lines, lo, hi):
 def splice(text, lo, hi, new_body):
     """`text` with lines lo..hi replaced by `new_body`. lo == hi + 1
     inserts before line lo. The file's final newline is kept."""
-    lines = text.splitlines()
+    lines = split_lines(text)
     new_lines = new_body.split('\n') if new_body else []
     out = lines[:lo - 1] + new_lines + lines[hi:]
     return '\n'.join(out) + ('\n' if text.endswith('\n') else '')

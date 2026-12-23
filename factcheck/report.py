@@ -111,10 +111,13 @@ def _file_lines(entries, width, color):
 
 def _shown_tag(finding):
     """A REVIEW finding's tag with REVIEW before it. Some checks use REVIEW
-    as the tag itself."""
-    if finding.review and finding.tag != 'REVIEW':
-        return f'REVIEW {finding.tag}'
-    return finding.tag
+    as the tag itself, and a plugin may leave a REVIEW finding's tag out,
+    because the `lines` layout does not print it."""
+    if not finding.review:
+        return str(finding.tag)
+    if finding.tag in (None, '', 'REVIEW'):
+        return 'REVIEW'
+    return f'REVIEW {finding.tag}'
 
 
 def _wrap(text, width, first='', rest=''):

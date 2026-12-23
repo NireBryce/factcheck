@@ -25,7 +25,7 @@ import re
 from factcheck.findings import Finding
 from factcheck.markers import MarkerError, scan
 from factcheck.registry import check
-from factcheck.textfile import read_text
+from factcheck.textfile import read_text, split_lines
 
 SEE = ("copy the block's markers and text from the block library to the "
        "top of the page, then run `factcheck fix-blocks <page>`")
@@ -44,7 +44,7 @@ def _problem(path, name, above):
                        f"no block {name!r}; every file of this scope "
                        f"carries it", see=SEE)
     start_line = blocks[name][0] - 1
-    for number, line in enumerate(text.splitlines()[:start_line - 1], 1):
+    for number, line in enumerate(split_lines(text)[:start_line - 1], 1):
         allowed = (not line.strip() or line.startswith('# ')
                    or any(pattern.search(line) for pattern in above))
         if not allowed:

@@ -18,7 +18,7 @@ import re
 
 from ..findings import Finding
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 DEFAULT_LINE = '_Last modified: {date}_'
 DATE = r'(\d{4}-\d{2}-\d{2})'
@@ -47,7 +47,7 @@ def last_modified(text, rx):
     """The page's date, or None for a page without the line or with a date
     that isn't a real day. `check_dates` reports both cases; callers here
     only need a date to compare."""
-    for line in text.splitlines()[:6]:
+    for line in split_lines(text)[:6]:
         match = rx.match(line)
         if match:
             return parse_date(match.group(1))
@@ -130,7 +130,7 @@ def _check_one(root, path, position, rx, wanted, exempt, today):
     rel = path.relative_to(root).as_posix()
     if any(pattern.search(rel) for pattern in exempt):
         return []
-    lines = read_text(path).splitlines()
+    lines = split_lines(read_text(path))
     line = _top_line(lines) if position == 'top' else _bottom_line(lines)
     if line is False:
         return []

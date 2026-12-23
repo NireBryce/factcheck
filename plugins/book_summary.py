@@ -29,7 +29,7 @@ from urllib.parse import unquote
 from factcheck.findings import Finding
 from factcheck.mdcore.links import destination, link_targets, prose
 from factcheck.registry import check
-from factcheck.textfile import read_text
+from factcheck.textfile import read_text, split_lines
 
 DATE = re.compile(r'\b\d{4}-\d{2}-\d{2}\b')
 DATE_OK = re.compile(r'<!--\s*date-ok:[^>]*-->')
@@ -73,8 +73,8 @@ def check_book_summary(root, cfg):
                 'SUMMARY.md does not link this chapter, so the built book '
                 'leaves it out', see=SEE_UNLISTED))
         text = read_text(chapter)
-        original_lines = text.splitlines()
-        for number, line in enumerate(prose(text).splitlines(), 1):
+        original_lines = split_lines(text)
+        for number, line in enumerate(split_lines(prose(text)), 1):
             if DATE_OK.search(original_lines[number - 1]):
                 continue
             for match in DATE.finditer(line):

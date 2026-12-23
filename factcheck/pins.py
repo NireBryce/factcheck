@@ -28,7 +28,7 @@ above the pinned one would move the pin without any finding.
 from . import markers
 from .mdcore import fences
 from .mdcore.headings import HEADING
-from .textfile import NotText, read_text
+from .textfile import NotText, read_text, split_lines
 
 SELECTOR_KEYS = ('line', 'start', 'heading', 'block')
 PIN_KEYS = {'id', 'file', 'contains', 'level', 'end', *SELECTOR_KEYS}
@@ -113,7 +113,7 @@ def resolve(root, pin):
                        'UNKNOWN PIN FILE')
     except NotText:
         raise PinError(f"{pin['file']}: not UTF-8 text") from None
-    lines = text.splitlines()
+    lines = split_lines(text)
     if 'line' in pin:
         lo, hi = _line_span(pin, lines)
     elif 'block' in pin:

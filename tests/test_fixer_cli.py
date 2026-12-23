@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from factcheck import cli, fixers, registry
+from factcheck.findings import Finding
 
 
 class FixerRoot(unittest.TestCase):
@@ -159,6 +160,44 @@ def root_fixer(root, cfg, files):
         self.assertIn("unexpected argument", out)
         self.assertEqual(list(self.outside.iterdir()), [])
         self.assertFalse((self.root / 'ran.txt').exists())
+
+
+
+class CannotRun(unittest.TestCase):
+    """A run that can't do its job exits 2 with one line, no traceback."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+
+    def run_cli(self, *argv):
+        out = io.StringIO()
+        return (cli.main(['--root', str(self.root), *argv], out=out),
+                out.getvalue())
+
+    def test_a_missing_file_is_named(self):
+        gone = str(self.root / 'gone.md')
+        self.assertEqual(self.run_cli('fix-contents', gone),
+                         (2, f'fix-contents: could not run -- {gone}: No such '
+                             f'file or directory\n'))
+
+    def test_a_directory_is_named(self):
+        code, out = self.run_cli('fix-contents', str(self.root))
+        self.assertEqual(code, 2)
+        self.assertIn(f'{self.root}: Is a directory', out)
+
+    def test_a_finding_whose_message_or_path_is_not_text_names_the_check(self):
+        for finding in (Finding('T', 'a.md', None), Finding('T', None, 'm'),
+                        Finding('T', 'a.md', ValueError('x'))):
+            with self.subTest(finding=finding):
+                registry.check('odd-finding')(lambda root, cfg: [finding])
+                self.addCleanup(registry.CHECKS.pop, 'odd-finding', None)
+                code, out = self.run_cli('odd-finding')
+                registry.CHECKS.pop('odd-finding')
+                self.assertEqual(code, 2, out)
+                self.assertIn("check 'odd-finding'", out)
+                self.assertIn('both must be text', out)
 
 
 if __name__ == '__main__':

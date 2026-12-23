@@ -23,7 +23,7 @@ from ..fixers import fixer
 from ..markers import MarkerError, body, is_markdown, scan, splice, trimmed
 from .mirrors import around, first_difference
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 
 class LibraryError(ValueError):
@@ -51,7 +51,7 @@ def library(root, cfg):
             raise LibraryError(f"block {name!r} is defined twice in the "
                                f"library: {sources[name]} and {file.name}")
         try:
-            lines = read_text(file).splitlines()
+            lines = split_lines(read_text(file))
         except UnicodeDecodeError:
             raise LibraryError(f"block library file {file.name} is not "
                                f"UTF-8 text; the library holds only "
@@ -77,7 +77,7 @@ def _drift(rel, text, texts):
     except MarkerError as error:
         tag = 'AMBIGUOUS BLOCK' if error.tag == 'AMBIGUOUS' else 'BROKEN BLOCK'
         return [Finding(tag, rel, str(error))], [], set()
-    lines = text.splitlines()
+    lines = split_lines(text)
     findings, stale = [], []
     for name, (lo, hi) in found.items():
         if name not in texts:

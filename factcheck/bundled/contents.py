@@ -25,7 +25,7 @@ import re
 from ..findings import Finding
 from ..registry import check
 from ..fixers import fixer
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 CONTENTS_HEADING = re.compile(r'^##\s+Contents\s*$', re.M)
 CONTENTS_ITEM = re.compile(r'^-\s+\[(?P<text>.+)\]\(#(?P<slug>[^)]+)\)\s*$',
@@ -132,7 +132,7 @@ def _regenerate(root, cfg, file_arg):
     if heading:
         new_text = _replace_block(text, heading, block)
     else:
-        lines = text.splitlines(keepends=True)
+        lines = split_lines(text, keepends=True)
         if not lines or not lines[0].startswith('# '):
             print(f"SKIP {path}: no '# Title' line to insert Contents after")
             return
@@ -157,7 +157,7 @@ def _skip_blank(lines, index):
 def _replace_block(text, heading, block):
     """`text` with its Contents heading and the run of entries under it
     replaced by `block`. `heading` is the heading's match in `text`."""
-    lines = text[heading.end():].splitlines(keepends=True)
+    lines = split_lines(text[heading.end():], keepends=True)
     kept_from = heading.end() + sum(
         len(line) for line in lines[:_entries_end(lines)])
     return text[:heading.start()] + block + text[kept_from:]

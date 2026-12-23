@@ -31,7 +31,7 @@ from ..mdcore import fences
 from ..registry import check
 from .recipes import find_justfile, justfile_recipes, mention_recipe
 from .skills import SKILL_MENTION, skill_dirs, unknown_skill_where
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 FRONTMATTER_NAME = re.compile(r'^name: (.+)$', re.M)
 FRONTMATTER_DESC = re.compile(r'^description: (.+)$', re.M)
@@ -270,7 +270,7 @@ def _check_last_modified(root, rel, text, rx, git_state):
     skill in a run, so that a run outside a git checkout reports that
     once."""
     lines = [(number, line) for number, line
-             in enumerate(text.splitlines(), 1) if line.strip()]
+             in enumerate(split_lines(text), 1) if line.strip()]
     last, last_line = lines[-1] if lines else (0, '')
     match = rx.match(last_line)
     if not match:
@@ -310,7 +310,7 @@ def _check_size(rel, text, max_lines, max_tokens):
     """REVIEW findings for a SKILL.md over the line or estimated-token
     size."""
     findings = []
-    line_count = len(text.splitlines())
+    line_count = len(split_lines(text))
     if max_lines and line_count > max_lines:
         findings.append(Finding(
             'SKILL SIZE', str(rel),
@@ -414,7 +414,7 @@ def _check_frontmatter_extras(rel, head, desc_match, options, unparsed=()):
                 f"frontmatter key '{key}' -- not one of {sorted(keys)}; a "
                 f"misspelt key is silently ignored, so extend the key set "
                 f"deliberately"))
-    for number, line in enumerate(head.splitlines(), 1):
+    for number, line in enumerate(split_lines(head), 1):
         if line[:1].isspace() and line.strip():
             findings.append(Finding(
                 'FRONTMATTER SHAPE', f"{rel}:{number}",

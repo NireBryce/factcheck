@@ -27,7 +27,7 @@ import re
 
 from ..findings import Finding
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 SYNC_SEE = ("the source was edited without its condensed sibling following; "
             "follow the edit or land a dated reviewed-line -- don't bump "
@@ -93,7 +93,7 @@ def _reviewed(text):
     isn't a real day gives (False, raw-date): the line is present, but
     has no usable date."""
     from .dates import parse_date
-    for line in text.splitlines()[:8]:
+    for line in split_lines(text)[:8]:
         match = REVIEWED_LINE.match(line)
         if match:
             date = parse_date(match.group(1))

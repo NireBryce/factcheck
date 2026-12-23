@@ -17,6 +17,7 @@ a usage error, a config or plugin error, or a check that could not run
 something other than Findings).
 """
 import dataclasses
+import os
 import sys
 from pathlib import Path
 
@@ -96,6 +97,12 @@ def _findings_of(name, entry, result):
     if bad:
         raise _BadCheckResult(
             f"{where} returned a list containing {', '.join(bad)}{want}")
+    for item in items:
+        if not (isinstance(item.path, (str, os.PathLike))
+                and isinstance(item.message, str)):
+            raise _BadCheckResult(
+                f"{where} returned a Finding with path {item.path!r} and "
+                f"message {item.message!r}; both must be text")
     return items
 
 
@@ -453,6 +460,11 @@ def _run_on_files(cmd, root, cfg, files, out):
         return pintool.run(cmd, root, cfg, files, out)
     except NotText as error:
         out.write(_not_text_line(cmd, error, root))
+        return 2
+    except OSError as error:
+        reason = error.strerror or error
+        named = f"{error.filename}: " if error.filename else ''
+        out.write(f"{cmd}: could not run -- {named}{reason}\n")
         return 2
 
 

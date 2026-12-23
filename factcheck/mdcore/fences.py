@@ -21,6 +21,8 @@ indented 4 or more spaces is not recognized:
 """
 import re
 
+from ..textfile import split_lines
+
 OPEN = re.compile(r'^ {0,3}(`{3,}|~{3,})(.*)$')
 CLOSE = re.compile(r'^ {0,3}(`{3,}|~{3,})[ \t]*$')
 
@@ -33,7 +35,7 @@ def scan_lines(text):
     `kind` is TEXT outside a fence, OPENER for the line that opens one,
     BODY inside it, CLOSER for the line that closes it."""
     fence = None  # (char, length) of the open fence
-    for lineno, line in enumerate(text.splitlines(), 1):
+    for lineno, line in enumerate(split_lines(text), 1):
         if fence is None:
             match = OPEN.match(line)
             if match and not (match.group(1)[0] == '`'
@@ -65,7 +67,7 @@ def blank_fences(text):
     character offsets still index the original."""
     out = []
     kinds = {lineno: kind for lineno, _, kind in scan_lines(text)}
-    for lineno, line in enumerate(text.splitlines(keepends=True), 1):
+    for lineno, line in enumerate(split_lines(text, keepends=True), 1):
         if kinds.get(lineno, TEXT) == TEXT:
             out.append(line)
         else:

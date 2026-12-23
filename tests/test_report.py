@@ -73,6 +73,14 @@ Failed: 3 findings in 2 files''')
         self.assertEqual(out.count('docs/use.md'), 1)
         self.assertIn('Failed: 2 findings in 1 file', out)
 
+    def test_a_finding_without_a_tag_prints(self):
+        soft = Finding(None, 'a.md:1', 'soft', review=True, see='look')
+        hard = Finding(None, 'a.md:2', 'hard')
+        out = grouped(soft, hard)
+        self.assertIn('  line 1  REVIEW  soft', out)
+        self.assertIn('  line 2  None    hard', out)
+        self.assertEqual(report.lines([soft])[0], 'REVIEW   a.md:1: soft')
+
     def test_a_line_range_is_kept(self):
         self.assertIn('  lines 4-6  TAG  message',
                       grouped(Finding('TAG', 'a.md:4-6', 'message')))
