@@ -1,0 +1,33 @@
+name: pr-text
+
+# Checks a PR's commit trailers and body. This is a separate workflow from
+# ci.yml because it also runs when the body is edited, and an edit should
+# not rerun the tests. `trailers` is a required status check in the
+# rulesets on experimental and main, so keep the job's name.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  # A PR's own commits carry the canonical agent trailer (AGENTS.md,
+  # Conventions). Covers clones that never wired .githooks/commit-msg.
+  trailers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # HEAD is the PR merge ref: ^1 is the base, ^2 the PR head, so the
+      # range is exactly the PR's commits even after the base moved.
+      - run: python3 scripts/check_trailers.py HEAD^1..HEAD^2
+      # A PR with an agent's commit discloses it in its body. A promotion
+      # to main is exempt, because its commits already landed through PRs
+      # that this step checked. The body is passed in the environment, not
+      # written into the command, so the shell never runs text from it.
+      - if: github.base_ref != 'main'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s' "$PR_BODY" | python3 scripts/check_disclosure.py HEAD^1..HEAD^2 -

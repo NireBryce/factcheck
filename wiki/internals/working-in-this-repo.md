@@ -312,7 +312,8 @@ change is most likely to cause:
 | `CONCEPTS` | Follow the table of findings in skill `wiki-concepts`. |
 | A one-character variable name | Rename it to say what it holds. |
 | `tests/test_book_walkthrough.py` fails | A chapter quotes output that changed. Update the chapter in the same commit. |
-| CI's `trailers` job fails | An agent's trailer has a model name or email. Reword the commit to `Co-Authored-By: Claude`. |
+| CI's `trailers` job fails on a trailer | An agent's trailer has a model name or email. Reword the commit to `Co-Authored-By: Claude`. |
+| CI's `trailers` job fails on the PR body | An agent wrote a commit in the PR. Add the line that the job's log gives to the top of the body. |
 
 If a check fails only in CI, find the line in the job log that names the
 cause, then reproduce that difference on your machine. CI runs Python

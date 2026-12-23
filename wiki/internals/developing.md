@@ -42,8 +42,10 @@ trailing `# short-name: ok` comment.
 CI runs exactly that script on Python 3.11, 3.13 and 3.14. It also
 installs the package with `pip install .` and runs the installed
 command over this repository, so a subpackage left out of the build
-fails in CI; and it checks that a PR's commits carry the standard agent
-trailer. A separate workflow builds the book with mdBook and publishes
+fails in CI. The `trailers` job checks that a PR's commits carry the
+standard agent trailer, and that the body of a PR with an agent's commit
+has the LLM disclosure line (`scripts/check_disclosure.py`). It runs again
+when the body is edited. A separate workflow builds the book with mdBook and publishes
 it from `main`. CI installs no dependencies, because there are none.
 `git config core.hooksPath .githooks` enables the local git hooks: they
 fix the commit trailer and reject a commit message containing a text

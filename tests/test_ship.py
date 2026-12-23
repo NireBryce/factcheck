@@ -674,7 +674,7 @@ class PrTest(Base):
 
     def test_template_disclosure_line_is_the_one_checked(self):
         template = (ROOT / '.github' / 'pull_request_template.md').read_text()
-        self.assertIn(ship.DISCLOSURE_TEXT, template)
+        self.assertIn(ship.check_disclosure.DISCLOSURE_TEXT, template)
 
     def test_edit(self):
         self.set_state({})
