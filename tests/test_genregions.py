@@ -1,6 +1,6 @@
-"""The generated-region engine: region syntax, staleness, hand-column
-preservation keyed by row, broken/duplicate/missing regions, and the
-fence-masking rule."""
+"""The generated-region engine: region syntax, stale regions, hand-written
+cells kept per row, broken, duplicate and missing regions, and markers
+inside fenced code."""
 import unittest
 
 from .helpers import Tree
@@ -11,8 +11,8 @@ from factcheck.checks import generated
 REGION_DEF = genregions.Region(
     'test-table', 'wiki/table.md', 'the units/ directory',
     ['Unit', 'Note', 'Role'], 'Unit', ['Role'],
-    lambda root: [(f'unit-{n}', {'Unit': f'`unit-{n}`', 'Note': 'x'})
-                  for n in 'ab'])
+    lambda root: [(f'unit-{letter}', {'Unit': f'`unit-{letter}`', 'Note': 'x'})
+                  for letter in 'ab'])
 
 MARKER = REGION_DEF.marker()  # the test's pages must carry the real note
 
@@ -43,14 +43,16 @@ class GenRegions(Tree):
 
     def test_stale_region(self):
         self.region_page(self.TABLE.replace('x | does a', 'OLD | does a'))
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['STALE GENERATED'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['STALE GENERATED'])
 
     def test_hand_column_carried_per_row(self):
         self.region_page(self.TABLE.replace('| does a |', '|  |'))
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['EMPTY HAND CELL'])
-        self.assertIn("'unit-a'", f[0].message)
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['EMPTY HAND CELL'])
+        self.assertIn("'unit-a'", findings[0].message)
 
     def test_unknown_region(self):
         # Written directly: nesting a foreign region inside region_text's
@@ -60,7 +62,7 @@ class GenRegions(Tree):
                    '| A |\n|---|\n| b |\n\n<!-- /generated -->\n')
         # The unregistered name is flagged, and the real region is nowhere
         # on its home page.
-        self.assertEqual(sorted(x.tag for x in self.findings()),
+        self.assertEqual(sorted(finding.tag for finding in self.findings()),
                          ['MISSING REGION', 'UNKNOWN REGION'])
 
     def test_broken_region_markers(self):
@@ -68,35 +70,37 @@ class GenRegions(Tree):
         # would add the well-formed wrapper this test is about to break.
         self.write('wiki/table.md',
                    '# T\n\n<!-- generated:test-table -- from x -->\n\ntext\n')
-        self.assertEqual(sorted(x.tag for x in self.findings()),
+        self.assertEqual(sorted(finding.tag for finding in self.findings()),
                          ['BROKEN REGION', 'MISSING REGION'])
 
     def test_missing_region_on_its_home_page(self):
         self.write('wiki/other.md', '# O\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['MISSING REGION'])
-        self.assertIn('wiki/table.md', f[0].path)
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['MISSING REGION'])
+        self.assertIn('wiki/table.md', findings[0].path)
 
     def test_marker_in_fence_is_not_a_region(self):
         self.write('wiki/table.md',
                    '# T\n\n````md\n'
                    '<!-- generated:test-table -- from x -->\n'
                    '````\n')
-        self.assertEqual([x.tag for x in self.findings()], ['MISSING REGION'])
+        self.assertEqual([finding.tag for finding in self.findings()],
+                         ['MISSING REGION'])
 
     def test_unescaped_pipe_in_a_hand_cell_is_a_gen_error(self):
         self.region_page(self.TABLE.replace('does a', 'does a | and more'))
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['GEN ERROR'])
-        self.assertIn('4 cells, the header has 3', f[0].message)
-        self.assertIn('`\\|`', f[0].message)
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings], ['GEN ERROR'])
+        self.assertIn('4 cells, the header has 3', findings[0].message)
+        self.assertIn('`\\|`', findings[0].message)
 
     def test_a_write_run_leaves_a_malformed_table_untouched(self):
         self.region_page(self.TABLE.replace('does a', 'does a | and more'))
         page = self.root / 'wiki/table.md'
         before = page.read_text()
         findings, _ = genregions.run(self.root, [page], write=True)
-        self.assertEqual([x.tag for x in findings], ['GEN ERROR'])
+        self.assertEqual([finding.tag for finding in findings], ['GEN ERROR'])
         self.assertEqual(page.read_text(), before)
 
     def test_escaped_pipe_stays_one_cell_and_survives_a_write(self):
@@ -114,7 +118,7 @@ class GenRegions(Tree):
         page = self.root / 'wiki/table.md'
         findings, notes = genregions.run(self.root, [page], write=True)
         self.assertEqual(findings, [])
-        self.assertTrue(any('precious' in n for n in notes))
+        self.assertTrue(any('precious' in note for note in notes))
         text = page.read_text()
         self.assertIn('does a', text)       # carried to the matching row
         self.assertIn('precious', str(notes))

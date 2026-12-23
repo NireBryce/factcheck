@@ -55,8 +55,8 @@ class GitGuardStateChecked(GuardCase):
                         cwd=repo)
 
     def test_many_dirty_paths_still_denies(self):
-        # The listing is cut to 21 lines; a `head` there once killed the
-        # hook with SIGPIPE under pipefail once the output was large.
+        # The hook lists at most 21 lines. It must still answer when git's
+        # output is far longer.
         repo = self.repo()
         names = [f'dirty-{index:03d}-' + 'x' * 90 + '.txt' for index in range(120)]
         for name in names:
@@ -101,8 +101,8 @@ class GitGuardStateChecked(GuardCase):
                           cwd=dirty)
 
     def test_unmodeled_shapes_never_allow_silently(self):
-        # Outside the plain cd/git grammar the target repo is unknown, and
-        # unknown is not clean: each must at least ask.
+        # With anything but plain cd and git segments, the guard can't tell
+        # which repo the command acts on, so each must at least ask.
         clean, dirty = self.repo(), self.repo()
         (dirty / 'tracked.txt').write_text('changed\n')
         spaced = dirty.parent / f'{dirty.name} sp'
@@ -162,7 +162,7 @@ class GitGuardStateChecked(GuardCase):
                        cwd=self.repo())
 
     def test_inherited_git_dir(self):
-        # nixos-configs §44: an inherited GIT_DIR retargets git. The status
+        # An inherited GIT_DIR retargets git. The status
         # runs with it cleared, so it reads the target repo...
         clean, dirty = self.repo(), self.repo()
         (dirty / 'tracked.txt').write_text('changed\n')
@@ -203,7 +203,8 @@ class GitGuardStateChecked(GuardCase):
     def test_unplain_pathspec_checks_whole_tree(self):
         self.assertDeny(self.script, 'git checkout -- *', 'tracked.txt',
                         cwd=self.dirty_repo())
-        # Clean tree: still not a silent allow; a glob is outside the grammar.
+        # The tree is clean, but the guard asks, because it does not expand
+        # a glob.
         self.assertAsk(self.script, 'git checkout -- *', cwd=self.repo())
         self.assertAsk(self.script, 'git checkout *.txt', cwd=self.repo())
 

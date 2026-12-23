@@ -1,6 +1,8 @@
 """rules: frontmatter shape, dead globs (tracked, not just on disk), and
 the pointer-file requirement."""
 import subprocess
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import rules
@@ -41,24 +43,26 @@ class Rules(Tree):
     def test_dead_glob(self):
         self.write('.agents/rules/good.md',
                    GOOD.replace('src/**/*.nix', 'nope/**'))
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'DEAD RULE GLOB')
-        self.assertIn("'nope/**'", f[0].message)
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'DEAD RULE GLOB')
+        self.assertIn("'nope/**'", findings[0].message)
 
     def test_untracked_match_is_dead(self):
-        # On disk but not in git: clones never see it, so the rule would
-        # never load where it matters.
+        # The file is on disk but not in git, so it is missing from every
+        # clone, and the rule would never load there.
         self.write('src/other.nix', '{ }\n')
         self.write('.agents/rules/good.md',
                    GOOD.replace('src/**/*.nix', 'src/other.nix'))
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['DEAD RULE GLOB'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['DEAD RULE GLOB'])
 
     def test_unlisted_rule(self):
         self.write('AGENTS.md', 'nothing here\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNLISTED RULE'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNLISTED RULE'])
 
     def test_missing_pointer_is_one_finding(self):
         (self.root / 'AGENTS.md').unlink()
@@ -75,28 +79,40 @@ class Rules(Tree):
 
     def test_no_frontmatter(self):
         self.write('.agents/rules/good.md', '# just prose\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['RULE FRONTMATTER'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['RULE FRONTMATTER'])
 
     def test_empty_paths(self):
         self.write('.agents/rules/good.md', '---\npaths:\n---\n\n# r\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['RULE FRONTMATTER'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['RULE FRONTMATTER'])
 
     def test_unknown_field(self):
         self.write('.agents/rules/good.md',
                    '---\npaths:\n  - "src/**/*.nix"\ndescription: d\n---\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['RULE FRONTMATTER'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['RULE FRONTMATTER'])
 
     def test_dir_and_pointer_are_configurable(self):
         self.write('docs/rules/x.md',
                    GOOD.replace('src/**/*.nix', 'src/**/*.nix'))
         self.write('GUIDE.md', 'see `docs/rules/x.md`\n')
         self.write('.agents/rules/good.md', GOOD)
-        f = self.findings({'rules': {'dir': 'docs/rules',
-                                     'pointer': 'GUIDE.md'}})
-        self.assertEqual(f, [])
+        findings = self.findings({'rules': {'dir': 'docs/rules',
+                                            'pointer': 'GUIDE.md'}})
+        self.assertEqual(findings, [])
+
+    def test_a_finding_names_its_line_in_the_frontmatter(self):
+        self.write('.agents/rules/good.md',
+                   '---\npaths:\n\n  - "src/**"\n  - bare\n  - "nope/**"\n'
+                   '---\n')
+        self.assertEqual(
+            [(finding.tag, finding.path) for finding in self.findings()],
+            [('RULE FRONTMATTER', '.agents/rules/good.md:5'),
+             ('DEAD RULE GLOB', '.agents/rules/good.md:6')])
 
 
 if __name__ == '__main__':

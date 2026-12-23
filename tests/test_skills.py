@@ -1,5 +1,7 @@
-"""skills: mention-vs-directory, both word orders, and the deliberate
-narrowness of what counts as a mention."""
+"""skills: mentions compared with the skill directories, in both word
+orders, and text that is not a mention."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import skills
@@ -23,12 +25,13 @@ class Skills(Tree):
     def test_unknown_skill(self):
         self.write('docs/guide.md', 'use skill `wiki-sync` or `ship-lint` '
                                     'skill.\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertIn("'ship-lint'", f[0].message)
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertIn("'ship-lint'", findings[0].message)
 
     def test_plain_backtick_name_is_not_a_mention(self):
-        # "the `name`" without the word skill is deliberately not matched.
+        # "the `name`" without the word skill is not a mention, because
+        # most backticked words are code.
         self.write('docs/guide.md', 'run `wiki-sync`.\n')
         self.assertEqual(self.findings(), [])
 
@@ -36,8 +39,9 @@ class Skills(Tree):
         import shutil
         shutil.rmtree(self.root / '.agents')
         self.write('docs/guide.md', 'skill `wiki-sync`\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNKNOWN SKILL'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN SKILL'])
 
     def test_dirs_are_configurable(self):
         self.write('skills/other/SKILL.md', 'x\n')

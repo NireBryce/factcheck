@@ -1,7 +1,6 @@
-"""history: the ghost-lesson check -- a number planted in a fixture's
-git history, removed from the index, still cited, and the shapes that
-must not read as ghosts (re-added, migrated entry-to-section, uncited,
-self-cited)."""
+"""history: a number that a commit removed from the index and a doc still
+cites is a finding. A number is not one when it was added back, moved from
+an entry to a section, is cited nowhere, or is cited only by the index."""
 import subprocess
 import unittest
 
@@ -16,7 +15,7 @@ PAGE_V1 = """# Lessons
 - **§2** [Second](l/2-second.md) — second rule.
 """
 
-CITE = 'The two-host rule is §2, and §1 grounds it.\n'
+CITE = '# Cite\n\nThe two-host rule is §2, and §1 grounds it.\n'
 
 
 def git(root, *args):
@@ -58,13 +57,15 @@ class History(Tree):
 
     def test_cited_removed_number_is_a_review_finding(self):
         sha = self.plant()
-        f = self.run_check(self.cfg_data())
-        self.assertEqual([x.tag for x in f], ['GHOST LESSON'])
-        self.assertTrue(f[0].review)
-        self.assertIn('cites §2', f[0].message)
-        self.assertIn(sha, f[0].message)
+        findings = self.run_check(self.cfg_data())
+        self.assertEqual([finding.tag for finding in findings],
+                         ['GHOST LESSON'])
+        self.assertTrue(findings[0].review)
+        self.assertIn('cites §2', findings[0].message)
+        self.assertIn(sha, findings[0].message)
         # §1 still stands; only the §2 citation is a ghost
-        self.assertIn('docs/cite.md', f[0].path)
+        self.assertTrue(findings[0].path.endswith('docs/cite.md:3'),
+                        findings[0].path)
 
     def test_readded_number_is_not_a_ghost(self):
         self.plant()
@@ -73,8 +74,8 @@ class History(Tree):
         self.assertEqual(self.run_check(self.cfg_data()), [])
 
     def test_entry_to_section_migration_is_not_a_ghost(self):
-        # The consumer's restructure: the **§N** entry shape leaves and
-        # the same number arrives as a `## N.` section, in one commit.
+        # One commit removes the **§N** entry and adds the same number as a
+        # `## N.` section, as a real consumer's restructure did.
         self.plant()
         self.write('wiki/lessons.md',
                    '# Lessons\n\n## 1. First\n\n## 2. Second\n')
@@ -108,6 +109,46 @@ class History(Tree):
         data = self.cfg_data()
         data['lessons'] = {}
         self.assertEqual(self.run_check(data), [])
+
+    def test_missing_lessons_page_is_a_finding(self):
+        self.plant()
+        data = self.cfg_data(lessons={'page': 'gone.md'})
+        self.assertEqual([(finding.tag, finding.path)
+                          for finding in self.run_check(data)],
+                         [('MISSING LESSONS PAGE', 'gone.md')])
+
+    def plant_with(self, marker, cite):
+        """The same two commits as `plant`, with `marker` before each number
+        on the index page and `cite` as the citing doc."""
+        self.plant()
+        self.write('docs/cite.md', cite)
+        page = PAGE_V1.replace('§', marker)
+        self.write('wiki/lessons.md', page)
+        commit(self.root, 'change the marker')
+        self.write('wiki/lessons.md', page.splitlines()[0] + '\n')
+        commit(self.root, 'drop every lesson')
+        return self.cfg_data(lessons={'page': 'wiki/lessons.md',
+                                      'marker': marker})
+
+    def test_configured_marker_is_read(self):
+        data = self.plant_with('L', 'See L2, not HTML2 or §1.\n')
+        findings = self.run_check(data)
+        self.assertEqual(len(findings), 1)
+        self.assertIn('cites L2,', findings[0].message)
+
+    def test_a_hash_marker_does_not_match_a_heading(self):
+        data = self.plant_with('#', '# 1. Setup\n\nThe rule is #2.\n')
+        self.assertEqual([finding.message.split(',')[0]
+                          for finding in self.run_check(data)], ['cites #2'])
+
+    def test_an_empty_marker_is_a_finding(self):
+        self.plant()
+        data = self.cfg_data(lessons={'page': 'wiki/lessons.md',
+                                      'marker': ''})
+        findings = self.run_check(data)
+        self.assertEqual([finding.tag for finding in findings],
+                         ['LESSONS MARKER'])
+        self.assertFalse(findings[0].review)
 
     def test_needs_git_like_the_other_history_readers(self):
         self.plant()

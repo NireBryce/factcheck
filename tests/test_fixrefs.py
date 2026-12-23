@@ -1,7 +1,6 @@
 """fix-refs: a throwaway git repo, a move, and what the fixer does to every
-kind of reference. Each case is one a real reorganisation hit in the repo
-the fixer came from, including the two its first pass there missed
-(`<...>` links and `$root/`-prefixed paths). Also: the CLI wiring."""
+kind of reference. The cases come from a real reorganisation of
+nixos-configs. It also tests running the fixer from the command line."""
 import pathlib
 import subprocess
 import tempfile
@@ -22,14 +21,14 @@ class Repo(unittest.TestCase):
         self.git("config", "user.email", "t@t")
         self.git("config", "user.name", "t")
 
-    def git(self, *a):
-        return subprocess.run(["git", "-C", str(self.root), *a], check=True,
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True,
                               capture_output=True, text=True).stdout
 
     def write(self, path, text):
-        f = self.root / path
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(text)
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
 
     def read(self, path):
         return (self.root / path).read_text()
@@ -52,7 +51,7 @@ class Repo(unittest.TestCase):
 
     def run_tool(self, *extra, data=None):
         mode = "dry-run" if "--dry-run" in extra else "apply"
-        pairs = [e for e in extra if e != "--dry-run"]
+        pairs = [argument for argument in extra if argument != "--dry-run"]
         rc, out = self.fixer(mode, *pairs, data=data)
         self.assertEqual(rc, 0, out)
         return out
@@ -223,9 +222,9 @@ class GitEdges(Repo):
 
     def test_not_a_repo_is_an_error(self):
         import tempfile as tf
-        with tf.TemporaryDirectory() as d:
-            rc = fixrefs.fix_refs(pathlib.Path(d),
-                                  Config(pathlib.Path(d), {}), ["apply"])
+        with tf.TemporaryDirectory() as tmp:
+            rc = fixrefs.fix_refs(pathlib.Path(tmp),
+                                  Config(pathlib.Path(tmp), {}), ["apply"])
             self.assertEqual(rc, 2)
 
 

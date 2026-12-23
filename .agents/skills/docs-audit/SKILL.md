@@ -1,6 +1,6 @@
 ---
 name: docs-audit
-description: Checks the claims in the README, AGENTS.md, skills and wiki against the code with read-only subagents, then verifies and applies the corrections.
+description: Checks the claims in the README, book, AGENTS.md, skills and wiki against the code with read-only subagents, then verifies and applies the corrections.
 when_to_use: Asked to audit, fact-check or verify the docs, a section of them, or find stale or wrong docs.
 ---
 
@@ -9,15 +9,15 @@ when_to_use: Asked to audit, fact-check or verify the docs, a section of them, o
 ## Applies to
 
 You are asked to check that some or all of the documentation says what
-the code does. That covers `README.md` (the hand-written cells of the
-checks table, config keys, examples, and design notes), `AGENTS.md`,
+the code does. That covers `README.md`, `book/src/*.md` (the hand-written cells of the
+checks tables, config keys and examples), `AGENTS.md`,
 `.agents/skills/*/SKILL.md`, `.agents/rules/*.md`, `wiki/**/*.md`,
 `.github/pull_request_template.md`, and the docstrings those documents
 rely on. Use something else for:
 
 | request | what to do |
 |---|---|
-| a doc that your own change made out of date | fix it in that change (AGENTS.md, "A change that makes the README stale") |
+| a doc that your own change made out of date | fix it in that change (AGENTS.md, "A change that makes the README or the book stale") |
 | shorter or tighter prose | skill `trim-docs` |
 | links, anchors, skill mentions, generated rows | `scripts/check` (these are checked mechanically) |
 | how to write a fact so it stays accurate | skill `fact-hygiene` |
@@ -29,8 +29,8 @@ exist, the skills named are real, and the checks table matches the
 registry. It says nothing about whether a hand-written cell correctly
 describes what a check enforces, whether a config key is still read, or
 whether a command in a skill still works. Those are what this audit
-looks for (nixos-configs §1: a checker that reports success has not
-been tested).
+looks for, because a checker that reports success may be unable to
+detect the problem.
 
 ## Why the subagents only read
 
@@ -38,8 +38,7 @@ Subagents that only read cannot conflict over a file. Every correction
 then goes through one person or agent who checks it against the source,
 and a mistaken finding costs one line of triage instead of a bad edit.
 Subagents do report errors that aren't there, so treat each finding as
-a hypothesis until someone has read the line it cites (nixos-configs
-§51).
+a hypothesis until someone has read the line it cites.
 
 ## Steps
 
@@ -57,8 +56,7 @@ a hypothesis until someone has read the line it cites (nixos-configs
 3. **Divide the docs into groups.** List the docs and assign each to
    exactly one subagent, aiming for two to three thousand words per
    subagent (measured with `wc -w`). A subagent given more tends to
-   check the prose against other prose instead of against the code. The
-   README is one subagent's whole share. Give a wiki page, its
+   check the prose against other prose instead of against the code. `book/src/checks.md` is one subagent's whole share. Give a wiki page, its
    `-for-agents` sibling and its history companion page to the same
    subagent. Give the owner of `wiki/concepts/` the relevance pass of
    skill `wiki-concepts` (`wiki/meta/scripts/concepts.py review --all`)
@@ -102,15 +100,15 @@ a hypothesis until someone has read the line it cites (nixos-configs
      the docstring or comment, if it is in a file the audit is already
      changing (skill `boyscouting`); otherwise propose the fix.
    - The code has a defect (a check that can never fail, or a default
-     the README promises but the code doesn't apply): use skill
+     the book promises but the code doesn't apply): use skill
      `propose-issue`. Describe the current behaviour in the doc, so the
      doc doesn't become wrong when the fix lands.
    - The repository cannot answer the question: mark the claim as
      unverified (skill `fact-hygiene`). Don't guess.
 8. **Apply the corrections together**, each traceable to a line of
-   source. Edit a hand-written cell of the README checks table in place;
+   source. Edit a hand-written cell of a checks table in the book in place;
    a generated cell is fixed in the registry or not at all (then run
-   `python3 -m factcheck fix-generated README.md`). For a corrected wiki
+   `python3 -m factcheck fix-generated book/src/checks.md`). For a corrected wiki
    page, update its date and its sibling (skill `wiki-sync`). Run
    `scripts/check`, commit with a `docs:` prefix, and land it with skill
    `ship` if asked to.

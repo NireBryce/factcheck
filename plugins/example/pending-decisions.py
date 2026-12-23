@@ -1,7 +1,6 @@
-"""Example factcheck plugin: flags occurrences of a configured marker
-pattern in the docs scope -- the smallest real shape of a repo-specific
-check: "this project's docs make a claim shape my repo cares about; here
-is the lookup and here is the tag."
+"""Example factcheck plugin: reports each match of a configured pattern in
+the docs scope. It is about the smallest check that is useful for one repo:
+a pattern to look for and a tag to report it under.
 
 Register it by listing the file in the target repo's .agents/factcheck:
 
@@ -11,9 +10,9 @@ Register it by listing the file in the target repo's .agents/factcheck:
     [pending-decisions]
     pattern = 'DECISION-PENDING'
 
-Everything here is data and one function: the `@check` decorator does the
-rest (subcommand, place in `check`, capability declaration if you ever
-need one).
+The file holds a few constants and one function. The `@check` decorator
+makes the function a subcommand and part of `factcheck check`, and its
+`needs` argument can name an external tool the check requires.
 """
 import re
 
@@ -25,13 +24,13 @@ from factcheck.registry import check
 def check_pending_decisions(root, cfg):
     pattern = cfg.section('pending-decisions').get('pattern')
     if not pattern:
-        return []  # not configured: the check is a no-op, not a finding
+        return []  # with no pattern set, the check reports nothing
     rx = re.compile(pattern)
     findings = []
     for path in cfg.scope('docs'):
-        for m in rx.finditer(path.read_text()):
+        for match in rx.finditer(path.read_text()):
             findings.append(Finding(
                 'PENDING DECISION', str(path),
-                f"'{m.group(0)}' marks an undecided claim -- resolve it or "
-                f"drop the marker"))
+                f"'{match.group(0)}' marks an undecided claim -- resolve it "
+                f"or drop the marker"))
     return findings

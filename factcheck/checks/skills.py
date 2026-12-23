@@ -1,12 +1,11 @@
 """skills: every "skill `name`" / "`name` skill" mention in the docs scope
-against real skill directories -- same shape and motivation as `recipes`,
-for a skill rename instead of a recipe rename. Plain "the `name`" is
-not matched: most backtick tokens in prose are code
-identifiers, and the word "skill" right next to the backticks is what
-distinguishes a skill mention from one."""
+names a skill directory that exists. Renaming a skill leaves the old name
+in the docs, and this check reports it. A backticked name without the word
+"skill" next to it is not read, because most backticked words in prose are
+code identifiers."""
 import re
 
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..registry import check
 from ..textfile import read_text
 
@@ -21,10 +20,11 @@ def skill_dirs(root, cfg):
     shape)."""
     dirs = cfg.section('skills').get('dirs', ['.agents/skills'])
     real = {}
-    for d in dirs:
-        sd = root / d
+    for name in dirs:
+        sd = root / name
         if sd.is_dir():
-            real.update({p.name: p for p in sd.iterdir() if p.is_dir()})
+            real.update({entry.name: entry for entry in sd.iterdir()
+                         if entry.is_dir()})
     return real, dirs
 
 
@@ -43,10 +43,11 @@ def check_skills(root, cfg):
 
     findings = []
     for path in cfg.scope('docs'):
-        for match in SKILL_MENTION.finditer(read_text(path)):
+        text = read_text(path)
+        for match in SKILL_MENTION.finditer(text):
             name = match.group(1) or match.group(2)
             if name not in real:
                 findings.append(Finding(
-                    'UNKNOWN SKILL', str(path),
+                    'UNKNOWN SKILL', at_line(path, text, match.start()),
                     f"'{name}' {unknown_skill_where(name, dirs)}", see=SEE))
     return findings

@@ -1,7 +1,6 @@
-"""Scope resolution: globs, excludes, dedupe, and the two walker rules
-(no symlinks, nothing under .git) that exist because scanning the wrong
-files produced real false findings in the ancestor tool; plus where the
-config file is looked for."""
+"""Scope resolution: globs, excludes, dedupe, and the two rules for walking
+the tree (no symlinks, nothing under .git), plus where the config file is
+looked for."""
 import os
 import unittest
 from unittest import mock
@@ -17,21 +16,23 @@ class Scopes(Tree):
         self.write('docs/b.md')
         self.write('AGENTS.md')
         cfg = Config(self.root, {'scopes': {'docs': ['docs/*.md', 'AGENTS.md']}})
-        rels = [p.name for p in cfg.scope('docs')]
+        rels = [path.name for path in cfg.scope('docs')]
         self.assertEqual(rels, ['AGENTS.md', 'a.md', 'b.md'])
 
     def test_doublestar_includes_top_level_files(self):
         self.write('wiki/top.md')
         self.write('wiki/sub/nested.md')
         cfg = Config(self.root, {'scopes': {'pages': ['wiki/**/*.md']}})
-        rels = [p.relative_to(self.root).as_posix() for p in cfg.scope('pages')]
+        rels = [path.relative_to(self.root).as_posix()
+                for path in cfg.scope('pages')]
         self.assertEqual(rels, ['wiki/sub/nested.md', 'wiki/top.md'])
 
     def test_symlinks_are_never_returned(self):
         self.write('real.md')
         (self.root / 'link.md').symlink_to(self.root / 'real.md')
         cfg = Config(self.root)
-        self.assertEqual([p.name for p in cfg.scope('docs')], ['real.md'])
+        self.assertEqual([path.name for path in cfg.scope('docs')],
+                         ['real.md'])
 
     def test_without_symlinks_drops_linked_files_and_directories(self):
         self.write('docs/a.md', '')
@@ -48,11 +49,11 @@ class Scopes(Tree):
         self.write('.git/objects/xx.md')
         self.write('docs/a.md')
         cfg = Config(self.root, {'scopes': {'docs': ['**/*.md']}})
-        self.assertEqual([p.name for p in cfg.scope('docs')], ['a.md'])
+        self.assertEqual([path.name for path in cfg.scope('docs')], ['a.md'])
 
     def test_the_walk_does_not_enter_git(self):
-        # A repository's history lives under .git; walking it and
-        # filtering afterwards made every scope cost a walk of all of it.
+        # A repository's history is under .git, so walking into it would
+        # make every scope slow.
         self.write('.git/objects/ab/cdef')
         self.write('docs/a.md')
         visited = []
@@ -79,7 +80,7 @@ class Scopes(Tree):
     def test_dedupe_and_sort(self):
         self.write('a.md')
         cfg = Config(self.root, {'scopes': {'docs': ['a.md', '**/*.md']}})
-        self.assertEqual([p.name for p in cfg.scope('docs')], ['a.md'])
+        self.assertEqual([path.name for path in cfg.scope('docs')], ['a.md'])
 
     def test_unknown_scope_is_empty(self):
         cfg = Config(self.root)
@@ -97,8 +98,8 @@ class Excludes(Tree):
         cfg = Config(self.root, {'scopes': {
             'docs': ['**/*.md'],
             'docs-exclude': ['docs/generated/**']}})
-        rels = [p.relative_to(self.root).as_posix()
-                for p in cfg.scope('docs')]
+        rels = [path.relative_to(self.root).as_posix()
+                for path in cfg.scope('docs')]
         self.assertEqual(rels, ['README.md', 'docs/keep.md'])
 
     def test_global_exclude_hits_every_scope(self):
@@ -108,9 +109,10 @@ class Excludes(Tree):
             'exclude': ['docs/generated/**'],
             'docs': ['**/*.md'],
             'pages': ['docs/**/*.md']}})
-        self.assertEqual([p.name for p in cfg.scope('docs')],
+        self.assertEqual([path.name for path in cfg.scope('docs')],
                          ['README.md', 'keep.md', 'other.md'])
-        self.assertEqual([p.name for p in cfg.scope('pages')], ['keep.md'])
+        self.assertEqual([path.name for path in cfg.scope('pages')],
+                         ['keep.md'])
 
     def test_exclude_wins_over_include(self):
         self.write('a.md')
@@ -119,13 +121,13 @@ class Excludes(Tree):
         self.assertEqual(cfg.scope('docs'), [])
 
     def test_exclude_leaves_the_walker_rules_alone(self):
-        # An exclude is a claim about paths, not a licence to rescan
-        # symlinks or .git.
+        # Setting an exclude must not bring symlinks or .git back in.
         self.write('real.md')
         self.write('.git/objects/xx.md')
         (self.root / 'link.md').symlink_to(self.root / 'real.md')
         cfg = Config(self.root, {'scopes': {'docs': ['**/*.md']}})
-        self.assertEqual([p.name for p in cfg.scope('docs')], ['real.md'])
+        self.assertEqual([path.name for path in cfg.scope('docs')],
+                         ['real.md'])
 
     def test_brace_alternation_and_literal_brackets(self):
         self.write('docs/a.md')
@@ -133,7 +135,7 @@ class Excludes(Tree):
         self.write('docs/c[1].md')
         cfg = Config(self.root, {'scopes': {
             'docs': ['docs/{a,b}.md']}})
-        self.assertEqual(sorted(p.name for p in cfg.scope('docs')),
+        self.assertEqual(sorted(path.name for path in cfg.scope('docs')),
                          ['a.md', 'b.md'])
 
 

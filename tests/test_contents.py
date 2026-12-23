@@ -1,6 +1,8 @@
-"""contents + the fix-contents fixer: staleness, the missing-block half
-(the one whose absence once hid a deletion), exemptions, and the fixer's
-entry-run replacement guarantee (entries at any indentation, prose kept)."""
+"""contents + the fix-contents fixer: a stale block, a missing block,
+exemptions, and what the fixer replaces (entries at any indentation) and
+keeps (prose)."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.bundled.contents import (
@@ -124,8 +126,7 @@ class FixContents(Tree):
                          '## One\n\n## Two\n')
 
     def test_replaces_only_the_bullet_run(self):
-        # The NEXT_HEADING-span version of this fixer once deleted the
-        # prose under the block; bullet-only replacement must keep it.
+        # The fixer replaces the list only and keeps the prose under it.
         self.write('wiki/p.md',
                    '# P\n\n## Contents\n\n- [Stale](#stale)\n\n'
                    'kept prose\n\n## Real\n')
@@ -136,10 +137,8 @@ class FixContents(Tree):
         self.assertNotIn('Stale', text)
 
     def test_indented_entries_are_replaced_too(self):
-        # A hand-written indented entry for a `###` heading used to
-        # survive the rewrite -- only unindented bullet lines were
-        # consumed -- leaving the section listed twice and the page
-        # reading as STALE CONTENTS afterwards.
+        # The fixer also replaces a hand-written indented entry for a `###`
+        # heading, so the page has no STALE CONTENTS finding afterwards.
         self.write('wiki/p.md',
                    '# P\n\n## Contents\n\n'
                    '- [Alpha](#alpha)\n  - [Alpha One](#alpha-one)\n'
@@ -154,8 +153,8 @@ class FixContents(Tree):
             '## Alpha\n\n### Alpha One\n\n## Beta\n')
 
     def test_prose_between_block_and_next_heading_is_kept(self):
-        # The indented-entry rule must not grow into replacing everything
-        # up to the next heading, which once deleted prose after the block.
+        # Replacing indented entries must not delete the prose between the
+        # block and the next heading.
         self.write('wiki/p.md',
                    '# P\n\n## Contents\n\n'
                    '- [One](#one)\n  - [One A](#one-a)\n\n'

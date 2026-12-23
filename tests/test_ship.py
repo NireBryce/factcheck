@@ -1,9 +1,10 @@
 """scripts/ship.py against a fake `gh` on PATH, in throwaway repos with a
-bare `origin`: the gate, land's merge and cleanup, pr's push and body
-check, commit's pathspec, branch refusal and trailer handling, and each's
-per-commit run. Nothing here talks to GitHub. The fake gh answers from a
-JSON state file and, on `pr merge`, does what GitHub would: moves origin's
-experimental to the PR head and (delete-on-merge) deletes the remote branch.
+bare `origin`: the checks before a merge, `land`'s merge and cleanup,
+`pr`'s push and body check, `commit`'s paths, refused branches and
+trailers, and `each`'s run on every commit. Nothing here talks to GitHub.
+The fake gh answers from a JSON state file and, on `pr merge`, does what
+GitHub would: moves origin's experimental to the PR head and
+(delete-on-merge) deletes the remote branch.
 
 Adapted from nixos-configs' .agents/scripts/test_ship.py."""
 
@@ -65,7 +66,8 @@ sys.exit("fake gh: unhandled " + " ".join(a))
 
 
 def git_env(**extra):
-    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env = {key: value for key, value in os.environ.items()
+           if not key.startswith('GIT_')}
     env.update(GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
                GIT_COMMITTER_NAME='t',
                GIT_COMMITTER_EMAIL='t@example.invalid',
@@ -192,23 +194,25 @@ class GateTest(unittest.TestCase):
 
     def test_fork_head_refused(self):
         problems = ship.gate_problems(self.gate_data(isCrossRepository=True))
-        self.assertTrue(any('another repository' in p for p in problems),
+        self.assertTrue(any('another repository' in problem
+                            for problem in problems),
                         problems)
 
     def test_unknown_origin_counts_as_fork(self):
         pr_data = self.gate_data()
         del pr_data['isCrossRepository']
-        self.assertTrue(any('another repository' in p
-                            for p in ship.gate_problems(pr_data)))
+        self.assertTrue(any('another repository' in problem
+                            for problem in ship.gate_problems(pr_data)))
 
     def test_protected_or_base_head_refused(self):
         for name in ('experimental', 'main', 'master', None):
             problems = ship.gate_problems(self.gate_data(headRefName=name))
-            self.assertTrue(any('protected or the same as the base' in p
-                                for p in problems), (name, problems))
+            self.assertTrue(any('protected or the same as the base' in problem
+                                for problem in problems), (name, problems))
         problems = ship.gate_problems(
             self.gate_data(headRefName='release', baseRefName='release'))
-        self.assertTrue(any('same as the base' in p for p in problems))
+        self.assertTrue(any('same as the base' in problem
+                            for problem in problems))
 
     def test_not_open_is_the_only_problem(self):
         problems = ship.gate_problems(
@@ -255,7 +259,7 @@ class ReadyTest(Base):
                        status_seq=['UNKNOWN', 'UNKNOWN', 'CLEAN'])
         result = self.ship('ready', '7')
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(sum('pr view' in c for c in self.calls()), 3)
+        self.assertEqual(sum('pr view' in call for call in self.calls()), 3)
 
     def test_stacked_prs_unlistable_noted(self):
         oid = self.feature(self.repo)
@@ -275,7 +279,8 @@ class ReadyTest(Base):
 
 class LandTest(Base):
     def merges(self):
-        return [c for c in self.calls() if c.startswith('gh pr merge')]
+        return [call for call in self.calls()
+                if call.startswith('gh pr merge')]
 
     def test_single_checkout(self):
         oid = self.feature(self.repo)
@@ -291,7 +296,7 @@ class LandTest(Base):
 
     def test_head_moved_since_ready_is_refused(self):
         # ready showed `shown`; a push then moved the PR head to `pushed`.
-        # land must refuse rather than merge the unseen commit.
+        # land must refuse, because the user has not seen that commit.
         shown = self.feature(self.repo)
         commit(self.repo, 'late')
         git(self.repo, 'push', '-q', 'origin', 'feat/x')
@@ -597,7 +602,8 @@ class PrTest(Base):
             commit(self.repo, f'p{index}')
 
     def creates(self):
-        return [c for c in self.calls() if c.startswith('gh pr create')]
+        return [call for call in self.calls()
+                if call.startswith('gh pr create')]
 
     def test_pushes_and_opens(self):
         self.set_state({})

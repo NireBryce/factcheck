@@ -1,23 +1,25 @@
 """factcheck: checks the claims a project's documentation makes against the
 repository it documents.
 
-Docs go out of date without any error: a rename, a deleted file or a
-changed config leaves the prose that describes it as it was, and nothing
-reports the difference. factcheck extracts structured,
-checkable facts from markdown (link targets, recipe mentions, page
-conventions, set-claims like "enrolls host X") and compares them against
-reality (the filesystem, a justfile, plugin-provided sources).
+When a rename, a deleted file or a changed config makes a doc wrong, git
+and the markdown renderer give no error. factcheck reports many of these
+mistakes: it extracts structured, checkable facts from markdown (link
+targets, recipe mentions, page conventions, set-claims like "enrolls host
+X") and compares them against reality (the filesystem, a justfile,
+plugin-provided sources).
 
 Layout:
 
-- `registry`   the `@check` registry; registration is the subcommand table
+- `registry`   the `@check` registry, which is also the subcommand table
 - `findings`   the Finding model: tags, soft REVIEW findings, see-advice
+- `report`     the two layouts a run's findings print in
 - `config`     the config file (.agents/factcheck): file scopes, per-check bindings, plugins
 - `mdcore`     markdown mechanics: fences, headings, GitHub slugs
 - `checks`     the built-in checks
 - `bundled`    bundled plugins: shipped checks a config turns on by name
 - `plugins`    loading out-of-tree check modules, which register via `@check`
 - `fixers`     the `@fixer` registry: commands that rewrite files
+- `pintool`    the `pin-gen` and `pin-show` commands
 - `textfile`   `read_text`, the UTF-8 reader checks and plugins use
 - `testing`    helpers for testing a check, shared with plugin tests
 - `gitfiles`   the list of git-tracked files
@@ -29,8 +31,8 @@ Layout:
 The public plugin API is `findings`, `registry`, `fixers`, `mdcore`,
 `textfile` and `testing`; a changed signature there breaks consumers.
 
-Runs on the standard library alone (3.11+), from a checkout, with no
-install step, so it can run in git hooks and CI without a package
-manager.
+factcheck needs only the standard library (Python 3.11+) and runs from a
+checkout with no install step, so it can run in git hooks and CI without a
+package manager.
 """
-__version__ = '0.2.0'
+__version__ = '0.3.0'

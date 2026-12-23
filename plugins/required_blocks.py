@@ -2,9 +2,9 @@
 near its top.
 
 The `blocks` check keeps each copy of a library block identical to the
-library file, but it says nothing about a file that has no copy at all.
-This check closes that gap for blocks that must be on every page of a
-set, such as this repository's notice that an LLM wrote the page.
+library file, but it does not report a file that has no copy. This check
+does, for blocks that must be on every page of a set, such as this
+repository's notice that an LLM wrote the page.
 
     [required-blocks.llm-notice]
     scope = "llm-notice"            # the files that must carry the block
@@ -16,15 +16,16 @@ Its start marker must come before any other text: only blank lines, the
 page's `# ` title and lines matching an `above` pattern may precede it,
 or the finding is BLOCK POSITION. The scope is an ordinary `[scopes]`
 entry, so `<scope>-exclude` and symlink skipping work as for any check.
-A scope that matches no file is a finding, so a wrong glob does not pass
-by checking nothing. Fixture tests: tests/test_required_blocks.py.
+A scope that matches no file is a finding, because a wrong glob would
+otherwise turn the check off with no message. Fixture tests:
+tests/test_required_blocks.py.
 """
 import re
 
 from factcheck.findings import Finding
 from factcheck.markers import MarkerError, scan
 from factcheck.registry import check
-from factcheck.textfile import read_text
+from factcheck.textfile import read_text, split_lines
 
 SEE = ("copy the block's markers and text from the block library to the "
        "top of the page, then run `factcheck fix-blocks <page>`")
@@ -43,7 +44,7 @@ def _problem(path, name, above):
                        f"no block {name!r}; every file of this scope "
                        f"carries it", see=SEE)
     start_line = blocks[name][0] - 1
-    for number, line in enumerate(text.splitlines()[:start_line - 1], 1):
+    for number, line in enumerate(split_lines(text)[:start_line - 1], 1):
         allowed = (not line.strip() or line.startswith('# ')
                    or any(pattern.search(line) for pattern in above))
         if not allowed:

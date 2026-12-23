@@ -1,28 +1,28 @@
 """Markdown link-target parsing.
 
 A link inside code is not a link: GitHub renders ``[t](x.md)`` in a code
-span, and every line of a fenced block, as literal text. So link
-matching runs on `prose(text)`, which blanks both while keeping every
-offset and line number, never on the raw text.
+span, and every line of a fenced block, as literal text. So links are
+matched on `prose(text)`, which blanks both and keeps every offset and line
+number.
 """
 import re
 
 from . import fences
 
-# `[text](target)` -- the target only; `text` isn't checked against anything.
+# `[text](target)`; group 1 is the target.
 MD_LINK = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
 
-# A code span, CommonMark's way: a run of N backticks, then content, then a
-# run of exactly N backticks (a longer or shorter run inside is content).
-# The content may wrap a line but not cross a blank line, which ends the
-# paragraph. A backslash-escaped backtick opens nothing.
+# A code span, by CommonMark's rule: a run of N backticks, then content,
+# then a run of exactly N backticks (a longer or shorter run inside is
+# content). The content may wrap a line but not cross a blank line, which
+# ends the paragraph. A backslash-escaped backtick opens nothing.
 CODE_SPAN = re.compile(
     r'(?<![`\\])(?P<run>`+)(?!`)(?P<body>(?:(?!\n[ \t]*\n).)+?)'
     r'(?<!`)(?P=run)(?!`)', re.S)
 
 
-def _blank(m):
-    return re.sub(r'[^\n]', ' ', m.group(0))
+def _blank(match):
+    return re.sub(r'[^\n]', ' ', match.group(0))
 
 
 def prose(text):

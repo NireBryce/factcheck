@@ -7,7 +7,7 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 <!-- /block:llm-notice -->
 
 This chapter explains the terms factcheck's output and config use. Each
-section ends with a link to the README section that lists every option.
+section ends with a link to the reference chapter that lists every option.
 
 ## A run, from start to finish
 
@@ -58,9 +58,8 @@ three groups:
 - **Plugins** are Python files in your own repository, for checks that
   only make sense there. `[plugins] load` lists them.
 
-The README's [checks table](../../README.md#the-checks) and
-[bundled plugins table](../../README.md#bundled-plugins) list every
-check with what it tests and the settings it reads.
+The [checks table](checks.md) and
+[bundled plugins table](bundled-plugins.md) list every check with what it tests and the settings it reads.
 
 ## Scopes
 
@@ -78,14 +77,14 @@ whether git tracks it or not, so a dependency directory such as
 `node_modules` is read too unless an exclude removes it. factcheck never
 reads a symlink or anything under `.git`, so a `README.md` that is a
 symlink to another page is not read twice.
-[Quickstart](../../README.md#quickstart) in the README shows the scope
-settings, including excludes.
+[Scopes and the config file](setting-up.md#scopes-and-the-config-file)
+shows the scope settings, including excludes.
 
 ## Findings and exit statuses
 
-A finding is one line: a tag in capitals, the file that makes the claim
-(with a line number when the check has one), and a message. A finding is
-one of two kinds:
+A finding has a tag in capitals, the file that makes the claim (with a
+line number when the check has one), and a message. A finding is one of two
+kinds:
 
 - A **hard finding** reports a claim the check has found to be wrong,
   such as a link to a file that does not exist. Any hard finding makes the run
@@ -100,8 +99,7 @@ finding. Status 2 means factcheck could not run as asked: an unknown
 command or flag, a config file that is not valid TOML, a plugin path that
 names no file, a file a check reads that is not UTF-8 text, or a
 directory that is not a git checkout. The message
-says which. [Findings](../../README.md#findings) in the README lists every
-cause.
+says which. [Findings and exit statuses](findings.md) lists every cause.
 
 A check that needs a program the machine lacks, such as `issue-refs`,
 which calls `gh`, is skipped with a line that says so. `--skip=a,b`
@@ -112,8 +110,8 @@ both places, so a misspelled name is reported instead of being ignored.
 ## Fixers
 
 A fixer rewrites files instead of reporting on them. `check` never runs
-a fixer. You run one by name, with the arguments the README's checks
-table lists for it; most take the files to rewrite:
+a fixer. You run one by name, with the arguments the
+[checks table](checks.md) lists for it; most take the files to rewrite:
 
 - `fix-refs` rewrites references to paths moved with `git mv`.
 - `fix-contents` rewrites a page's `## Contents` list from its headings.
@@ -135,6 +133,6 @@ The modules a plugin imports from (`factcheck.findings`,
 `factcheck.registry`, `factcheck.fixers`, `factcheck.mdcore`,
 `factcheck.textfile` and, in tests, `factcheck.testing`) are factcheck's
 public API.
-[Plugins](../../README.md#plugins) in the README documents them, and the
+[Plugin API](plugin-api.md) documents them, and the
 wiki's [plugin guide](../../wiki/guides/writing-a-plugin.md) walks
 through writing and testing one.

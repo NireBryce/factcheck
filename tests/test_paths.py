@@ -29,10 +29,11 @@ class Paths(Tree):
             '`../docs/guide.md`, `./docs/guide.md`\n'), [])
 
     def test_missing_and_untracked_are_review_findings(self):
-        f = self.findings('see `checks/gone.py`\nand `untracked.py`\n')
-        self.assertEqual([(x.path, x.review) for x in f],
+        findings = self.findings('see `checks/gone.py`\nand `untracked.py`\n')
+        self.assertEqual([(finding.path, finding.review)
+                          for finding in findings],
                          [('README.md:1', True), ('README.md:2', True)])
-        self.assertIn('`checks/gone.py`', f[0].message)
+        self.assertIn('`checks/gone.py`', findings[0].message)
 
     def test_partial_segment_does_not_match(self):
         # `inks.py` is a suffix of the string but not of a path segment.
@@ -51,9 +52,9 @@ class Paths(Tree):
     def test_a_line_number_after_the_name_is_dropped(self):
         self.assertEqual(self.findings(
             '`checks/links.py:12` and `checks/links.py:3-9`\n'), [])
-        f = self.findings('`checks/gone.py:12`\n')
-        self.assertEqual(len(f), 1)
-        self.assertIn('`checks/gone.py`', f[0].message)
+        findings = self.findings('`checks/gone.py:12`\n')
+        self.assertEqual(len(findings), 1)
+        self.assertIn('`checks/gone.py`', findings[0].message)
 
     def test_fenced_code_is_skipped(self):
         self.assertEqual(self.findings('```\n`gone.py`\n```\n'), [])
@@ -73,6 +74,7 @@ class Paths(Tree):
 class NotARepo(Tree):
     def test_reports_once_instead_of_crashing(self):
         self.write('README.md', '`gone.py`\n')
-        f = paths.check_paths(self.root, self.cfg(ON))
-        self.assertEqual([(x.tag, x.review) for x in f],
+        findings = paths.check_paths(self.root, self.cfg(ON))
+        self.assertEqual([(finding.tag, finding.review)
+                          for finding in findings],
                          [('PATHS NEEDS GIT', True)])

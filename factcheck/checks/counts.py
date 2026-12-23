@@ -1,19 +1,18 @@
 """counts: prose count claims ("all five hosts", "two of the three NixOS
 hosts") against actual counts.
 
-A change to the roster leaves the prose that counts it as it was, and
-nothing reports the difference, so the check extracts the claim shapes
-and compares them to a *counter*: a registered Python function (from a
-plugin, e.g. a roster parser) or a config-declared value (`total = 5`,
-or `{ glob = "..." }` counting files). The claim shapes are the general
-part: "all N <thing>", "all N <class> <thing>", "M of the N <class>
-<thing>" -- with the class scoping, and with "all" or "of the" required,
-which keeps historical prose ("three hosts were removed") out of
-scope."""
+Someone who adds a host to the roster can leave the old number in the
+prose, and git does not compare the two. This check does: it extracts the
+claim shapes and compares them to a *counter*: a registered Python
+function (from a plugin, e.g. a roster parser) or a config-declared value
+(`total = 5`, or `{ glob = "..." }` counting files). It reads three claim
+shapes: "all N <thing>", "all N <class> <thing>" and "M of the N <class>
+<thing>". A claim must contain "all" or "of the", so a sentence about the
+past such as "three hosts were removed" is not read as one."""
 import re
 
 from ..config import without_symlinks
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..registry import check
 from ..textfile import read_text
 
@@ -22,8 +21,8 @@ NUMWORD = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6,
            'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11,
            'twelve': 12}
 
-# name -> fn(root, cfg) -> int, from plugins. Config-declared counters
-# (static ints, {glob = ...}) need no registration.
+# name -> fn(root, cfg) -> int. Plugins add to it. A counter declared in
+# the config (an integer, or {glob = ...}) is not in this table.
 COUNTERS = {}
 
 
@@ -36,17 +35,20 @@ def register_counter(name):
 
 
 def _claim_patterns(noun, classes):
-    def w(word):
+    def quoted(word):
         return re.escape(word)
-    cls = '|'.join(w(c) for c in classes)
+    cls = '|'.join(quoted(name) for name in classes)
     return [
         # "all five hosts", "all 4 hosts" -> the total counter
-        (re.compile(rf'\ball ({NUM}) {w(noun)}\b', re.I), 'total'),
+        (re.compile(rf'\ball ({NUM}) {quoted(noun)}\b', re.I), 'total'),
         # "all three nixos hosts" -> that class's counter
-        (re.compile(rf'\ball ({NUM}) ({cls}) {w(noun)}\b', re.I), 'class'),
-        # "Two of the three nixos hosts" -> M only checked against N; N
-        # against the class (what M counts is claim-specific prose)
-        (re.compile(rf'\b({NUM}) of the ({NUM}) ({cls}) {w(noun)}\b', re.I),
+        (re.compile(rf'\ball ({NUM}) ({cls}) {quoted(noun)}\b', re.I),
+         'class'),
+        # "Two of the three nixos hosts" -> N is compared with that class's
+        # counter. M is only required not to exceed N, because no counter
+        # says what M counts.
+        (re.compile(rf'\b({NUM}) of the ({NUM}) ({cls}) {quoted(noun)}\b',
+                    re.I),
          'of-class'),
     ]
 
@@ -56,8 +58,8 @@ def _num(word):
 
 
 def _counter_value(name, root, cfg):
-    # Config declares win over registered plugins: an explicit number in
-    # the config file is the repo's word over whatever a plugin guesses.
+    # A counter declared in the config wins over a plugin's counter of the
+    # same name, because the config value was written for this repo.
     declared = cfg.section('counts').get('counters', {}).get(name)
     if isinstance(declared, int):
         return declared
@@ -72,22 +74,26 @@ def _counter_value(name, root, cfg):
        reads={'counts': ('noun', 'classes', 'source', 'counters',
                          'total-counter', '*-counter')})
 def check_counts(root, cfg):
-    s = cfg.section('counts')
-    noun = s.get('noun', 'hosts')
-    classes = [c.lower() for c in s.get('classes', ['nixos', 'darwin'])]
-    source = s.get('source', 'hosts.nix')
-    counters = {'total': s.get('total-counter', 'total')}
-    counters.update({c: s.get(f'{c}-counter', c) for c in classes})
+    settings = cfg.section('counts')
+    noun = settings.get('noun', 'hosts')
+    classes = [class_name.lower() for class_name
+               in settings.get('classes', ['nixos', 'darwin'])]
+    source = settings.get('source', 'hosts.nix')
+    counters = {'total': settings.get('total-counter', 'total')}
+    counters.update({
+        class_name: settings.get(f'{class_name}-counter', class_name)
+        for class_name in classes})
 
-    if not (s.get('counters') or any(name in COUNTERS
+    if not (settings.get('counters') or any(name in COUNTERS
                                      for name in counters.values())):
-        # Nothing feeds the counts: the check is a no-op here, the same
-        # way recipes is on a repo with no justfile.
+        # With no counter configured or registered, there is nothing to
+        # compare the claims with, so the check reports nothing.
         return []
     values = {key: _counter_value(name, root, cfg)
               for key, name in counters.items()}
-    if any(v is None for v in values.values()):
-        missing = sorted(k for k, v in values.items() if v is None)
+    if any(value is None for value in values.values()):
+        missing = sorted(key for key, value in values.items()
+                         if value is None)
         return [Finding(
             'NO COUNTER', source,
             f"no counter for {', '.join(missing)} -- register one from a "
@@ -97,34 +103,36 @@ def check_counts(root, cfg):
     for path in cfg.scope('docs'):
         text = read_text(path)
         for rx, kind in _claim_patterns(noun, classes):
-            for m in rx.finditer(text):
-                words = [g for g in m.groups() if g is not None]
+            for match in rx.finditer(text):
+                where = at_line(path, text, match.start())
+                words = [group for group in match.groups()
+                         if group is not None]
                 if kind == 'total':
                     claimed, actual = _num(words[0]), values['total']
                     if claimed != actual:
                         findings.append(Finding(
-                            'STALE', str(path),
-                            f"'{m.group(0)}' says {claimed} {noun} but "
+                            'STALE', where,
+                            f"'{match.group(0)}' says {claimed} {noun} but "
                             f"{source} defines {actual}", sep='    '))
                 elif kind == 'class':
                     cls = words[1].lower()
                     claimed, actual = _num(words[0]), values[cls]
                     if claimed != actual:
                         findings.append(Finding(
-                            'STALE', str(path),
-                            f"'{m.group(0)}' says {claimed} {cls} {noun} "
+                            'STALE', where,
+                            f"'{match.group(0)}' says {claimed} {cls} {noun} "
                             f"but {source} defines {actual}", sep='    '))
                 else:
                     lead = _num(words[0])
                     total, cls = _num(words[1]), words[2].lower()
                     if lead > total:
                         findings.append(Finding(
-                            'STALE', str(path),
-                            f"'{m.group(0)}' -- {lead} exceeds {total}",
+                            'STALE', where,
+                            f"'{match.group(0)}' -- {lead} exceeds {total}",
                             sep='    '))
                     if total != values[cls]:
                         findings.append(Finding(
-                            'STALE', str(path),
-                            f"'{m.group(0)}' says {total} {cls} {noun} but "
+                            'STALE', where,
+                            f"'{match.group(0)}' says {total} {cls} {noun} but "
                             f"{source} defines {values[cls]}", sep='    '))
     return findings

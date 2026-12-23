@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fixture test for short_names.py: every kind of one-character name it
-exists to catch, and the names it must leave alone.
+reports, and the names it must not report.
 
 Run: python3 -m unittest tests.test_short_names
 """

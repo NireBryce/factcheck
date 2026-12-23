@@ -61,26 +61,28 @@ class HookShapedRun(unittest.TestCase):
     scratch repo standing in for the real one, and checks it after."""
 
     def test_scratch_repo_is_untouched(self):
-        with tempfile.TemporaryDirectory() as d:
-            repo = Path(d) / 'victim'
-            env = {k: v for k, v in os.environ.items()
-                   if not k.startswith('GIT_')}
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / 'victim'
+            env = {key: value for key, value in os.environ.items()
+                   if not key.startswith('GIT_')}
             env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
             subprocess.run(['git', 'init', '-q', str(repo)], env=env,
                            check=True)
             gitdir = repo / '.git'
             before = ((gitdir / 'config').read_text(),
-                      sorted(p.name for p in (gitdir / 'refs/heads').iterdir()),
+                      sorted(ref.name
+                             for ref in (gitdir / 'refs/heads').iterdir()),
                       (gitdir / 'index').exists())
             hook_env = dict(env, GIT_DIR=str(gitdir),
                             GIT_INDEX_FILE=str(gitdir / 'index'))
-            r = subprocess.run(
+            result = subprocess.run(
                 [sys.executable, '-m', 'unittest', 'tests.test_fixrefs',
                  'tests.test_rules'], cwd=ROOT, env=hook_env,
                 capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
             after = ((gitdir / 'config').read_text(),
-                     sorted(p.name for p in (gitdir / 'refs/heads').iterdir()),
+                     sorted(ref.name
+                            for ref in (gitdir / 'refs/heads').iterdir()),
                      (gitdir / 'index').exists())
             self.assertEqual(after, before)
 

@@ -13,8 +13,8 @@ This chapter lists where each topic the book touched is covered in full.
 - [Rolling out factcheck](../../wiki/guides/rolling-out-factcheck.md) in
   the wiki gives an order for turning checks on in a repository whose
   docs already exist, and what to do with the first run's findings.
-- "Using factcheck in a repository" in the
-  [README](../../README.md#using-factcheck-in-a-repository) shows how to
+- [Setting up factcheck](setting-up.md#pin-a-revision-and-run-it-automatically)
+  shows how to
   pin a revision, run factcheck from a git hook, and run it in GitHub
   Actions.
 - The README's [Status](../../README.md#status-experimental----review-findings-and-review-the-checks-before-trusting-either)
@@ -22,13 +22,11 @@ This chapter lists where each topic the book touched is covered in full.
 
 ## To look up a check or a config key
 
-- The README's [checks table](../../README.md#the-checks) and
-  [bundled plugins table](../../README.md#bundled-plugins) list every
-  check, what it tests and the settings it reads.
+- The [checks table](checks.md) and
+  [bundled plugins table](bundled-plugins.md) list every check, what it tests and the settings it reads.
 - `factcheck <check-name> --help` prints one check's usage and summary.
-- [Pins](../../README.md#pins) and
-  [Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
-  in the README are the reference for the checks the
+- [Blocks, mirrors and pins](blocks-mirrors-pins.md) is the reference for
+  the checks the
   [Keeping copies in step](keeping-copies-in-step.md) chapter uses.
   The docstring of `factcheck/genregions.py` describes generated
   regions, which [Generating a table](generating-a-table.md) uses. The
@@ -39,7 +37,7 @@ This chapter lists where each topic the book touched is covered in full.
 
 - The wiki's [plugin guide](../../wiki/guides/writing-a-plugin.md) takes
   a plugin from its first line to a fixture test.
-- [Plugins](../../README.md#plugins) in the README is the API reference.
+- [Plugin API](plugin-api.md) is the API reference.
 - [Moving a plugin into factcheck](../../wiki/guides/moving-a-plugin-into-factcheck.md)
   says when a plugin of yours belongs in factcheck and how to move it.
 - `plugins/example/pending-decisions.py` is the smallest real plugin, and

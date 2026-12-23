@@ -1,20 +1,21 @@
-"""drift: which docs have the most code change under what they cite.
+"""drift: ranks docs by how much the code they cite has changed since the
+doc was dated.
 
-Answers "where should an accuracy audit start", and nothing more: for
-each doc in the docs scope, take its date (the `dates` check's
-last-modified line, looked for in the first six lines; else, or when it
-isn't a real date, the file's last commit date), collect the repo
-paths it cites (backticked tokens and markdown-link targets that resolve
-to tracked files or directories), and count the commits that touched
-those paths strictly after that date. Markdown files are not counted as
-changes, because a doc citing a doc is not drift in the code it describes.
-A cited directory shallower than `min-dir-depth` components is skipped
-as too broad ("everything changed"), and a short name matching more than
-one tracked path is skipped as ambiguous.
+The ranking says which docs to read first in an accuracy audit. For each
+doc in the docs scope, the check takes the doc's date: the `dates` check's
+last-modified line if one of the first six lines has it with a real date,
+and otherwise the file's last commit date. It collects the repo paths the
+doc cites (backticked tokens and markdown-link targets that resolve to
+tracked files or directories) and counts the commits that touched those
+paths after that date. Markdown files are not counted as changes, because
+the check measures change in code, not in other docs. A cited directory
+shallower than `min-dir-depth` components is skipped as too broad, because
+almost any commit touches something under it, and a short name matching
+more than one tracked path is skipped as ambiguous.
 
-Every finding is REVIEW: a commit under a cited path doesn't mean the
-doc is wrong, only that it is where reading should start. The top `top`
-docs with at least `min-commits` are reported, most first. Opt-in:
+Every finding is REVIEW: a commit under a cited path doesn't mean the doc
+is wrong. The check reports up to `top` docs that have at least
+`min-commits` commits, the most changed first. It is off by default:
 
     [drift]
     enable = true
@@ -22,14 +23,12 @@ docs with at least `min-commits` are reported, most first. Opt-in:
     min-commits = 1      # below this, a doc isn't reported
     min-dir-depth = 3    # cited directories shallower than this are ignored
 
-Needs git with full history: outside a checkout, or in a shallow clone
-(CI's default checkout), it reports that once instead of a silent or
-truncated count. One `git log --name-only` pass for the whole repo. A
-commit on the doc's own date isn't counted, since dates have no time.
+The check needs git with full history. Outside a checkout, or in a shallow
+clone (CI's default checkout), it reports one finding saying so instead of
+a count that is missing or too low. A commit on the doc's own date isn't
+counted, because the date has no time of day.
 
-Generalized from the doc_drift.py and docscope.py helpers of the repo
-factcheck was extracted from, where it ranked the docs for a whole-repo
-accuracy audit.
+Generalized from nixos-configs' doc_drift.py and docscope.py helpers.
 """
 import re
 import subprocess
@@ -50,14 +49,15 @@ SEE = ("commits under the paths a doc cites since its date: read the doc "
 def _git(root, *args):
     # quotepath off: a non-ASCII path would otherwise come back as an
     # octal escape that matches no cited token.
-    p = subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false",
+    result = subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false",
                         "-c", "core.quotepath=off", *args],
                        capture_output=True, text=True)
-    return p.stdout if p.returncode == 0 else ""
+    return result.stdout if result.returncode == 0 else ""
 
 
 def normalize(token):
-    return "/".join(p for p in token.split("/") if p not in (".", "..", ""))
+    return "/".join(part for part in token.split("/")
+                    if part not in (".", "..", ""))
 
 
 class Index:
@@ -65,38 +65,39 @@ class Index:
 
     def __init__(self, root):
         self.files = set(_git(root, "ls-files").splitlines())
-        self.dirs = {"/".join(f.split("/")[:i]) for f in self.files
-                     for i in range(1, f.count("/") + 1)}
+        self.dirs = {"/".join(name.split("/")[:depth]) for name in self.files
+                     for depth in range(1, name.count("/") + 1)}
         self.all = self.files | self.dirs
         self.by_name = {}
-        for p in self.all:
-            parts = p.split("/")
-            for i in range(len(parts)):
-                self.by_name.setdefault("/".join(parts[i:]), []).append(p)
+        for path in self.all:
+            parts = path.split("/")
+            for depth in range(len(parts)):
+                suffix = "/".join(parts[depth:])
+                self.by_name.setdefault(suffix, []).append(path)
 
     def resolve(self, token):
         """The repo path a cited token names, or None (unknown, ambiguous,
         or a bare word)."""
-        t = normalize(token.strip().rstrip("/"))
-        t = re.sub(r":\d+(-\d+)?$", "", t)
-        if not t or any(c in t for c in " *<>{}$|()=") \
-                or t.startswith(("http", "~")):
+        name = normalize(token.strip().rstrip("/"))
+        name = re.sub(r":\d+(-\d+)?$", "", name)
+        if not name or any(char in name for char in " *<>{}$|()=") \
+                or name.startswith(("http", "~")):
             return None
-        if "/" not in t and not t.endswith(EXTS):
+        if "/" not in name and not name.endswith(EXTS):
             return None
-        if t in self.all:
-            return t
-        hits = self.by_name.get(t, [])
+        if name in self.all:
+            return name
+        hits = self.by_name.get(name, [])
         return hits[0] if len(hits) == 1 else None
 
 
 def cited(text, index):
     out = set()
     for rx in (BACKTICK, MDLINK):
-        for m in rx.finditer(text):
-            p = index.resolve(m.group(1))
-            if p:
-                out.add(p)
+        for match in rx.finditer(text):
+            path = index.resolve(match.group(1))
+            if path:
+                out.add(path)
     return out
 
 
@@ -117,40 +118,48 @@ def change_log(root):
 
 
 def rank(root, cfg):
-    s = cfg.section('drift')
-    min_depth = s.get('min-dir-depth', 3)
+    settings = cfg.section('drift')
+    min_depth = settings.get('min-dir-depth', 3)
     index = Index(root)
     hist = change_log(root)
     by_dir = defaultdict(list)
-    for f in hist:
-        parts = f.split("/")
-        for i in range(1, len(parts)):
-            by_dir["/".join(parts[:i])].append(f)
+    for changed in hist:
+        parts = changed.split("/")
+        for depth in range(1, len(parts)):
+            by_dir["/".join(parts[:depth])].append(changed)
     date_rx = dates.line_regex(cfg)
 
     rows = []
     for path in cfg.scope('docs'):
         rel = path.relative_to(root).as_posix()
         text = path.read_text(errors="replace")
-        d = dates.last_modified(text, date_rx)   # None for an impossible date
-        date = d.isoformat() if d else _git(
+        # None for an impossible date
+        stated = dates.last_modified(text, date_rx)
+        date = stated.isoformat() if stated else _git(
             root, "log", "-1", "--format=%cs", "--", rel).strip()
         if not date:
             continue
-        paths = {p for p in cited(text, index)
-                 if p != rel and not p.endswith(".md")
-                 and (p in index.files or p.count("/") + 1 >= min_depth)}
-        per = {}
-        for p in paths:
-            keys = by_dir[p] if p in index.dirs else [p]
-            per[p] = {sha for k in keys for dd, sha in hist.get(k, ())
-                      if dd > date}
-        allc = set().union(*per.values()) if per else set()
-        top = sorted(per, key=lambda p: (-len(per[p]), p))[:3]
-        rows.append(dict(doc=rel, date=date, cited=len(paths),
-                         commits=len(allc),
-                         top=[(p, len(per[p])) for p in top if per[p]]))
-    rows.sort(key=lambda r: (-r["commits"], -r["cited"], r["doc"]))
+        paths = {
+            cited_path for cited_path in cited(text, index)
+            if cited_path != rel and not cited_path.endswith(".md")
+            and (cited_path in index.files
+                 or cited_path.count("/") + 1 >= min_depth)}
+        commits_under = {}
+        for cited_path in paths:
+            keys = (by_dir[cited_path] if cited_path in index.dirs
+                    else [cited_path])
+            commits_under[cited_path] = {
+                sha for key in keys
+                for commit_date, sha in hist.get(key, ())
+                if commit_date > date}
+        counts = {cited_path: len(shas)
+                  for cited_path, shas in commits_under.items()}
+        every_commit = set().union(*commits_under.values())
+        busiest = sorted(counts, key=lambda name: (-counts[name], name))[:3]
+        rows.append(dict(
+            doc=rel, date=date, cited=len(paths), commits=len(every_commit),
+            top=[(name, counts[name]) for name in busiest if counts[name]]))
+    rows.sort(key=lambda row: (-row["commits"], -row["cited"], row["doc"]))
     return rows
 
 
@@ -159,10 +168,11 @@ def rank(root, cfg):
                         'min-commits'),
               'dates': ('line',)})
 def check_drift(root, cfg):
-    s = cfg.section('drift')
-    if not s.get('enable'):
+    settings = cfg.section('drift')
+    if not settings.get('enable'):
         return []
-    # Silence here would read as "nothing drifted": say why instead.
+    # Returning no findings here would read as "nothing drifted", so report
+    # why the check could not count.
     shallow = _git(root, "rev-parse", "--is-shallow-repository").strip()
     if shallow not in ("true", "false"):
         return [Finding('DRIFT NEEDS GIT', str(root),
@@ -173,12 +183,13 @@ def check_drift(root, cfg):
                         "shallow clone: commit counts would be truncated "
                         "(fetch full history, e.g. actions/checkout with "
                         "fetch-depth: 0)", review=True)]
-    top, floor = s.get('top', 10), s.get('min-commits', 1)
+    top, floor = settings.get('top', 10), settings.get('min-commits', 1)
     findings = []
-    for r in [r for r in rank(root, cfg) if r["commits"] >= floor][:top]:
-        paths = ", ".join(f"{p} ({n})" for p, n in r["top"])
+    reported = [row for row in rank(root, cfg) if row["commits"] >= floor]
+    for row in reported[:top]:
+        paths = ", ".join(f"{name} ({count})" for name, count in row["top"])
         findings.append(Finding(
-            'DRIFT', r["doc"],
-            f"{r['commits']} commit(s) since {r['date']} under the paths it "
+            'DRIFT', row["doc"],
+            f"{row['commits']} commit(s) since {row['date']} under the paths it "
             f"cites; most: {paths}", review=True, see=SEE))
     return findings

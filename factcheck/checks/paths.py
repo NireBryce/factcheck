@@ -1,10 +1,8 @@
 """paths: backticked file mentions in the docs that name no tracked file.
 
-`links` covers the reliable half of "a doc names a file that isn't
-there": a markdown link target either resolves or it doesn't. This check
-covers the other half, a filename written in backticks with no link
-(`hosts.nix`, `scripts/check`), which is common in prose and hard for a
-program to judge:
+The `links` check covers markdown links, whose targets either exist or do
+not. This check covers a filename written in backticks with no link
+(`hosts.nix`, `scripts/check`), which is harder for a program to judge:
 
   - historical names are often kept on purpose, to explain a rename or a
     removal, and will never resolve;
@@ -15,8 +13,8 @@ program to judge:
     `owner/repo.sh`-shaped name), and examples name files never meant to
     exist.
 
-So every finding is REVIEW: a candidate for a human, never a failure.
-Opt-in, because a repo whose docs keep historical names gets steady noise:
+So every finding is REVIEW. The check is off by default, because a repo
+whose docs keep historical names would get a finding for each one:
 
     [paths]
     enable = true
@@ -25,12 +23,11 @@ Opt-in, because a repo whose docs keep historical names gets steady noise:
 
 Fenced code is skipped (sample output and tree listings name files
 freely). A line carrying `<!-- path-ok: reason -->` is skipped. Matching
-is case-sensitive, as git's paths are. Needs git: only tracked files
-count, since a clone never sees an untracked one; outside a git checkout
-the check reports that once instead of running.
+is case-sensitive, as git's paths are. The check needs git: only tracked
+files count, because an untracked file is missing from every clone. Outside
+a git checkout it reports one finding saying so.
 
-Generalized from the wiki_stale_refs.py script of the repo factcheck was
-extracted from.
+Generalized from nixos-configs' wiki_stale_refs.py script.
 """
 import re
 import subprocess
@@ -50,19 +47,20 @@ SEE = ("a backticked name that resolves to no tracked file: a stale "
 
 
 def mention_rx(exts):
-    """A backticked file name, optionally with a line or range after it
-    (`links.py:12`, `x.py:3-9`): the location is dropped, the file
-    checked."""
+    """A regex for a backticked file name, optionally with a line or range
+    after it (`links.py:12`, `x.py:3-9`). Group 1 is the name without the
+    line."""
     return re.compile(
-        r'`([\w./-]+(?:' + '|'.join(re.escape(e) for e in exts) + r'))'
+        r'`([\w./-]+(?:' + '|'.join(re.escape(ext) for ext in exts) + r'))'
         r'(?::\d+(?:-\d+)?)?`')
 
 
 def normalize(token):
     """`../flake/doc/foo.md` -> `flake/doc/foo.md`: a path written relative
     to a nested page still suffix-matches the repo-relative tracked one.
-    Only *leading* `.`/`..` segments go (and a leading `/`, read as
-    repo-rooted); one in the middle is kept, so it can't resolve."""
+    Only leading `.` and `..` segments are dropped, and a leading `/`,
+    which is read as the repo root. A `..` in the middle is kept, so such a
+    path does not resolve."""
     parts = token.split('/')
     while parts and parts[0] in ('.', '..', ''):
         parts.pop(0)
@@ -75,24 +73,24 @@ def resolves(token, tracked, suffixes):
 
 
 def all_suffixes(tracked):
-    """Every `/tail` of every tracked path, so a lookup is a set probe
-    rather than a scan of the whole tree per mention."""
+    """Every `/tail` of every tracked path, as a set, so looking up a
+    mention does not scan every tracked path."""
     out = set()
-    for t in tracked:
-        parts = t.split('/')
-        for i in range(1, len(parts)):
-            out.add('/' + '/'.join(parts[i:]))
+    for path in tracked:
+        parts = path.split('/')
+        for depth in range(1, len(parts)):
+            out.add('/' + '/'.join(parts[depth:]))
     return out
 
 
 @check('paths', order=95,
        reads={'paths': ('enable', 'exts', 'ignore')})
 def check_paths(root, cfg):
-    s = cfg.section('paths')
-    if not s.get('enable'):
+    settings = cfg.section('paths')
+    if not settings.get('enable'):
         return []
-    rx = mention_rx(s.get('exts', DEFAULT_EXTS))
-    ignore = [re.compile(p) for p in s.get('ignore', [])]
+    rx = mention_rx(settings.get('exts', DEFAULT_EXTS))
+    ignore = [re.compile(regex) for regex in settings.get('ignore', [])]
     try:
         tracked = set(tracked_files(root))
     except NotAGitCheckout:
@@ -106,9 +104,9 @@ def check_paths(root, cfg):
         for lineno, line, kind in fences.scan_lines(read_text(path)):
             if kind != fences.TEXT or PATH_OK.search(line):
                 continue
-            for m in rx.finditer(line):
-                tok = m.group(1)
-                if any(r.search(tok) for r in ignore):
+            for match in rx.finditer(line):
+                tok = match.group(1)
+                if any(skipped.search(tok) for skipped in ignore):
                     continue
                 if not resolves(tok, tracked, suffixes):
                     findings.append(Finding(

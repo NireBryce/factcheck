@@ -1,6 +1,7 @@
 """mirrors: each configured `[[mirrors]]` target region holds the same text
 as its source region, so a section copied from one file into another (an
-AGENTS.md rule repeated on a wiki page) cannot drift from its original.
+AGENTS.md rule repeated on a wiki page) is reported when it stops matching
+its original.
 
 A mirror names two regions with pin selectors (factcheck/pins.py): a
 `source`, which is the original, and a `target`, which must match it.
@@ -22,13 +23,13 @@ SIDES = ('source', 'target')
 
 
 class MirrorError(ValueError):
-    """A `[[mirrors]]` table that cannot be read. BAD MIRROR."""
+    """A `[[mirrors]]` table that cannot be read; reported as BAD MIRROR."""
 
 
 def parse(entries):
-    """The `[[mirrors]]` tables, validated, ids unique. Each side becomes
-    a pin dict, so it is validated by the pins rules and resolved by
-    `pins.resolve`."""
+    """The `[[mirrors]]` tables, after checking that each is valid and no
+    id repeats. Each side becomes a pin dict, so `pins.parse_pin` validates
+    it and `pins.resolve` finds its lines."""
     if isinstance(entries, dict):
         if not entries:
             return []
@@ -136,7 +137,7 @@ def compare(root, mirror):
 @check('mirrors', order=106,
        reads={'mirrors': ('*',)})
 def check_mirrors(root, cfg):
-    """Vacuous with no mirrors configured."""
+    """Reports nothing when no mirrors are configured."""
     try:
         mirrors = parse(cfg.section('mirrors'))
     except MirrorError as error:
@@ -149,9 +150,9 @@ def check_mirrors(root, cfg):
 @fixer('fix-mirrors', usage="usage: factcheck fix-mirrors <id|all> [id ...]\n")
 def fix_mirrors(root, cfg, ids):
     """Copies each named mirror's source region over its target region
-    (`all` names every mirror): the write half of `mirrors`. Prints each
-    target it rewrote; exits 1 when a named mirror is unknown or does not
-    resolve, 2 on a bad config."""
+    (`all` names every mirror); the `mirrors` check only reports. Prints
+    each target it rewrote; exits 1 when a named mirror is unknown or does
+    not resolve, 2 on a bad config."""
     try:
         mirrors = parse(cfg.section('mirrors'))
     except MirrorError as error:

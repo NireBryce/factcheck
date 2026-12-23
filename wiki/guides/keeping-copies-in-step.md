@@ -15,9 +15,9 @@ out: details of generated regions that the book's chapter on them skips,
 blocks in code files, and the mistakes each mechanism invites. The book's chapter
 [Keeping copies in step](../../book/src/keeping-copies-in-step.md) runs
 a block library, a mirror and a pin on a small repository; read it
-first. The README's [Pins](../../README.md#pins) and
-[Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
-sections list every setting.
+first. The book's reference chapter
+[Blocks, mirrors and pins](../../book/src/blocks-mirrors-pins.md) lists every
+setting.
 
 ## Contents
 
@@ -138,8 +138,9 @@ cover these points:
 
 ## Blocks in code files
 
-A marked block works in any text file. The README's
-[Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
+A marked block works in any text file. The book's
+[Marked blocks and mirrors](../../book/src/blocks-mirrors-pins.md#marked-blocks-and-mirrors)
+section
 gives the marker syntax for each comment leader, and says that a
 library file for a block in code must carry the comment leader on
 every line. Two more points apply to code files:
@@ -180,7 +181,7 @@ every line. Two more points apply to code files:
   chapter is the library block `.agents/blocks/llm-notice.md`; the
   README carries the full notice, `.agents/blocks/llm-notice-full.md`.
   `plugins/required_blocks.py` fails a page that lacks its notice.
-- The README's checks tables, the wiki's skills index and its
+- The book's checks tables, the wiki's skills index and its
   recent-pages tables are generated regions, rendered by the plugins
   under `plugins/`.
 - nixos-configs keeps its `AGENTS.md` "Write plainly" section and a copy

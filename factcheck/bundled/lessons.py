@@ -1,19 +1,19 @@
-"""lessons-index: a numbered lessons-learned index stays whole.
+"""lessons-index: a numbered lessons-learned index has an entry and an
+article for every number.
 
-The shape it checks is an index page with one entry per lesson,
+The check reads an index page with one entry per lesson,
 
     - **§N** [title](<dir>/N-slug.md) — the rule. Home: ... Enforced: ...
 
 where each entry links its own article in a directory of `<N>-<slug>.md`
-files, and carries the fields that say where the rule lives and what
-enforces it. Numbers are stable and cited from elsewhere, so a gap is a
-finding: every number from 1 to the highest one used has both an entry
-and an article. A field's *contents* are left to the checks that already
-read links and skill or recipe names; this one only guarantees that each
-field exists, so an entry can't land without saying where its rule lives.
+files and has the fields that say where the rule lives and what enforces
+it. Other pages cite the numbers, so a gap is a finding: every number from
+1 to the highest one used needs both an entry and an article. This check
+tests only that each field is present. The checks that read links, skill
+names and recipe names test what the field says.
 
-Opt-in: a repo without `[lessons] page` gets a vacuous pass, because the
-shape is a convention, not a default every repo follows.
+The check reports nothing until `[lessons] page` is set, because not every
+repo keeps such an index.
 
 A repo may instead keep its lessons as one table (`shape = "table"`), one
 row per lesson:
@@ -24,23 +24,21 @@ row per lesson:
 
 Every row must have a non-empty Home, and every skill (`skill `x``) and
 repo path (`` `src/x.py` ``) the Home names must resolve, by the same
-lookups as `skills` and `paths`. Those are hard findings, because a Home
-is where the rule is supposed to live. On top of that, a REVIEW when the
-Home's files share none of the rule's distinctive terms (words of six or
-more letters, compared on their first six letters, minus a stopword
-list): the Home exists but may never have been given the rule. A lead for
-a human, not a claim; a rule with fewer than two distinctive terms is not
-judged. A name given beside a path in a Home is left to `symbol-refs`.
+lookups as `skills` and `paths`. Those are hard findings, because the Home
+is where a reader looks for the rule. The check also reports a REVIEW when
+the Home's files share none of the rule's distinctive terms (words of six
+or more letters, compared on their first six letters, minus a stopword
+list), because the rule may never have been added there. A rule with fewer
+than two distinctive terms is not judged. The `symbol-refs` check covers a
+name given beside a path in a Home.
 
 Config (`[lessons]`):
 
     [lessons]
     page = "docs/lessons-learned.md"           # required to enable
     dir = "docs/lessons-learned"               # default: page minus .md
-    exempt = ["NOTES.md"]                      # files in dir that aren't lessons;
-                                               # default: none -- the source repo's
-                                               # 0-human-README.md went back to its
-                                               # own config (#20)
+    exempt = ["NOTES.md"]                      # files in dir that aren't
+                                               # lessons; default: none
     fields = ["Home", "Enforced"]              # each entry must carry `<f>: `
     marker = "§"                               # the number's prefix
     shape = "index"                            # or "table" (see above)
@@ -49,10 +47,6 @@ Config (`[lessons]`):
     home-column = "Home"                       #   hold the rule and its Home
     min-overlap = 1                            # table shape: REVIEW below this
                                                #   many shared terms
-
-Generalized from the index half of the lessons check in the repo
-factcheck was extracted from; that repo keeps the other half (its
-lessons-map file) as its own plugin, registered as `lessons`.
 """
 import posixpath
 import re
@@ -65,7 +59,7 @@ from ..registry import check
 from ..checks.paths import (DEFAULT_EXTS, all_suffixes, mention_rx,
                             normalize, resolves)
 from ..checks.skills import SKILL_MENTION, skill_dirs
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 ARTICLE = re.compile(r'^(\d+)-[a-z0-9-]+\.md$')
 # The entry separator: an em dash, or `--` where the page avoids one.
@@ -83,18 +77,15 @@ def entry_rx(marker):
                           'shape', 'columns', 'rule-column',
                           'home-column', 'min-overlap')})
 def check_lessons_index(root, cfg):
-    s = cfg.section('lessons')
-    page_rel = s.get('page')
+    settings = cfg.section('lessons')
+    page_rel = settings.get('page')
     if not page_rel:
         return []
-    dir_rel = s.get('dir', page_rel[:-3] if page_rel.endswith('.md')
+    dir_rel = settings.get('dir', page_rel[:-3] if page_rel.endswith('.md')
                     else page_rel).rstrip('/')
-    exempt = set(s.get('exempt', ()))
-    fields = s.get('fields', ['Home', 'Enforced'])
-    marker = s.get('marker', '§')
+    marker = settings.get('marker', '§')
     page = root / page_rel
-    art_dir = root / dir_rel
-    shape = s.get('shape', 'index')
+    shape = settings.get('shape', 'index')
     if shape not in ('index', 'table'):
         return [Finding('LESSONS SHAPE', page_rel,
                         f'[lessons] shape is "{shape}", not "index" or '
@@ -104,6 +95,27 @@ def check_lessons_index(root, cfg):
                         '[lessons] page names no file')]
     if shape == 'table':
         return table_findings(root, cfg, page_rel)
+
+    entries, findings = _read_entries(
+        read_text(page), page_rel, dir_rel, marker,
+        settings.get('fields', ['Home', 'Enforced']))
+    articles, article_findings = _read_articles(
+        root, page, root / dir_rel, marker, set(settings.get('exempt', ())))
+    findings += article_findings
+    for number in range(1, max(entries | articles, default=0) + 1):
+        if number not in entries:
+            findings.append(Finding(
+                'MISSING LESSON', page_rel, f"no entry for {marker}{number}"))
+        if number not in articles:
+            findings.append(Finding(
+                'MISSING ARTICLE', dir_rel,
+                f"no {number}-*.md for {marker}{number}"))
+    return findings
+
+
+def _read_entries(text, page_rel, dir_rel, marker, fields):
+    """({number of each entry on the index page}, findings about the
+    entries' form, links and fields)."""
     # Links on the page are relative to it, so an entry's link starts with
     # the article directory as seen from the page (`../wiki/arts/` from
     # `docs/`); a leading `./` on the link is ignored.
@@ -114,31 +126,38 @@ def check_lessons_index(root, cfg):
     rx = entry_rx(marker)
 
     findings = []
-    entries = {}
-    for line in read_text(page).splitlines():
+    numbers = set()
+    for line_number, line in enumerate(split_lines(text), 1):
         if not line.startswith(start):
             continue
+        where = f'{page_rel}:{line_number}'
         match = rx.match(line)
         if not match:
-            findings.append(Finding('MALFORMED LESSON', page_rel, line[:70]))
+            findings.append(Finding('MALFORMED LESSON', where, line[:70]))
             continue
         number, link = int(match.group(1)), match.group(2)
         link = link[2:] if link.startswith('./') else link
-        if number in entries:
+        if number in numbers:
             findings.append(Finding(
-                'DUPLICATE LESSON', page_rel,
+                'DUPLICATE LESSON', where,
                 f"{marker}{number} has two entries"))
-        entries[number] = link
+        numbers.add(number)
         if not link.startswith(f'{prefix}{number}-'):
             findings.append(Finding(
-                'LESSON LINK', page_rel,
+                'LESSON LINK', where,
                 f"{marker}{number} links {link}, not its own article"))
         for field in fields:
             if not re.search(rf'(?<![\w-]){re.escape(field)}: ', line):
                 findings.append(Finding(
-                    'LESSON FIELD', page_rel,
+                    'LESSON FIELD', where,
                     f"{marker}{number} has no `{field}:`"))
+    return numbers, findings
 
+
+def _read_articles(root, page, art_dir, marker, exempt):
+    """({number of each article in `art_dir`}, findings about the
+    articles' names and titles)."""
+    findings = []
     articles = {}
     for article in (without_symlinks(art_dir.glob('*.md'), art_dir)
                     if art_dir.is_dir() else []):
@@ -159,17 +178,7 @@ def check_lessons_index(root, cfg):
         if not read_text(article).startswith(f'# {number}. '):
             findings.append(Finding(
                 'LESSON ARTICLE TITLE', rel, f"title isn't `# {number}. ...`"))
-
-    top = max([*entries, *articles], default=0)
-    for number in range(1, top + 1):
-        if number not in entries:
-            findings.append(Finding(
-                'MISSING LESSON', page_rel, f"no entry for {marker}{number}"))
-        if number not in articles:
-            findings.append(Finding(
-                'MISSING ARTICLE', dir_rel,
-                f"no {number}-*.md for {marker}{number}"))
-    return findings
+    return set(articles), findings
 
 
 # --- table shape ---------------------------------------------------------
@@ -183,6 +192,8 @@ STOPWORDS = frozenset("""
 TERM = re.compile(r'[A-Za-z]{6,}')
 STEM = 6
 SEP_ROW = re.compile(r'^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$')
+# A backticked path in a Home.
+HOME_PATH = mention_rx(DEFAULT_EXTS)
 TABLE_SEE = ("a lessons-table Home that holds no trace of the rule: add the "
              "rule to the Home, or point the row at where it lives")
 
@@ -194,48 +205,46 @@ def split_row(line):
     body = body[1:] if body.startswith('|') else body
     if body.endswith('|') and not body.endswith('\\|'):
         body = body[:-1]
-    return [c.strip().replace('\\|', '|')
-            for c in re.split(r'(?<!\\)\|', body)]
+    return [cell.strip().replace('\\|', '|')
+            for cell in re.split(r'(?<!\\)\|', body)]
 
 
 def terms(text):
     """A text's distinctive terms: words of six or more letters, lowered,
     stopwords out, cut to their first six letters so an inflection
     (`redact`, `redaction`) still matches."""
-    return {w.lower()[:STEM] for w in TERM.findall(text)
-            if w.lower() not in STOPWORDS}
+    return {word.lower()[:STEM] for word in TERM.findall(text)
+            if word.lower() not in STOPWORDS}
 
 
 def find_table(text, columns):
     """[(lineno, cells)] for the data rows of the first table outside a
     fence whose header cells equal `columns`; None when there is none."""
-    lines = [(n, line) for n, line, kind in fences.scan_lines(text)
+    lines = [(lineno, line) for lineno, line, kind in fences.scan_lines(text)
              if kind == fences.TEXT]
-    for i, (_, line) in enumerate(lines):
+    for index, (_, line) in enumerate(lines):
         if '|' not in line or split_row(line) != columns:
             continue
-        if i + 1 >= len(lines) or not SEP_ROW.match(lines[i + 1][1]):
+        if index + 1 >= len(lines) or not SEP_ROW.match(lines[index + 1][1]):
             continue
         rows = []
-        for m, row in lines[i + 2:]:
+        for row_number, row in lines[index + 2:]:
             if '|' not in row:
                 break
-            rows.append((m, split_row(row)))
+            rows.append((row_number, split_row(row)))
         return rows
     return None
 
 
 def table_findings(root, cfg, page_rel):
-    s = cfg.section('lessons')
-    columns = s.get('columns', ['Lesson', 'Rule', 'Home'])
-    rule_col = s.get('rule-column', 'Rule')
-    home_col = s.get('home-column', 'Home')
-    min_overlap = s.get('min-overlap', 1)
+    settings = cfg.section('lessons')
+    columns = settings.get('columns', ['Lesson', 'Rule', 'Home'])
+    rule_col = settings.get('rule-column', 'Rule')
+    home_col = settings.get('home-column', 'Home')
     if rule_col not in columns or home_col not in columns:
         return [Finding('LESSONS SHAPE', page_rel,
                         f'[lessons] columns lacks "{rule_col}" or '
                         f'"{home_col}"')]
-    ri, hi = columns.index(rule_col), columns.index(home_col)
     rows = find_table(read_text(root / page_rel), columns)
     if rows is None:
         return [Finding('LESSON TABLE', page_rel,
@@ -250,52 +259,80 @@ def table_findings(root, cfg, page_rel):
             'LESSONS NEEDS GIT', page_rel,
             "not a git checkout: Home paths are not resolved", review=True))
     suffixes = all_suffixes(tracked) if tracked is not None else set()
-    path_rx = mention_rx(DEFAULT_EXTS)
 
-    for n, cells in rows:
-        where = f'{page_rel}:{n}'
+    for lineno, cells in rows:
+        where = f'{page_rel}:{lineno}'
         if len(cells) != len(columns):
             findings.append(Finding(
                 'MALFORMED LESSON', where,
                 f'{len(cells)} cells, header has {len(columns)}'))
             continue
-        home, rule = cells[hi], cells[ri]
+        home = cells[columns.index(home_col)]
         if not home:
             findings.append(Finding(
                 'EMPTY HOME', where, f'no {home_col} for "{cells[0][:50]}"'))
             continue
-        bodies = []
-        for m in SKILL_MENTION.finditer(home):
-            name = m.group(1) or m.group(2)
-            if name not in skills:
-                findings.append(Finding(
-                    'UNKNOWN HOME', where, f'skill `{name}` has no directory'))
-                continue
-            bodies += [skill_file.read_text(errors='replace')
-                       for skill_file in without_symlinks(
-                           skills[name].rglob('*.md'), skills[name])]
+        bodies, home_findings = _skill_homes(home, where, skills)
+        findings += home_findings
         if tracked is not None:
-            for m in path_rx.finditer(home):
-                tok = m.group(1)
-                if not resolves(tok, tracked, suffixes):
-                    findings.append(Finding(
-                        'UNKNOWN HOME', where,
-                        f'`{tok}` names no tracked file'))
-                    continue
-                name = normalize(tok)
-                for rel in (t for t in tracked
-                            if t == name or t.endswith('/' + name)):
-                    try:
-                        bodies.append(read_text(root / rel))
-                    except (OSError, UnicodeDecodeError):
-                        pass
-        rule_terms = terms(rule)
-        if bodies and len(rule_terms) >= 2:
-            shared = rule_terms & terms('\n'.join(bodies))
-            if len(shared) < min_overlap:
-                findings.append(Finding(
-                    'THIN HOME', where,
-                    f"the {home_col} shares {len(shared)} of the rule's "
-                    f"{len(rule_terms)} distinctive terms",
-                    review=True, see=TABLE_SEE))
+            path_bodies, home_findings = _path_homes(
+                root, home, where, tracked, suffixes)
+            bodies += path_bodies
+            findings += home_findings
+        findings += _thin_home(
+            cells[columns.index(rule_col)], bodies, where, home_col,
+            settings.get('min-overlap', 1))
     return findings
+
+
+def _skill_homes(home, where, skills):
+    """(the text of every file of the skills a Home names, a finding for
+    each skill that does not exist). `skills` is {name: directory}."""
+    bodies, findings = [], []
+    for mention in SKILL_MENTION.finditer(home):
+        name = mention.group(1) or mention.group(2)
+        if name not in skills:
+            findings.append(Finding(
+                'UNKNOWN HOME', where, f'skill `{name}` has no directory'))
+            continue
+        bodies += [skill_file.read_text(errors='replace')
+                   for skill_file in without_symlinks(
+                       skills[name].rglob('*.md'), skills[name])]
+    return bodies, findings
+
+
+def _path_homes(root, home, where, tracked, suffixes):
+    """(the text of every tracked file the paths in a Home match, a
+    finding for each path that matches none). A file that can't be read as
+    text is left out."""
+    bodies, findings = [], []
+    for mention in HOME_PATH.finditer(home):
+        token = mention.group(1)
+        if not resolves(token, tracked, suffixes):
+            findings.append(Finding(
+                'UNKNOWN HOME', where, f'`{token}` names no tracked file'))
+            continue
+        name = normalize(token)
+        for path in tracked:
+            if path == name or path.endswith('/' + name):
+                try:
+                    bodies.append(read_text(root / path))
+                except (OSError, UnicodeDecodeError):
+                    pass
+    return bodies, findings
+
+
+def _thin_home(rule, bodies, where, home_col, min_overlap):
+    """[a REVIEW] when `bodies`, the text of a rule's Home, share fewer
+    than `min_overlap` of the rule's distinctive terms, else []."""
+    rule_terms = terms(rule)
+    if not bodies or len(rule_terms) < 2:
+        return []
+    shared = rule_terms & terms('\n'.join(bodies))
+    if len(shared) >= min_overlap:
+        return []
+    return [Finding(
+        'THIN HOME', where,
+        f"the {home_col} shares {len(shared)} of the rule's "
+        f"{len(rule_terms)} distinctive terms",
+        review=True, see=TABLE_SEE)]

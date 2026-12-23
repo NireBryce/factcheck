@@ -1,11 +1,11 @@
-"""anchors: every `#fragment` on a markdown link resolves to a real heading
-on the target page, slugged the way GitHub renders it. This is the check
-`links` explicitly does not do, and the gap between them is where a wrong
-anchor once sat unnoticed: the file existed, the fragment didn't, and no
-check looked."""
+"""anchors: every `#fragment` on a markdown link names a heading on the
+target page, using the anchor GitHub generates for that heading. The
+`links` check tests only that the target file exists, so it passes a link
+whose file exists and whose fragment does not; this check reports that
+link."""
 import urllib.parse
 
-from ..findings import Finding
+from ..findings import Finding, at_line
 from ..markers import is_markdown
 from ..mdcore.links import destination, link_targets
 from ..mdcore.slugs import github_slug
@@ -16,8 +16,8 @@ SEE = "a rename left a reference behind: fix the link or restore the target"
 
 
 def _page_anchors(path):
-    """Every heading anchor a real GitHub render of `path` would produce, as
-    a set of slugs."""
+    """The set of heading anchors GitHub generates for the page at
+    `path`."""
     from ..mdcore.headings import iter_headings
     seen = {}
     return {github_slug(text, seen)
@@ -27,15 +27,15 @@ def _page_anchors(path):
 @check('anchors', order=90,
        reads={})
 def check_anchors(root, cfg):
-    """Same-file (`(#see-also)`) and into-another-page fragments both.
-    Skips a target `links` would already flag as a broken file path --
-    nothing to check the fragment against, and no point duplicating that
-    finding -- and a target that is not a markdown file, which has no
+    """Checks fragments within a page (`(#see-also)`) and into another
+    page. Skips a link whose target file does not exist, which `links`
+    reports, and a target that is not a markdown file, which has no
     headings to match."""
     cache = {}
     findings = []
     for path in cfg.scope('docs'):
-        for link in link_targets(read_text(path)):
+        text = read_text(path)
+        for link in link_targets(text):
             target = destination(link.group(1))
             if target.startswith(('http://', 'https://', 'mailto:')):
                 continue
@@ -45,10 +45,10 @@ def check_anchors(root, cfg):
             file_part = urllib.parse.unquote(file_part)
             frag = urllib.parse.unquote(frag)
             if not frag:
-                continue  # a bare (#) with nothing after it -- not real
+                continue  # a bare (#) names no anchor
             resolved = (path.parent / file_part) if file_part else path
             if not resolved.exists():
-                continue  # links already reports this
+                continue  # the `links` check reports this
             if not resolved.is_file() or not is_markdown(resolved):
                 # Only a markdown page has heading anchors. A fragment on
                 # a code file (`app.py#L12`) is a line anchor GitHub's
@@ -58,7 +58,7 @@ def check_anchors(root, cfg):
                 cache[resolved] = _page_anchors(resolved)
             if frag not in cache[resolved]:
                 findings.append(Finding(
-                    'BROKEN ANCHOR', str(path),
+                    'BROKEN ANCHOR', at_line(path, text, link.start()),
                     f"({target}) -> {resolved} has no heading matching "
                     f"#{frag}", see=SEE))
     return findings

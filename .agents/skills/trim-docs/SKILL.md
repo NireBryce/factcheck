@@ -14,7 +14,7 @@ You are asked to "tighten", "trim" or "make more concise" `README.md`,
 | request | what to do |
 |---|---|
 | a claim that is wrong or out of date | fix it (skill `fact-hygiene`), or audit a set of docs (skill `docs-audit`) |
-| a README that your own change made out of date | fix it in that change (AGENTS.md, "A change that makes the README stale") |
+| a README that your own change made out of date | fix it in that change (AGENTS.md, "A change that makes the README or the book stale") |
 | a module docstring or code comment | skill `explain-tricky-code` for a difficult one; otherwise leave it for the change that touches the code |
 | a new skill | skill `new-skill` |
 | mannered or unclear wording, when shorter text is not the goal | skill `plain-prose` |
@@ -33,11 +33,12 @@ says which ones run here and over which files (`contents`, `dates` and
 `siblings` are turned off for the README, AGENTS.md and skills). These
 are the ones a trim can break:
 
-- **`generated` checks the README checks table.** The rows between
-  `<!-- generated:checks-table ... -->` and `<!-- /generated -->` are
+- **`generated` checks the book's checks tables**, in
+  `book/src/checks.md` and `book/src/bundled-plugins.md`. The rows between
+  `<!-- generated:... -->` and `<!-- /generated -->` are
   produced from the registry. Never trim a generated cell. The two
   hand-written columns can be tightened; write a literal `|` in them as
-  `\|`, and run `python3 -m factcheck fix-generated README.md` after any
+  `\|`, and run `python3 -m factcheck fix-generated <page>` after any
   edit inside the region.
 - **`anchors` treats headings as link targets.** A link's `#fragment`
   resolves to a heading, using GitHub's slug rules, so renaming a
@@ -63,9 +64,6 @@ are the ones a trim can break:
   checked but go out of date just the same. Don't add one while
   rewording; name the items or point at the command that counts them
   (skill `fact-hygiene`, kind 4).
-- **Leave § numbers unchanged.** A "§N" here refers to nixos-configs' lessons index (see
-  the top of AGENTS.md). Never change a number while trimming the
-  sentence around it.
 
 ## What to cut
 
@@ -98,7 +96,7 @@ Keep mechanisms, exact names of checks, config keys, flags and
 functions, commands, dates, verification methods and what was verified,
 and everything the self-check depends on (listed above). When unsure
 whether a sentence matters, assume it does. Each item in the "Design
-notes worth keeping" section of `README.md` records a decision made
+notes worth keeping" section of `wiki/internals/design-notes.md` records a decision made
 after a bug; tighten the wording, but keep every note.
 
 ## How much to cut

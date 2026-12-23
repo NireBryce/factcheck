@@ -1,7 +1,6 @@
-"""The example nixos plugins: fixture tests for the parts a README
-paragraph can't prove. Registers are global, so every test snapshots
-CHECKS/REGIONS and restores them -- a plugin's checks must not leak into
-the built-in run."""
+"""Fixture tests for the example nixos plugins. The registries are global,
+so every test saves CHECKS and REGIONS and restores them, which keeps a
+plugin's checks out of the other tests."""
 import pathlib
 import unittest
 
@@ -41,10 +40,10 @@ class PluginCase(unittest.TestCase):
         return Config(self.root, data or {})
 
     def write(self, rel, text='x\n'):
-        p = self.root / rel
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
-        return p
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
 
 
 HOSTS = """\
@@ -98,10 +97,12 @@ class Imports(PluginCase):
     def test_missing_host_named(self):
         self.write('wiki/config-structure/categories/shell.md',
                    '# Shell\n\n## Imported by\n\nOnly `beta` today.\n')
-        f = self.check(self.root, self.cfg())
-        # Both halves: the importer isn't named, and the named host is a
-        # non-importer whose 'Only' phrasing is deliberately not a cue.
-        self.assertEqual(sorted(x.tag for x in f), ['MISSING', 'REVIEW'])
+        findings = self.check(self.root, self.cfg())
+        # Two findings: the importer isn't named, and the named host does
+        # not import the category. The word 'Only' does not mark an
+        # exclusion.
+        self.assertEqual(sorted(finding.tag for finding in findings),
+                         ['MISSING', 'REVIEW'])
 
     def test_exclusion_cue_passes(self):
         self.write('wiki/config-structure/categories/shell.md',
@@ -129,9 +130,10 @@ class Secrets(PluginCase):
             'all of them.\n'), [])
 
     def test_missing_and_extra(self):
-        f = self.findings(
+        findings = self.findings(
             '`.sops.yaml` enrolls `nire-alpha`, `nire-gamma` — done.\n')
-        self.assertEqual(sorted(x.tag for x in f), ['EXTRA', 'MISSING'])
+        self.assertEqual(sorted(finding.tag for finding in findings),
+                         ['EXTRA', 'MISSING'])
 
 
 class Routes(PluginCase):
@@ -155,11 +157,12 @@ class Routes(PluginCase):
 
     def test_unknown_route(self):
         self.write('wiki/page.md', 'See `.../gone/`.\n')
-        f = self.check(self.root, self.cfg({'routes': {
+        findings = self.check(self.root, self.cfg({'routes': {
             'base-domain': 'git.moose-micro.ts.net',
             'sources': ['flake/modules/homelab-config/homelab/reverse-proxy/'
                         'caddy/caddy.nix']}}))
-        self.assertEqual([x.tag for x in f], ['UNKNOWN ROUTE'])
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN ROUTE'])
 
 
 class Regions(PluginCase):
@@ -180,8 +183,8 @@ class Regions(PluginCase):
         self.assertEqual(rows['nire-beta']['Tailnet name'], '`ts-beta`')
 
     def test_marker_names_the_ancestor_tool(self):
-        # Byte-identical regions across the switch: the marker names the
-        # tool the docs already name.
+        # The marker names the tool that the docs' existing markers name,
+        # so the region stays byte-identical.
         self.assertIn('by `just wiki-gen`',
                       genregions.REGIONS['hosts-table'].marker())
 

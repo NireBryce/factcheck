@@ -39,7 +39,7 @@ def main(argv):
         return 2
     found = cmd_message(argv[1])
     if found:
-        sys.stdout.flush()  # the list first: the summary below says "above"
+        sys.stdout.flush()  # so the list prints above the summary
         print(f"\nno-faces: {found} kaomoji or text face(s) above. They"
               " belong in the chat transcript only (AGENTS.md, Conventions).",
               file=sys.stderr)

@@ -1,7 +1,9 @@
-"""symbol-refs: a name given beside a path that the file does not contain.
+"""symbol-refs: reports a name given beside a path when the file does not
+contain it.
 
-`paths` confirms a backticked file exists. Docs also point at a place
-inside it, a path followed by a parenthesised list of names:
+The `paths` check tests that a backticked file exists. Docs also point at a
+place inside a file, with a path followed by a list of names in
+parentheses:
 
     `tests/test_discover.py` (RedactTest)
     `src/polymorph/discover.py` (`_safe`, `_id_shaped`)
@@ -14,32 +16,32 @@ or `(old, removed in v2)` is prose and is left alone. An item ending in
 a file extension (`[paths] exts`) names a file, not a symbol, so a
 parenthesis holding one, `` `settings.json` (`reader.py`) ``, is skipped.
 
-  - the file resolves (suffix match, as `paths`) and a name is absent from
-    every candidate: a hard finding;
-  - the file does not resolve, is untracked or is not text: skipped, since
-    `paths` owns a missing file.
+  - When the path matches tracked files (by suffix, as in `paths`) and none
+    of them contains a name, that is a hard finding.
+  - When the path matches no tracked file, or the file is not text, the
+    mention is skipped. The `paths` check reports a missing file.
 
-Opt-in, because a repo that keeps historical names beside paths gets
-steady noise:
+The check is off by default, because a repo that keeps historical names
+beside paths would get a finding for each one:
 
     [symbol-refs]
     enable = true
 
 A line carrying `<!-- symbol-ok: reason -->` is skipped, for a name kept
-on purpose. Fenced code is skipped. Needs git: only tracked files count.
+on purpose. Fenced code is skipped. The check needs git, because only
+tracked files count.
 
-Quoted text, opt-in on top of `enable`: with `quoted = true`, an item
-written in double quotes is literal text the file must contain,
+With `quoted = true` as well as `enable`, an item written in double quotes
+is literal text the file must contain,
 
     `AGENTS.md` ("Say which rung you reached")
     `factcheck.toml` (`required-words`, "[siblings]")
 
-for a claim that rests on a phrase, a marker line or a key with
-punctuation, which no identifier can name. Runs of whitespace count as
-one space on both sides, so a phrase wrapped across lines in the file
-still matches. A quoted item can't contain `"`, `(` or `)`. Without
-`quoted`, a parenthesis holding a double-quoted item is prose and is
-skipped.
+which covers a phrase, a marker line or a key with punctuation. Runs of
+whitespace count as one space on both sides, so a phrase wrapped across
+lines in the file still matches. A quoted item can't contain `"`, `(` or
+`)`. Without `quoted`, a parenthesis holding a double-quoted item is prose
+and is skipped.
 """
 import re
 

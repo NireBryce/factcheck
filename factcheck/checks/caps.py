@@ -1,9 +1,8 @@
 """caps: a page stays under a word limit set for it.
 
-`siblings` uses `required-words` as the length at which a page must split
-into a pair or fold a Quick facts section. Some pages should never reach a
-length like that: a feeder page whose overflow moves elsewhere, an index
-meant to stay scannable. This check holds named pages under a limit:
+Some pages have to stay short: an index that readers scan, or a page whose
+oldest entries move elsewhere when it fills up. This check reports a named
+page that goes over its limit:
 
     [caps]
     "docs/00-INDEX.md" = 1500
@@ -12,8 +11,8 @@ meant to stay scannable. This check holds named pages under a limit:
 Each key is a glob (the config's glob language) matched against the pages
 in scope `pages`. A value is a word limit: a number, or a string naming
 another setting as `section.key` (split at the first dot, so the section
-name has none), and the cap moves with that setting. The table form adds
-`fix`, a command string the finding names.
+name has none). In the second form, changing the other setting changes the
+cap. The table form adds `fix`, a command string the finding names.
 
 Words are counted as `wc -w` counts them, the same count `siblings` uses,
 so the two checks agree about a page's length.
@@ -22,8 +21,8 @@ Findings, all hard:
 - **OVER CAP**: a page over its limit.
 - **CAP CONFIG**: a value that is neither a positive number nor a
   `section.key` set to one, a `fix` that isn't a string, a `[caps]` that
-  isn't a table, or a glob that matches no page. A cap that matches nothing would pass
-  forever, so a typo in a path fails instead of going quiet.
+  isn't a table, or a glob that matches no page. Without that last case, a
+  typo in a path would turn the cap off with no message.
 """
 from ..findings import Finding
 from ..globs import glob_regex
@@ -34,7 +33,7 @@ SEE = ("trim the page or move content out of it; the cap's `fix` command, "
 
 
 def words(text):
-    """Word count matching `wc -w` (and `siblings`)."""
+    """The word count `wc -w` gives, which `siblings` uses too."""
     return len(text.split())
 
 

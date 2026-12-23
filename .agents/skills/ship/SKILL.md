@@ -154,8 +154,9 @@ a summary to use when asking the user. READY means all of these hold:
 - `mergeStateStatus` is `CLEAN`. `mergeable` on its own only means there
   are no conflicts, so don't rely on it;
 - the head branch is in this repository, is not a protected branch, and
-  is not the base branch (step 4 deletes the head branch by name;
-  nixos-configs §52);
+  is not the base branch. Step 4 deletes the head branch by name, so for
+  a head in a fork it would delete this repository's branch of the same
+  name;
 - there is a head commit to pin the merge to. `ready` prints it, along
   with the exact `land` command to run.
 
@@ -284,9 +285,10 @@ refuse, and you should not try to work around that refusal.
 PRs that each add a check usually conflict in the same two places. The
 import list in `factcheck/checks/__init__.py` (or, for a bundled plugin,
 `factcheck/bundled/__init__.py`) has to be merged by hand.
-For the README checks table, run `python3 -m factcheck fix-generated
-README.md`, fill in the new row's hand-written cells, add the check's
-subsection after the table, and run
+For the book's checks table, run
+`python3 -m factcheck fix-generated book/src/checks.md` (or
+`book/src/bundled-plugins.md` for a bundled plugin), fill in the new row's
+hand-written cells, add the check's section after the table, and run
 `scripts/check` before committing the merge.
 
 ## In a cloud session

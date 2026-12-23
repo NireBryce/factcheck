@@ -16,10 +16,10 @@ from ..findings import Finding
 from ..globs import glob_regex
 from ..gitfiles import tracked_files
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
-# A rule's frontmatter: `---\n...\n---\n` opening the file, strict on
-# purpose.
+# A rule's frontmatter: `---\n...\n---\n` at the start of the file. No
+# other form is accepted.
 RULE_FRONTMATTER = re.compile(r'\A---\n(.*?)\n---\n', re.S)
 # A `paths:` item: `  - "glob"`, nothing else.
 RULE_PATH_ITEM = re.compile(r'^\s+-\s+"([^"]+)"\s*$')
@@ -29,22 +29,22 @@ SEE = ("a rule that never loads protects nothing: fix the frontmatter or "
 
 
 def rule_files(root, rules_dir):
-    """`<rules_dir>/**/*.md`, sorted. Missing dir means the repo has no
-    path-scoped rules: nothing to check."""
+    """`<rules_dir>/**/*.md`, sorted, or [] when the directory is missing,
+    which means the repo has no path-scoped rules."""
     rules_path = root / rules_dir
     return (without_symlinks(rules_path.rglob('*.md'), rules_path)
             if rules_path.is_dir() else [])
 
 
 def rule_globs(root, rules_dir):
-    """{path relative to rules_dir: [globs]}, read without validating;
-    the `rules` check reports malformed frontmatter. Nothing in factcheck
-    or its tests calls this."""
+    """{path relative to rules_dir: [globs]}, read without checking the
+    format; the `rules` check reports malformed frontmatter. Nothing in
+    factcheck or its tests calls this."""
     out = {}
     base = root / rules_dir
     for path in rule_files(root, rules_dir):
         frontmatter = RULE_FRONTMATTER.match(read_text(path))
-        lines = frontmatter.group(1).splitlines() if frontmatter else []
+        lines = split_lines(frontmatter.group(1)) if frontmatter else []
         out[path.relative_to(base).as_posix()] = [
             item.group(1) for item in map(RULE_PATH_ITEM.match, lines)
             if item]
@@ -62,8 +62,8 @@ def check_rules(root, cfg):
     if not rules:
         return findings
     tracked = tracked_files(root)
-    # A missing pointer file is one finding, not one per rule: every rule
-    # is unlisted for the same reason.
+    # A missing pointer file is one finding, not one per rule, because
+    # every rule is unlisted for the same reason.
     pointer_path = root / pointer
     if pointer_path.is_file():
         pointer_text = read_text(pointer_path)
@@ -87,33 +87,35 @@ def check_rules(root, cfg):
                 "no leading --- frontmatter block -- without `paths:` it "
                 "loads in every session", see=SEE))
             continue
-        lines = [line for line in frontmatter.group(1).splitlines()
+        # Numbered from 2, after the opening `---`.
+        lines = [(number, line) for number, line
+                 in enumerate(split_lines(frontmatter.group(1)), 2)
                  if line.strip()]
-        if not lines or lines[0].rstrip() != 'paths:':
+        if not lines or lines[0][1].rstrip() != 'paths:':
             findings.append(Finding(
                 'RULE FRONTMATTER', rel,
                 "frontmatter must be `paths:` followed by a list of quoted "
                 "globs", see=SEE))
             continue
         globs = []
-        for line in lines[1:]:
+        for number, line in lines[1:]:
             item = RULE_PATH_ITEM.match(line)
             if not item:
                 findings.append(Finding(
-                    'RULE FRONTMATTER', rel,
+                    'RULE FRONTMATTER', f'{rel}:{number}',
                     f"unexpected line {line!r} -- `paths` is the only field "
                     f'harnesses read, as `  - "glob"` items', see=SEE))
                 continue
-            globs.append(item.group(1))
+            globs.append((number, item.group(1)))
         if not globs:
             findings.append(Finding(
                 'RULE FRONTMATTER', rel, "`paths:` is empty", see=SEE))
-        for glob in globs:
+        for number, glob in globs:
             glob_rx = glob_regex(glob)
             if not any(glob_rx.match(tracked_path)
                        for tracked_path in tracked):
                 findings.append(Finding(
-                    'DEAD RULE GLOB', rel,
+                    'DEAD RULE GLOB', f'{rel}:{number}',
                     f"{glob!r} matches no tracked file -- the rule would "
                     f"never load", see=SEE))
     return findings

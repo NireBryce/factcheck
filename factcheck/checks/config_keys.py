@@ -1,11 +1,12 @@
-"""config-keys: every section and key in the config is one something reads.
+"""config-keys: every section and key in the config is read by factcheck, a
+check or a fixer.
 
 A check reads its settings with `cfg.section(name).get(key, default)`, so
-a misspelled or renamed key is not an error anywhere: the check falls back
-to its default and the setting silently does nothing. This check compares
-the config with the keys that checks and fixers declare with `reads=`
+when a key is misspelled or renamed, that check runs with its default and
+gives no error. `config-keys` reports the key: it compares the
+config with the keys that checks and fixers declare with `reads=`
 (`registry.check`, `fixers.fixer`), plus the sections factcheck itself
-reads (`CORE`), and reports the rest.
+reads (`CORE`). A section or key that is in neither is a finding.
 
 Only the top two levels are compared: a section, and the keys of a
 section that is a table or an array of tables. A value nested deeper,
@@ -16,9 +17,9 @@ A section named after a check or fixer that declares no `reads` is
 skipped, because nothing says which keys that plugin reads. A `[caps]`
 value of the form `section.key` reads that key, so it counts as read.
 
-The findings are REVIEW: a plugin that reads a section under another
-name than its own, without declaring it, would otherwise fail runs that
-worked before this check existed.
+The findings are REVIEW, because the check cannot see a read that a plugin
+does not declare. A plugin that reads a section not named after it, and
+does not declare that, gets a finding for a key it uses.
 """
 import difflib
 from fnmatch import fnmatchcase
@@ -35,8 +36,9 @@ CORE = {
     'checks': ('disabled',),
     'scopes': ('*',),
 }
-SEE = ("the README's config keys; a plugin declares the keys it reads "
-       "with @check(..., reads={section: (key, ...)})")
+SEE = ("the checks tables in factcheck's book (book/src/checks.md and "
+       "book/src/bundled-plugins.md) for each check's keys; a plugin "
+       "declares the keys it reads with @check(..., reads={section: (key, ...)})")
 
 
 def declared():

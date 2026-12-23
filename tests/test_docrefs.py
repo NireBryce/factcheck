@@ -1,5 +1,7 @@
 """docrefs: helper lookup, skill paths and plain mentions, moved paths,
 the bare-count rule with its opt-outs, and quoted-section lookup."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import docrefs
@@ -18,9 +20,9 @@ class DocRefs(Tree):
     def test_unknown_helper(self):
         self.write('docs/guide.md', 'run `just agent show` and `just agent '
                                     'shipx`.\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'UNKNOWN HELPER')
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'UNKNOWN HELPER')
 
     def test_a_variadic_or_quiet_helper_is_known(self):
         self.write('.agents/scripts/agent.just',
@@ -36,8 +38,9 @@ class DocRefs(Tree):
     def test_skill_path_and_plain_mention(self):
         self.write('docs/guide.md',
                    'see `.agents/skills/nope-x/` and skill nope-y now.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
 
     def test_skill_file_in_the_docs_scope_is_read_once(self):
         # The default docs scope, **/*.md, covers .agents/skills too.
@@ -80,15 +83,15 @@ class DocRefs(Tree):
 
     def test_moved_dir_table(self):
         self.write('docs/guide.md', 'guards live in `.claude/hooks/x.sh`.\n')
-        f = self.findings({'docrefs': {
+        findings = self.findings({'docrefs': {
             'moved-dirs': {'.claude/hooks': '.agents/hooks'}}})
-        self.assertEqual([x.tag for x in f], ['MOVED PATH'])
+        self.assertEqual([finding.tag for finding in findings], ['MOVED PATH'])
 
     def test_bare_count_flagged_and_opted_out(self):
         self.write('docs/guide.md',
                    'The repo has six modules like this.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['BARE COUNT'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings], ['BARE COUNT'])
         for text in ('The repo has six modules: `a`, `b`, `c`, `d`, `e`, '
                      '`f`.\n',
                      'As of 2026-10-01 the repo has six modules.\n',
@@ -117,8 +120,9 @@ class DocRefs(Tree):
         self.assertEqual(self.findings(), [])
         self.write('docs/guide.md',
                    'Read `docs/target.md` "The Fake Deal" section.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNKNOWN SECTION'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN SECTION'])
 
     def test_ambiguous_page_reference_is_skipped(self):
         self.write('docs/x/dup.md', '# A\n\n## One\n')
@@ -127,8 +131,7 @@ class DocRefs(Tree):
         self.assertEqual(self.findings(), [])
 
     def test_exempt_paths_skip_bare_counts(self):
-        # The -history exempt used to be a default; now it is a
-        # consumer's decision (#20).
+        # No page is exempt by default; a config names the pages (#20).
         self.write('wiki/thing-history.md', 'six modules moved here.\n')
         self.assertEqual(self.findings(
             {'docrefs': {'exempt': ['-history\\.md$']}}), [])
@@ -139,14 +142,54 @@ class Defaults(Tree):
         return docrefs.check_docrefs(self.root, self.cfg(data))
 
     def test_history_pages_are_no_longer_exempt_by_default(self):
-        # A `-history.md` page's bare count is a finding now: the
-        # -history default exempt rode in from the source repo (#20),
-        # and `exempt` gates BARE COUNT findings.
+        # A bare count on a `-history.md` page is a finding unless the
+        # config exempts the page (#20). `exempt` applies only to BARE
+        # COUNT findings.
         self.write('wiki/thing-history.md', 'six modules moved here.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['BARE COUNT'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings], ['BARE COUNT'])
         found = self.findings({'docrefs': {'exempt': [r'-history\.md$']}})
         self.assertEqual(found, [])
+
+
+
+class LineNumbers(Tree):
+    """Each finding names the line of the text it is about, including text
+    in a sentence that starts on an earlier line."""
+
+    def places(self, text, data=None):
+        self.write('.agents/scripts/agent.just', 'show:\n')
+        self.write('.agents/skills/real/SKILL.md', 'x\n')
+        self.write('docs/target.md', '# T\n')
+        self.write('docs/guide.md', text)
+        return [(finding.tag, finding.path) for finding in
+                docrefs.check_docrefs(self.root, self.cfg(data))]
+
+    def test_mentions(self):
+        self.assertEqual(self.places(
+            '# G\n\n`just agent nope`\n`old/a.md`\nskill nope-x\n',
+            {'docrefs': {'moved-dirs': {'old/': 'new/'}}}),
+            [('UNKNOWN HELPER', 'docs/guide.md:3'),
+             ('UNKNOWN SKILL', 'docs/guide.md:5'),
+             ('MOVED PATH', 'docs/guide.md:4')])
+
+    def test_bare_count_on_a_later_line_of_its_sentence(self):
+        self.assertEqual(self.places(
+            '# G\n\nFirst. The "nine files" and\n  the tree  holds\n'
+            'all six modules.\n\n- item\n- has 12 hosts\n'),
+            [('BARE COUNT', 'docs/guide.md:5'),
+             ('BARE COUNT', 'docs/guide.md:8')])
+
+    def test_bare_count_after_a_generated_region_and_a_fence(self):
+        self.assertEqual(self.places(
+            '<!-- generated:x from y -->\nnine files\n<!-- /generated -->\n'
+            '\n```\nnine files\n```\n\nIt has six modules.\n'),
+            [('BARE COUNT', 'docs/guide.md:9')])
+
+    def test_section_on_a_later_line_of_its_sentence(self):
+        self.assertEqual(self.places(
+            '# G\n\nOne. Read `docs/target.md`\n"The Fake Deal" section.\n'),
+            [('UNKNOWN SECTION', 'docs/guide.md:4')])
 
 
 if __name__ == '__main__':

@@ -1,21 +1,21 @@
 """no-faces: no kaomoji or text face in a git-tracked file. A bundled
 plugin, off unless `[plugins] bundled` lists `no-faces`.
 
-It is for repos whose agents use kaomoji in chat and must keep them out
-of anything read without the conversation: files, commit messages, PR
-bodies. This check covers the files; `faces_in_text` is the same test
-for a single text, for a commit-msg hook or a PR-body check to call.
+It is for repos whose agents use kaomoji in chat and must keep them out of
+anything read without the conversation: files, commit messages and PR
+bodies. The check reads the files. `faces_in_text` applies the same test to
+a single text, so a commit-msg hook or a PR-body check can call it.
 
 What counts as a face:
 
 - kaomoji: a whitespace-separated token of 3 or more characters with at
-  least 2 characters from the glyph set. Two, so that a lone degree sign
-  or middle dot in prose passes.
+  least 2 characters from the glyph set. The minimum is 2 so that a single
+  degree sign or middle dot in prose passes.
 - ASCII face: a standalone token matching the ASCII pattern. Standalone
   means whitespace or the start of the line before it, and whitespace,
   the end of the line or `. , ! ?` after it, so `x: (y)`, URLs and
   `${var:-default}` do not match.
-- shrug: the shrug, which has space-free ASCII arms around a face.
+- shrug: the shrug kaomoji, whose ASCII arms touch the face with no space.
 
 Reversed faces, `8` as eyes and `0` as eyes are left out of the default
 pattern: on 2026-12-07 they matched over 600 lines of code (`];` in bash,
@@ -24,8 +24,8 @@ pattern: on 2026-12-07 they matched over 600 lines of code (`];` in bash,
 A line containing the allow marker (default `no-faces: allow`) is
 skipped, for text that has to show a face. Files that are made of faces,
 such as this module, go in `exempt`. Emoji are not checked: repos use
-some on purpose. Each face is a hard finding. Needs git: it reads the
-tracked-file list.
+some on purpose. Each face is a hard finding. The check needs git, because
+it reads only tracked files.
 
 Config (`[no-faces]`), every key optional:
 
@@ -43,7 +43,7 @@ from ..findings import Finding
 from ..gitfiles import tracked_files
 from ..globs import glob_regex
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 ALLOW_MARKER = "no-faces: allow"
 
@@ -78,7 +78,8 @@ SEE = ("kaomoji and text faces belong in the chat transcript only; remove "
 
 
 class Faces:
-    """One configuration of what counts as a face."""
+    """The patterns that decide what counts as a face, for one
+    configuration."""
 
     def __init__(self, glyphs=FACE_GLYPHS, ascii_faces=ASCII_FACES,
                  allow_marker=ALLOW_MARKER):
@@ -104,7 +105,7 @@ class Faces:
         lines starting with `#`, which git strips from a commit
         message."""
         hits = []
-        for number, line in enumerate(text.splitlines(), 1):
+        for number, line in enumerate(split_lines(text), 1):
             if skip_comments and line.startswith("#"):
                 continue
             hits += [(number, face) for face in self.in_line(line)]

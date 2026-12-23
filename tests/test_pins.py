@@ -1,9 +1,9 @@
 """pins: the selectors (line, start/end, heading+level), the ambiguity
 and drift findings, the malformed-table cases, and the pin-gen / pin-show
-tools. Fixture texts are shaped like real prose pages -- a heading with
-body lines and a following sibling -- because a selector keyed on a shape
-no consumer has tests nothing."""
+tools. The fixture texts have the structure of real pages: a heading, lines
+of body text and another heading after them."""
 import io
+import unittest
 
 from .helpers import Tree
 
@@ -59,8 +59,8 @@ class Engine(Tree):
         self.assertEqual(amb.exception.tag, 'AMBIGUOUS PIN')
 
     def test_end_matched_only_after_start(self):
-        # The same text sits before the start line, too: an end search
-        # that included it would resolve backwards.
+        # The end text also appears before the start line, and the search
+        # must begin after the start.
         self.write('docs/after.md', 'zz y\n## A\nzz y\n')
         lo, hi, _ = self.resolve(
             {'file': 'docs/after.md', 'start': '## A', 'end': 'zz y'})
@@ -147,26 +147,27 @@ class Check(Tree):
              'contains': 'alpha'}]), [])
 
     def test_drifted_contains_is_a_hard_finding(self):
-        f = self.run_check([
+        findings = self.run_check([
             {'id': 't', 'file': 'docs/p.md', 'heading': 'Target',
              'contains': 'long gone'}])
-        self.assertEqual([x.tag for x in f], ['DRIFTED PIN'])
-        self.assertFalse(f[0].review)
+        self.assertEqual([finding.tag for finding in findings],
+                         ['DRIFTED PIN'])
+        self.assertFalse(findings[0].review)
 
     def test_unresolved_ambiguous_and_unknown_file(self):
-        self.assertEqual([x.tag for x in self.run_check([
+        self.assertEqual([finding.tag for finding in self.run_check([
             {'id': 'a', 'file': 'docs/p.md', 'heading': 'Nope'},
             {'id': 'b', 'file': 'docs/p.md', 'line': 999},
             {'id': 'c', 'file': 'docs/none.md', 'line': 1},
         ])], ['UNRESOLVED PIN', 'UNRESOLVED PIN', 'UNKNOWN PIN FILE'])
 
     def test_bad_table_names_the_config_file(self):
-        f = pins_check.check_pins(
+        findings = pins_check.check_pins(
             self.root, self.cfg({'pins': [{'id': 'x'}]}))
-        self.assertEqual([x.tag for x in f], ['BAD PIN'])
+        self.assertEqual([finding.tag for finding in findings], ['BAD PIN'])
         # A dict-config has no source file; the fallback label is
         # 'config'. A file-backed config names itself.
-        self.assertEqual(f[0].path, 'config')
+        self.assertEqual(findings[0].path, 'config')
 
 
 class Tools(Tree):
@@ -175,7 +176,7 @@ class Tools(Tree):
         self.write('docs/p.md', PAGE)
 
     def run_cli(self, *argv):
-        # Not `run` -- that name is TestCase's own machinery.
+        # Not named `run`, because TestCase has a method of that name.
         out = io.StringIO()
         code = cli.main(['--root', str(self.root), *argv], out=out)
         return code, out.getvalue()
@@ -186,7 +187,7 @@ class Tools(Tree):
         self.assertEqual(code, 0)
         self.assertIn('[[pins]]', out)
         self.assertIn('heading = "Target"', out)
-        # auto-contains trips on the body, not the guarded heading line
+        # pin-gen takes `contains` from the body, not the heading line
         self.assertIn('contains = "alpha body line"', out)
 
     def test_pin_gen_write_appends_to_the_config(self):
@@ -231,10 +232,6 @@ class Tools(Tree):
         self.assertIn('no pins configured', out)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class BlockSelector(Tree):
     """The `block` selector resolves to the lines between two marker
     comments (factcheck/markers.py), markers excluded."""
@@ -265,3 +262,7 @@ class BlockSelector(Tree):
             parse([{'id': 'x', 'file': 'docs/b.md', 'block': 'steps',
                     'line': 1}])
         self.assertEqual(ctx.exception.tag, 'BAD PIN')
+
+
+if __name__ == '__main__':
+    unittest.main()

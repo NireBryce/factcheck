@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-22_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -19,6 +19,27 @@ describes the entry format, the checks, and the Haiku relevance pass.
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Grouped layout
+_Introduced: 2026-12-22 · Checked: 2026-12-22_
+
+The grouped layout prints a run's findings by file, with a closing count,
+for a person at a terminal. Output that does not go to a terminal keeps one
+line per finding, so scripts can search it. `--format` selects a layout.
+
+Where: `factcheck/report.py`, `book/src/findings.md`
+Anchor: `grouped`
+
+### Paraphrase comparison
+_Introduced: 2026-12-21 · Checked: 2026-12-22_
+
+The paraphrase comparison is the part of the `restatement` check that
+scores two sections by the words they share, in any order, and reports a
+pair at `paraphrase-min` or above. It finds a passage retold in other
+sentences, and runs only with `[restatement] paraphrase = true`.
+
+Where: `factcheck/checks/restatement.py`, `wiki/guides/finding-retold-passages.md`
+Anchor: `paraphrase-min`
 
 ### Declared reads
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
@@ -84,9 +105,8 @@ Anchor: `walkthrough: run`
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
 An unlisted chapter is a file in the book's source directory that
-`SUMMARY.md` does not link. mdBook builds only the chapters
-`SUMMARY.md` links, so an unlisted chapter is left out of the published
-book with no warning. The `book-summary` check reports one.
+`SUMMARY.md` does not link. mdBook leaves it out of the published book
+and prints no warning. The `book-summary` check reports it.
 
 Where: `plugins/book_summary.py`
 Anchor: `BOOK UNLISTED`
@@ -141,27 +161,3 @@ refuse them. Single emoji are not text faces and are not checked.
 
 Where: `factcheck/bundled/no_faces.py`, `AGENTS.md`
 Anchor: `FACE_GLYPHS`
-
-### Short-names baseline
-_Introduced: 2026-12-08 · Checked: 2026-12-21_
-
-The short-names baseline is a per-file count of one-character Python names that `scripts/check`
-holds each file to. A file's count may not go up, and a file the
-baseline doesn't list must have none. After a cleanup, `update` lowers
-the count and the smaller baseline is committed, so the counts only go
-down over time. `check` also fails on such a name on a changed line.
-
-Where: `scripts/short_names.py`, `AGENTS.md`
-Anchor: `short-names-baseline.json`
-
-### Recent-pages tables
-_Introduced: 2026-12-08 · Checked: 2026-12-08_
-
-The recent-pages tables are two generated tables that list the wiki pages edited most recently (by each
-page's `_Last modified:` line) and added most recently (by git history,
-renames followed). A wiki edit makes them stale; the pre-commit hook
-regenerates them, and the `generated` check fails while they are out of
-date.
-
-Where: `wiki/meta/scripts/recent_pages.py`, `.githooks/pre-commit`
-Anchor: `CHANGED_LIMIT`

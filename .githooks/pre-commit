@@ -2,8 +2,9 @@
 # A commit that adds, edits, moves or deletes a wiki page can make the
 # recent-pages tables stale (wiki/meta/scripts/recent_pages.py), so
 # regenerate the page that holds them and stage it with the commit. It is
-# a generated page: any unstaged edit in it is staged too. A generator error (a shallow clone) doesn't block the
-# commit; scripts/check and CI still report it.
+# a generated page, so any unstaged edit in it is staged too. A generator
+# error (a shallow clone) doesn't block the commit; scripts/check and CI
+# still report it.
 #
 # Adapted from the wiki half of nixos-configs' .githooks/pre-commit.
 set -euo pipefail

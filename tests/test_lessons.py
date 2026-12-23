@@ -12,9 +12,8 @@ from .helpers import Tree
 from factcheck.bundled import lessons
 
 CFG = {'lessons': {'page': 'docs/lessons.md'}}
-# Two entries verbatim from the source repo's index (its §1 and §2 shapes),
-# so the entry pattern is tested against real input, not only against
-# the fixture author's model of it.
+# Two entries copied from nixos-configs' index, so the entry pattern is
+# tested on real input.
 REAL_1 = ('- **§1** [A tool that reports success has not been tested]'
           '(lessons/1-success-is-not-tested.md) — test a checker against '
           'a case it should catch, in the same commit; prefer shapes that '
@@ -38,7 +37,7 @@ class LessonsIndex(Tree):
 
     def tags(self, page, data=CFG):
         self.write('docs/lessons.md', page)
-        return sorted(f.tag for f in
+        return sorted(finding.tag for finding in
                       lessons.check_lessons_index(self.root, self.cfg(data)))
 
     def test_real_entries_are_clean(self):
@@ -56,7 +55,7 @@ class LessonsIndex(Tree):
 
     def test_configured_page_missing(self):
         self.assertEqual(
-            [f.tag for f in lessons.check_lessons_index(
+            [finding.tag for finding in lessons.check_lessons_index(
                 self.root, self.cfg({'lessons': {'page': 'nope.md'}}))],
             ['MISSING LESSONS PAGE'])
 
@@ -84,10 +83,8 @@ class LessonsIndex(Tree):
             'LESSON ARTICLE NAME', 'LESSON ARTICLE TITLE'])
 
     def test_no_exempt_by_default(self):
-        # The default exempt carried the source repo's 0-human-README.md;
-        # a default naming one repo's layout belongs in that repo's
-        # config, so without configuration every file in the dir must
-        # look like a lesson (#20).
+        # No file is exempt by default, so without configuration every file
+        # in the directory must be named like a lesson (#20).
         self.write('docs/lessons/0-human-README.md', '# about\n')
         self.assertEqual(self.tags(f'{REAL_1}\n{REAL_2}\n'),
                          ['LESSON ARTICLE NAME'])
@@ -101,15 +98,15 @@ class LessonsIndex(Tree):
 
 
 class LessonsLayouts(Tree):
-    """Where the page and the article directory sit relative to each other,
-    and the branches the first suite left unexercised."""
+    """The page and the article directory in different places relative to
+    each other, and the remaining findings."""
 
     def run_check(self, data):
-        return sorted(f.tag for f in
+        return sorted(finding.tag for finding in
                       lessons.check_lessons_index(self.root, self.cfg(data)))
 
-    def entry(self, link, n=1):
-        return f'- **§{n}** [T]({link}) — r. Home: x. Enforced: y.\n'
+    def entry(self, link, number=1):
+        return f'- **§{number}** [T]({link}) — r. Home: x. Enforced: y.\n'
 
     def test_article_dir_outside_the_page_dir(self):
         self.write('wiki/arts/1-a.md', '# 1. A\n')
@@ -149,6 +146,22 @@ class LessonsLayouts(Tree):
                    'Enforced: y.\n')
         self.assertEqual(self.run_check({'lessons': {'page': 'docs/l.md'}}),
                          ['LESSON FIELD'])
+
+
+
+class LineNumbers(Tree):
+    def test_a_finding_about_an_entry_names_its_line(self):
+        self.write('docs/lessons/1-first.md', '# 1. First\n')
+        entry = '- **§1** [First](lessons/1-first.md) — a rule. Home: x.\n'
+        self.write('docs/lessons.md',
+                   f'# Lessons\n\n{entry}- **§2** broken\n{entry}')
+        self.assertEqual(
+            [(finding.tag, finding.path) for finding in
+             lessons.check_lessons_index(self.root, self.cfg(CFG))],
+            [('LESSON FIELD', 'docs/lessons.md:3'),
+             ('MALFORMED LESSON', 'docs/lessons.md:4'),
+             ('DUPLICATE LESSON', 'docs/lessons.md:5'),
+             ('LESSON FIELD', 'docs/lessons.md:5')])
 
 
 if __name__ == '__main__':

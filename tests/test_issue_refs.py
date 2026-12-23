@@ -28,11 +28,12 @@ class IssueRefs(Tree):
             return issue_refs.check_issue_refs(self.root, self.cfg(data))
 
     def test_closed_issue_in_a_pending_sentence_is_a_review(self):
-        f = self.run_doc('Reshaping this repo (the adopt work, issue 24) '
-                         'is next.\n')
-        self.assertEqual([(x.tag, x.path, x.review) for x in f],
+        findings = self.run_doc('Reshaping this repo (the adopt work, '
+                                'issue 24) is next.\n')
+        self.assertEqual([(finding.tag, finding.path, finding.review)
+                          for finding in findings],
                          [('CLOSED ISSUE', 'README.md:1', True)])
-        self.assertIn('#24 is closed (completed)', f[0].message)
+        self.assertIn('#24 is closed (completed)', findings[0].message)
 
     def test_each_pending_phrase(self):
         for phrase in ('Tracked in #24.', 'See issue 24.', 'Until #24 lands.',
@@ -46,18 +47,19 @@ class IssueRefs(Tree):
 
     def test_all_reports_every_closed_reference(self):
         data = {'issue-refs': {**ON['issue-refs'], 'all': True}}
-        f = self.run_doc('Fixed by #24 and #26.\n', data)
-        self.assertEqual(len(f), 2)
-        self.assertIn('not planned', f[1].message)
+        findings = self.run_doc('Fixed by #24 and #26.\n', data)
+        self.assertEqual(len(findings), 2)
+        self.assertIn('not planned', findings[1].message)
 
     def test_open_and_unknown_issues_are_not_closed_findings(self):
         self.assertEqual(self.run_doc('Tracked in #25.\n'), [])
 
     def test_a_failed_lookup_is_reported_once(self):
-        f = self.run_doc('Tracked in #99 and again until #99.\n')
-        self.assertEqual([(x.tag, x.review) for x in f],
+        findings = self.run_doc('Tracked in #99 and again until #99.\n')
+        self.assertEqual([(finding.tag, finding.review)
+                          for finding in findings],
                          [('ISSUE LOOKUP', True)])
-        self.assertIn('#99', f[0].message)
+        self.assertIn('#99', findings[0].message)
 
     def test_lookups_are_cached_per_run(self):
         self.run_doc('Tracked in #24. See issue 24. Until #24 lands.\n')
@@ -70,13 +72,14 @@ class IssueRefs(Tree):
                'Tracked in https://github.com/x/y/issues/24.\n'
                'Tracked in x/y#24.\n'
                'Tracked in &#24; and v#24 and #24x.\n')
-        f = self.run_doc(doc)
-        self.assertEqual([x.path for x in f], ['README.md:1'])
+        findings = self.run_doc(doc)
+        self.assertEqual([finding.path for finding in findings],
+                         ['README.md:1'])
 
     def test_another_projects_issue_is_not_looked_up(self):
-        f = self.run_doc('Adapted from nixos-configs issue #24, which '
-                         'planned this for that repo.\n')
-        self.assertEqual((f, self.calls), ([], []))
+        findings = self.run_doc('Adapted from nixos-configs issue #24, which '
+                                'planned this for that repo.\n')
+        self.assertEqual((findings, self.calls), ([], []))
         for word in ('other-project', '`other-project`', 'foo.bar', 'org/repo',
                      '(other-project'):
             with self.subTest(word=word):
@@ -97,8 +100,9 @@ class IssueRefs(Tree):
         self.assertEqual(self.run_doc(doc, data), [])
 
     def test_the_skip_does_not_hide_other_references_on_the_line(self):
-        f = self.run_doc('Planned in other-project issue 24 and #24.\n')
-        self.assertEqual([x.path for x in f], ['README.md:1'])
+        findings = self.run_doc('Planned in other-project issue 24 and #24.\n')
+        self.assertEqual([finding.path for finding in findings],
+                         ['README.md:1'])
         self.assertEqual(self.calls, [('o/r', 24)])
 
     def test_fences_and_opt_out(self):
@@ -111,7 +115,7 @@ class IssueRefs(Tree):
 
     def test_repo_defaults_to_the_checkouts_own(self):
         data = {'issue-refs': {'enable': True}}
-        with mock.patch.object(issue_refs, 'own_repo', lambda r: 'a/b'):
+        with mock.patch.object(issue_refs, 'own_repo', lambda root: 'a/b'):
             self.write('README.md', 'Tracked in #24.\n')
             calls = []
             with mock.patch.object(issue_refs, 'lookup', fake_lookup(calls)):
@@ -120,9 +124,10 @@ class IssueRefs(Tree):
 
     def test_no_repo_is_a_review_not_a_pass(self):
         data = {'issue-refs': {'enable': True}}
-        with mock.patch.object(issue_refs, 'own_repo', lambda r: None):
-            f = issue_refs.check_issue_refs(self.root, self.cfg(data))
-        self.assertEqual([(x.tag, x.review) for x in f],
+        with mock.patch.object(issue_refs, 'own_repo', lambda root: None):
+            findings = issue_refs.check_issue_refs(self.root, self.cfg(data))
+        self.assertEqual([(finding.tag, finding.review)
+                          for finding in findings],
                          [('ISSUE-REFS NEEDS REPO', True)])
 
 

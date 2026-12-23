@@ -1,5 +1,7 @@
 """recipes: mention-vs-justfile, the override form, templates, and the
 configured-but-missing justfile case."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import recipes
@@ -31,10 +33,10 @@ class Recipes(Tree):
 
     def test_unknown_recipe(self):
         self.write('docs/guide.md', 'run `just buidl`.\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'UNKNOWN RECIPE')
-        self.assertIn("'buidl'", f[0].message)
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'UNKNOWN RECIPE')
+        self.assertIn("'buidl'", findings[0].message)
 
     def test_mod_name_counts_as_a_recipe(self):
         self.write('docs/guide.md', 'run `just agent`.\n')
@@ -87,18 +89,20 @@ class Recipes(Tree):
 
     def test_configured_but_missing_justfile_is_a_finding(self):
         (self.root / '.justfile').unlink()
-        f = self.findings({'recipes': {'justfile': '.justfile'}})
-        self.assertEqual([x.tag for x in f], ['MISSING JUSTFILE'])
+        findings = self.findings({'recipes': {'justfile': '.justfile'}})
+        self.assertEqual([finding.tag for finding in findings],
+                         ['MISSING JUSTFILE'])
 
     def test_unqualified_default_justfile_is_found(self):
-        # `justfile` is just's own first-choice default name; a repo using
-        # it with nothing configured used to get no check at all.
+        # `justfile` is just's default name, so the check reads it with
+        # nothing configured.
         self.root.joinpath('.justfile').unlink()
         self.write('justfile', JUSTFILE)
         self.write('docs/guide.md', 'run `just build` or `just gone`.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNKNOWN RECIPE'])
-        self.assertIn("'gone'", f[0].message)
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN RECIPE'])
+        self.assertIn("'gone'", findings[0].message)
 
     def test_default_name_matches_case_insensitively(self):
         # just matches directory entries with eq_ignore_ascii_case
@@ -117,9 +121,10 @@ class Recipes(Tree):
 
     def test_unknown_recipe_still_found_behind_flags(self):
         self.write('docs/guide.md', 'run `just -n gone`.\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['UNKNOWN RECIPE'])
-        self.assertIn("'gone'", f[0].message)
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['UNKNOWN RECIPE'])
+        self.assertIn("'gone'", findings[0].message)
 
     def test_value_taking_flags_step_over_their_value(self):
         # From `just --help` (1.58.0): -f/--justfile and -d/--working-

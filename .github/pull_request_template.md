@@ -18,7 +18,7 @@ every count and claim must match the final diff (skill `ship`, step 2).
 <!-- CI runs scripts/check on this PR. Use this section for what CI
 cannot show: a run on a consuming repository with the findings compared
 before and after, a check shown to fail on the case it was written to
-catch, or the rendered README read through. Name the verification rung
+catch, or the rendered README or book page read through. Name the verification rung
 reached (see AGENTS.md). For a change to a check, describe what it now
 enforces, not what the old version missed. -->
 

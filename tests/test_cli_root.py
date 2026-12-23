@@ -1,6 +1,6 @@
 """The repository root `check` is given (issue 8): a file or a missing
-path is a usage error, and a directory outside git is reported per check
-that needs git -- never a traceback, never a silent pass."""
+path is a usage error, and a directory outside git is reported for each
+check that needs git, without a traceback and with exit status 2."""
 import io
 import os
 import subprocess
@@ -23,8 +23,8 @@ class CheckRoot(unittest.TestCase):
         self.root = Path(self.tmp.name)
         (self.root / 'page.md').write_text('# p\n')
         # Keep git from finding an enclosing repo or a hook's GIT_DIR.
-        env = {k: os.environ.pop(k) for k in list(os.environ)
-               if k.startswith('GIT_')}
+        env = {key: os.environ.pop(key) for key in list(os.environ)
+               if key.startswith('GIT_')}
         self.addCleanup(os.environ.update, env)
         os.environ['GIT_CEILING_DIRECTORIES'] = str(self.root.parent)
         self.addCleanup(os.environ.pop, 'GIT_CEILING_DIRECTORIES', None)

@@ -1,20 +1,18 @@
-"""The membership checks: a category's "Imported by" prose and its Index-
-table cell must name every host that actually imports the category, and a
-host named there must actually import it (or be phrased as an exclusion).
+"""Checks which hosts import a category: a category's "Imported by" prose
+and its Index-table cell must name every host that actually imports the
+category, and a host named there must actually import it (or be phrased as
+an exclusion).
 
-The mechanism is generic membership prose checking; the bindings -- the
-categories pages directory, the "Imported by" heading, the Index table
-shape -- are this repo's conventions, so this is a plugin, configured
-under `[imports]`.
+It is a plugin because it depends on one repo's conventions: the directory
+of category pages, the "Imported by" heading and the columns of the Index
+table. `[imports]` configures it.
 
-The exclusion-cue heuristic is narrow because prose often names a host
-to say it does NOT import the category. Flagging every such mention
-produced 25 findings, all of them on correct prose, and a reader who
-learns to skip that many findings also skips the one real stale
-inclusion. Only a mention with no exclusion/indirect cue in
-its own clause is flagged, and a clause is bounded by punctuation, blank
-line, or table pipe -- a bare newline is NOT a boundary, because the docs
-hard-wrap prose and a wrapped sentence once read as two clauses.
+Prose often names a host to say that it does not import the category, so a
+mention is reported only when its own clause has no word that excludes the
+host or says it imports indirectly. On nixos-configs, reporting every
+mention gave 25 findings, all on correct prose. A clause ends at
+punctuation, a blank line or a table pipe. A newline does not end one,
+because the docs wrap long lines.
 """
 import re
 
@@ -36,7 +34,7 @@ IMPORTED_BY_HEADING = re.compile(r'^##\s+Imported by\s*$', re.M)
 NEXT_HEADING = re.compile(r'^##\s+', re.M)
 INDEX_HEADING = re.compile(r'^##\s+Index\s*$', re.M)
 # One Index table row: `| [name](link) | dir | class | imported-by |`. The
-# name comes from the link TEXT, not its target -- a row may link the
+# name comes from the link text, not its target, because a row may link the
 # category's nested index page instead of its own page.
 INDEX_ROW = re.compile(
     r'^\|\s*\[(?P<name>[\w-]+)\]\([^)]*\)\s*\|(?P<dir>[^|]*)\|'
@@ -44,24 +42,26 @@ INDEX_ROW = re.compile(
 
 
 def _blanket_phrase(count, tail):
-    """'all four hosts' / 'All three NixOS hosts' -- a page may claim
-    blanket coverage instead of naming every host. N is the roster's own
-    count, so a phrase that went stale when a host was added covers
-    nothing and the unnamed hosts are reported."""
-    spelled = [w for w, n in NUMWORD.items() if n == count] + [str(count)]
+    """A regex for 'all four hosts' or 'All three NixOS hosts', which a
+    page may write instead of naming every host. The number must equal the
+    roster's count, so after someone adds a host the old phrase no longer
+    matches and the unnamed hosts are reported."""
+    spelled = [word for word, number in NUMWORD.items()
+               if number == count] + [str(count)]
     return re.compile(rf'\ball\s+(?:{"|".join(spelled)})\s+{tail}\b', re.I)
 
 
 def _clauses_mentioning(section, host):
-    return [c for c in _CLAUSE_SPLIT.split(section) if host in c]
+    return [clause for clause in _CLAUSE_SPLIT.split(section)
+            if host in clause]
 
 
 def imported_by_findings(where, category, hosts, section, shorts, nixos,
                          class_label='NixOS'):
-    """Shared by the page-section and table-cell callers: same heuristic,
-    same two shapes. Blanket coverage removes the hosts it actually
-    covers; the rest must be named; a named non-importer is REVIEW unless
-    its own clause carries an exclusion or indirect cue."""
+    """Findings for one "Imported by" text, from a page section or a table
+    cell. A phrase such as "all four hosts" covers those hosts, and every
+    other importer must be named. A named host that does not import the
+    category is a REVIEW, unless its clause says so."""
     findings = []
     covered = set()
     if _blanket_phrase(len(nixos), class_label + r'\s+hosts').search(section):
@@ -89,12 +89,12 @@ def imported_by_findings(where, category, hosts, section, shorts, nixos,
 
 
 def _settings(cfg):
-    s = cfg.section('imports')
+    section = cfg.section('imports')
     return {
-        'pages': s.get('pages-dir', 'wiki/config-structure/categories'),
-        'class_label': s.get('class-label', 'NixOS'),
-        'index': s.get('index-page',
-                       'wiki/config-structure/categories/00-INDEX.md'),
+        'pages': section.get('pages-dir', 'wiki/config-structure/categories'),
+        'class_label': section.get('class-label', 'NixOS'),
+        'index': section.get('index-page',
+                             'wiki/config-structure/categories/00-INDEX.md'),
     }
 
 
@@ -102,8 +102,8 @@ def _by_category(root, categories):
     imports = tree.host_imports(root, categories, tree.roster(root)[0])
     by_category = {}
     for host, names in imports.items():
-        for n in names:
-            by_category.setdefault(n, set()).add(host)
+        for name in names:
+            by_category.setdefault(name, set()).add(host)
     return by_category
 
 
@@ -121,18 +121,19 @@ def check_imports(root, cfg):
         if not page.exists():
             continue  # no page to check this category against
         # The `-for-agents` sibling may carry its own "Imported by" -- both
-        # copies are checked; only absence from both is a finding.
+        # copies are checked, and a missing heading is a finding only when
+        # both lack it.
         sib = pages / f'{category}{suffix}.md'
         checked = False
         for candidate in (page, sib):
             if not candidate.exists():
                 continue
             text = candidate.read_text()
-            m = IMPORTED_BY_HEADING.search(text)
-            if not m:
+            heading = IMPORTED_BY_HEADING.search(text)
+            if not heading:
                 continue
             checked = True
-            rest = text[m.end():]
+            rest = text[heading.end():]
             end = NEXT_HEADING.search(rest)
             section = rest[:end.start()] if end else rest
             findings += imported_by_findings(
@@ -147,8 +148,8 @@ def check_imports(root, cfg):
 
 @check('table', order=20)
 def check_table(root, cfg):
-    """The Imported by cells of the categories index page's tables -- the
-    one hand-written column there; the rest is generated regions'."""
+    """The Imported by cells of the categories index page's tables. That
+    column is hand-written; the others are generated."""
     st = _settings(cfg)
     categories = tree.find_categories(root)
     by_category = _by_category(root, categories)
@@ -156,10 +157,10 @@ def check_table(root, cfg):
 
     index_page = root / st['index']
     text = index_page.read_text()
-    m = INDEX_HEADING.search(text)
-    if not m:
+    heading = INDEX_HEADING.search(text)
+    if not heading:
         return [Finding("NO 'Index' SECTION", str(index_page), "")]
-    rest = text[m.end():]
+    rest = text[heading.end():]
     end = NEXT_HEADING.search(rest)
     section = rest[:end.start()] if end else rest
     findings = []

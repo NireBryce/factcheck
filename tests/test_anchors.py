@@ -1,5 +1,7 @@
-"""anchors: the fragment half of a link, against GitHub's real slug
-behavior."""
+"""anchors: link fragments that do and don't match a heading, with the
+slugs GitHub generates."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import anchors
@@ -32,9 +34,9 @@ class Anchors(Tree):
     def test_broken_anchor(self):
         self.write('docs/page.md', PAGE)
         self.write('docs/a.md', '[x](page.md#the-two-apps-)\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'BROKEN ANCHOR')
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'BROKEN ANCHOR')
 
     def test_repeated_heading_counter(self):
         # The second `## Setup` renders as #setup-1 on GitHub.
@@ -73,12 +75,12 @@ class Anchors(Tree):
         self.assertIn('#nowhere', found[0].message)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class AnchorsOutsideCodeOnly(Tree):
     def test_fragment_in_code_is_not_checked(self):
         self.write('docs/a.md', '# A\n\nSee `[x](#nowhere)` and\n\n'
                    '```\n[y](#nowhere)\n```\n')
         self.assertEqual(anchors.check_anchors(self.root, self.cfg()), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

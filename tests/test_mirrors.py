@@ -1,8 +1,8 @@
 """mirrors: a target region that drifts from its source is a hard finding,
 `fix-mirrors` copies the source over it, and malformed tables and
-unresolvable regions are findings of their own. The fixtures are the
-consumer case the check was written for: AGENTS.md's "Write plainly"
-section, with its own block markers, copied into a wiki page."""
+unresolvable regions are findings of their own. The fixtures are based on a
+real use of the check: AGENTS.md's "Write plainly" section, with its own
+block markers, copied into a wiki page."""
 import contextlib
 import io
 
@@ -66,7 +66,7 @@ class Mirrors(Tree):
 
     def test_matching_regions_are_clean(self):
         # The guide's copy has blank lines inside its markers and the
-        # source has none: edges are not content.
+        # source has none. The check ignores blank lines at the edges.
         self.assertEqual(self.check(), [])
 
     def test_source_edit_without_the_copy_is_drift(self):

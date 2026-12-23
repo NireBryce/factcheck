@@ -3,16 +3,17 @@
 Both tables are on `wiki/meta/recent-pages.md`.
 
 - The "changed" table lists the CHANGED_LIMIT pages with the
-  newest `_Last modified:` lines. That line is what a content edit bumps
-  (styleguide.md, "Content shape"), so a mechanical touch, such as a
-  generated region being rewritten, doesn't move a page up the list.
+  newest `_Last modified:` lines. An edit to a page's content updates that
+  line (styleguide.md, "Content shape"), and a mechanical change, such as a
+  rewritten generated region, does not, so it doesn't move the page up the
+  list.
 - The "created" table lists the CREATED_LIMIT pages most
   recently added under wiki/, from git history with renames followed. A
   moved page keeps the date it was first added. A page git doesn't track yet
   (new and not yet committed) counts as created today, so the table goes
   stale in the same change that adds the page.
 
-Both leave out `-for-agents` siblings, whose human half is listed and
+Both leave out `-for-agents` siblings, because the full page is listed and
 links to them, and the page that holds the tables.
 
 plugins/wiki_recent_regions.py registers both as generated regions, so
@@ -21,9 +22,9 @@ fix-generated` rewrites them; .githooks/pre-commit runs that when a commit
 stages a wiki page. Adapted from nixos-configs'
 wiki/meta/scripts/recent_pages.py.
 
-Git runs with the repository-locating variables a git hook exports
-(GIT_DIR and friends) removed, and `-C root` instead. The pre-commit hook
-runs this, and tests run inside the pre-push hook; with those variables
+Git runs with the repository-locating variables a git hook exports (GIT_DIR
+and related ones) removed, and `-C root` instead. The pre-commit hook runs
+this, and tests run inside the pre-push hook; with those variables
 inherited, a temp-dir fixture would read the real repository's history.
 """
 import datetime
@@ -56,7 +57,7 @@ class HistoryError(Exception):
 
 
 def today():
-    """A function so tests can pin it."""
+    """Today's date. It is a function so that tests can replace it."""
     return datetime.date.today()
 
 

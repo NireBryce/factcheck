@@ -1,18 +1,16 @@
 """The fleet's generated regions: the host table, the categories index
 tables, the module-counts table, and the module-tree diagram.
 
-These are the actual tables the docs carry, so this file is the most
-repo-shaped plugin in the examples -- it reads the tree plugin and the
-docs' page layout, and every fleet fact in its OUTPUT comes from the
-configured sources at runtime, not from anything in this file. It exists
-to show what "moving the regions at flip time" looks like: copy, wire the
-config, and the rendered regions are byte-identical to the tool they
-replace (the regions pass `tool_name` so even the marker note is
-unchanged).
+These are the tables nixos-configs' docs contain, so of the examples this
+plugin depends most on one repo: it uses the tree plugin and the docs' page
+layout. The facts in the tables come from the configured files at run time.
+It shows how to move regions from another tool to factcheck: with this file
+and its config in place, the regions come out byte-identical to that
+tool's, and `tool_name` keeps the marker note the same.
 
-The module-layout diagram needs `nix run` against the flake -- declared
-as a Region capability, so machines without nix skip that one region with
-a stated REVIEW finding while everything else still checks.
+The module-layout diagram needs `nix run` on the flake. The region declares
+that in `needs`, so a machine without nix gets one REVIEW finding for it
+and still checks everything else.
 
 Config (`[regions]`, all with these defaults):
 
@@ -28,7 +26,7 @@ Config (`[regions]`, all with these defaults):
 
     [[regions.module-counts]]
     label = "total `.nix` files under `flake/modules/`"
-    # no grep: the files themselves are counted
+    # with no grep, the row counts files
 
     [[regions.module-counts]]
     label = "`with pkgs;` package lists"
@@ -45,21 +43,21 @@ CLASS_ORDER = ['nixos', 'homeManager', 'darwin']
 
 
 def _settings(root):
-    # The regions read both sections: the tree's layout plus their own.
-    s = {**tree._settings(root), **tree.cfg(root, 'regions')}
+    # The regions read the `[tree]` section as well as their own.
+    merged = {**tree._settings(root), **tree.cfg(root, 'regions')}
     return {
-        'flake': s.get('flake', 'flake'),
-        'class_order': s.get('class-order', CLASS_ORDER),
-        'homelab': s.get('homelab', 'homelab-config/homelab'),
-        'nested_max': int(s.get('nested-named-max', 3)),
-        'pages': s.get('pages-dir', 'wiki/config-structure/categories'),
-        'tailnet': s.get('tailnet-template', 'ts-{short}'),
-        'wipes_import': s.get('wipes-import', 'impermanence'),
-        'wipes_darwin': s.get('wipes-darwin-label', 'n/a'),
-        'counts': s.get('module-counts', DEFAULT_COUNT_ROWS),
-        'prefix': s.get('name-prefix', 'nire-'),
-        'modules': s.get('modules', 'flake/modules'),
-        'host_dir': s.get('host-config-dir', 'flake/modules/host-config'),
+        'flake': merged.get('flake', 'flake'),
+        'class_order': merged.get('class-order', CLASS_ORDER),
+        'homelab': merged.get('homelab', 'homelab-config/homelab'),
+        'nested_max': int(merged.get('nested-named-max', 3)),
+        'pages': merged.get('pages-dir', 'wiki/config-structure/categories'),
+        'tailnet': merged.get('tailnet-template', 'ts-{short}'),
+        'wipes_import': merged.get('wipes-import', 'impermanence'),
+        'wipes_darwin': merged.get('wipes-darwin-label', 'n/a'),
+        'counts': merged.get('module-counts', DEFAULT_COUNT_ROWS),
+        'prefix': merged.get('name-prefix', 'nire-'),
+        'modules': merged.get('modules', 'flake/modules'),
+        'host_dir': merged.get('host-config-dir', 'flake/modules/host-config'),
     }
 
 
@@ -76,22 +74,24 @@ WIKI_GEN = '`just wiki-gen`'
 
 
 def host_rows(root):
-    """The roster in file order. 'Wipes /root?' is whether the host's
-    effective import list holds the configured module; darwin has no
-    initrd stage this convention touches, hence n/a. A NixOS host that
-    does not wipe is bold: it is the exception the docs warn about."""
+    """The roster in file order. 'Wipes /root?' says whether the host
+    imports the configured module, directly or through a category. A darwin
+    host shows n/a, because this convention changes the initrd stage, which
+    darwin does not have. A NixOS host that does not wipe is bold, because
+    the docs warn about it."""
     cfg = tree.cfg(root)
     st = _settings(root)
     categories = tree.find_categories(root)
     hosts = tree.actual_hosts(root)
     if not hosts:
         raise GenError('hosts file declares no hosts (or moved)')
-    shorts = [n.removeprefix(st['prefix']) if st['prefix'] else n
-              for n in hosts]
-    for s in shorts:
-        p = (root / st['host_dir'] / f'{s}-configuration.nix')
-        if not p.exists():
-            raise GenError(f'no {p.relative_to(root)} for a roster host')
+    shorts = [host.removeprefix(st['prefix']) if st['prefix'] else host
+              for host in hosts]
+    for short_name in shorts:
+        host_file = (root / st['host_dir'] / f'{short_name}-configuration.nix')
+        if not host_file.exists():
+            raise GenError(
+                f'no {host_file.relative_to(root)} for a roster host')
     imports = tree.host_imports(root, categories, shorts)
     for name, cls in hosts.items():
         short = name.removeprefix(st['prefix']) if st['prefix'] else name
@@ -116,8 +116,8 @@ def category_rows(homelab):
         modules = root / st['modules']
         pages = root / st['pages']
         found = []
-        for name, d in tree.find_categories(root).items():
-            rel = d.relative_to(modules).as_posix()
+        for name, directory in tree.find_categories(root).items():
+            rel = directory.relative_to(modules).as_posix()
             if (rel == st['homelab']
                     or rel.startswith(st['homelab'] + '/')) != homelab:
                 continue
@@ -127,49 +127,52 @@ def category_rows(homelab):
                 link = f'{name}/00-INDEX.md'
             else:
                 continue  # no page, no row
-            nested = sorted(c.name for c in tree.categories_under(root, d))
+            nested = sorted(
+                category.name
+                for category in tree.categories_under(root, directory))
             dir_cell = f'`{rel}/`'
             if 0 < len(nested) <= st['nested_max']:
-                dir_cell += ' (+ nested ' + ', '.join(f'`{n}`'
-                                                      for n in nested) + ')'
+                dir_cell += ' (+ nested ' + ', '.join(
+                    f'`{nested_name}`' for nested_name in nested) + ')'
             elif nested:
                 dir_cell += f' (+ {len(nested)} nested)'
-            classes = tree.category_classes(d)
-            ordered = ([c for c in st['class_order'] if c in classes]
+            classes = tree.category_classes(directory)
+            ordered = ([class_name for class_name in st['class_order']
+                        if class_name in classes]
                        + sorted(classes - set(st['class_order'])))
             found.append(((rel.split('/')[0], name), name, {
                 'Category': f'[{name}]({link})', 'Directory': dir_cell,
                 'Class(es)': ', '.join(ordered)}))
-        for _, name, cells in sorted(found, key=lambda t: t[0]):
+        for _, name, cells in sorted(found, key=lambda row: row[0]):
             yield name, cells
     return rows
 
 
 def count_rows(root):
-    """One row per convention the style guide once stated as an inline
-    count. The pattern is what the page's 'recompute by hand' grep uses;
-    no pattern counts the files themselves."""
+    """One row per configured count. A row's pattern is the one a reader
+    would grep for to check the count by hand; a row with no pattern counts
+    files."""
     st = _settings(root)
     files = sorted((root / st['modules']).rglob('*.nix'))
     if not files:
         raise GenError(f'no .nix files under {st["modules"]}/')
-    texts = [f.read_text() for f in files]
+    texts = [path.read_text() for path in files]
     for row in st['counts']:
         label, grep, regex = row.get('label'), row.get('grep'), row.get('regex')
         if grep is None and regex is None:
-            n = len(files)
+            count = len(files)
         elif regex:
-            n = sum(1 for t in texts if re.search(regex, t))
+            count = sum(1 for text in texts if re.search(regex, text))
         else:
-            n = sum(1 for t in texts if grep in t)
-        yield label, {'What': label, 'Files': str(n)}
+            count = sum(1 for text in texts if grep in text)
+        yield label, {'What': label, 'Files': str(count)}
 
 
 def module_layout(root):
-    """Mermaid of the top of the module tree -- areas and their direct
-    categories -- drawn by the flake's own module-graph app, fed the
-    static reading of `root`. Never evaluates `root`: this runs on
-    fixture trees, so the app comes from the configured flake instead."""
+    """A Mermaid diagram of the areas and their direct categories, drawn by
+    the module-graph app of the configured flake from the static reading of
+    `root`. It does not evaluate `root`, which may be a test's fixture tree
+    with no flake."""
     import json
     import subprocess
     st = _settings(root)
@@ -181,26 +184,27 @@ def module_layout(root):
         raise GenError(f'no categories under {st["modules"]}/')
     flake = (root / st['flake']).resolve()
     try:
-        r = subprocess.run(
+        result = subprocess.run(
             ['nix', 'run', f'{flake}#module-graph', '--',
              'tree', '-', '--depth', '1', '--categories-only'],
             input=json.dumps(doc), capture_output=True, text=True)
     except FileNotFoundError:
         raise GenError('nix is not installed; the diagram needs the '
                        'module-graph app')
-    if r.returncode:
-        lines = r.stderr.strip().splitlines()
+    if result.returncode:
+        lines = result.stderr.strip().splitlines()
         raise GenError(
-            f'module-graph failed: {lines[-1] if lines else r.returncode}')
-    return '```mermaid\n' + r.stdout.rstrip('\n') + '\n```'
+            f'module-graph failed: '
+            f'{lines[-1] if lines else result.returncode}')
+    return '```mermaid\n' + result.stdout.rstrip('\n') + '\n```'
 
 
 def register():
     """Registers the regions. Called at import. The `source` strings are
-    verbatim from the tool that wrote the current regions -- the marker
-    line is part of the rendered region, so byte-parity across the switch
-    needs these exact."""
-    tree.cfg  # noqa: B018  (fail fast on import errors, not mid-check)
+    copied from the tool that wrote the regions before, because they appear
+    in the marker line, and a different string would change every
+    region."""
+    tree.cfg  # noqa: B018  (fails at import, not during a check)
     genregions.register(Region(
         'hosts-table', 'wiki/fleet/hosts.md',
         "flake/modules/host-config/hosts.nix and each host's import list",

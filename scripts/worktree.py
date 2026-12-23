@@ -38,14 +38,13 @@ the branch. Removable when clean AND one of:
   A worktree on a branch with 0 ahead is removed only when also
   untouched for --min-age minutes (default 60), whichever of the above
   it meets: another session's brand-new worktree looks exactly like an
-  abandoned or landed one until its first commit; the age is the guard.
-Without --yes it prints what it would do and deletes nothing. With
---yes: `git worktree remove` (no --force: git's own dirty check backs up
-this one), then `git branch -D` on its branch. -D, not -d: -d judges
-"merged" against HEAD or the upstream, which is arbitrary from wherever
-this runs and refuses every rebase-landed branch; the verdict above is
-the safety check. Exit: 0; 1 on a refusal or a failed removal; 2 on
-usage.
+  abandoned or landed one until its first commit; the age limit protects it.
+Without --yes it prints what it would do and deletes nothing. With --yes it
+runs `git worktree remove` without --force, so git checks for changes
+again, and then `git branch -D` on the branch. It uses -D because -d tests
+for a merge into HEAD or the upstream, which depends on where this runs,
+and refuses every branch that landed by rebase. The tests above are what
+make -D safe. Exit: 0; 1 on a refusal or a failed removal; 2 on usage.
 
 Adapted from nixos-configs' .agents/scripts/worktree.py, with the
 patch-id and PR-record helpers of its flake/scripts/branches.py inlined.
@@ -142,10 +141,10 @@ def trunk_patch_ids(depth):
 
 def pr_merged(branch, tip):
     """True when gh records a MERGED PR from `branch` whose head commit is
-    exactly `tip`. A name alone proves nothing: a new branch can reuse the
+    exactly `tip`. The name alone is not enough: a new branch can reuse the
     name of one merged long ago, and its tip, cut from origin/experimental,
-    then has that old head as an ancestor. No PR, a gh failure or unreadable
-    output reads False: the worktree is kept, the safe direction."""
+    then has that old head as an ancestor. Returns False when there is no
+    PR, gh fails or its output can't be read, so the worktree is kept."""
     result = subprocess.run(["gh", "pr", "list", "--head", branch, "--state",
                              "all", "--json", "number,state,headRefOid"],
                             capture_output=True, text=True)
@@ -159,7 +158,8 @@ def pr_merged(branch, tip):
 
 
 class Landed:
-    """Patch-ids of origin/experimental, computed once and only if asked."""
+    """The patch-ids of origin/experimental's commits, computed on first
+    use."""
 
     def __init__(self, depth):
         self.depth, self.ids = depth, None
@@ -169,8 +169,8 @@ class Landed:
             self.ids = trunk_patch_ids(self.depth)
         pids = [patch_id(commit) for commit in commits]
         readable = [patch for patch in pids if patch]
-        # Merge commits have no patch-id; a branch of nothing else has
-        # nothing readable to verify, so it does not count as landed.
+        # Merge commits have no patch-id. A branch with only merge commits
+        # can't be verified, so it does not count as landed.
         return bool(readable) and all(patch in self.ids for patch in readable)
 
 
@@ -200,8 +200,9 @@ def linked_worktrees():
 def age_minutes(path):
     """Minutes since the worktree's HEAD/index last changed."""
     gitdir = Path(git("rev-parse", "--absolute-git-dir", cwd=path))
-    times = [os.path.getmtime(p) for p in (gitdir / "HEAD", gitdir / "index")
-             if p.exists()]
+    times = [os.path.getmtime(git_file)
+             for git_file in (gitdir / "HEAD", gitdir / "index")
+             if git_file.exists()]
     return (time.time() - max(times)) / 60 if times else 0
 
 
@@ -210,7 +211,8 @@ def verdict(worktree, landed, min_age):
     path, branch = worktree["path"], worktree["branch"]
     if branch in PROTECTED:
         # prune deletes the branch with -D after removing the worktree, and
-        # "PR merged" is looked up by head name (nixos-configs §52).
+        # a merged promotion PR has `experimental` as its head, so
+        # pr_merged can return True for a protected branch.
         return False, f"protected branch {branch}; never pruned"
     dirty = bool(git("status", "--porcelain", cwd=path))
     ahead = git("rev-list", f"{BASE}..HEAD", cwd=path).split()

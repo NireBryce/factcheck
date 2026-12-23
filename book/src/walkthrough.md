@@ -95,6 +95,10 @@ directory. With no config file, it reads every markdown file under the
 current directory. Both links resolve, so it finds nothing and exits with
 status 0.
 
+This book shows the output that a script or a CI log gets, with one line
+per finding. When you run factcheck in a terminal, it groups the findings
+by file instead. To see the lines shown here, add `--format lines`.
+
 ## Break the docs
 
 Rename the usage page, and reword the heading the README links to:
@@ -113,28 +117,45 @@ $ git mv docs/usage.md docs/running.md
 Python 3.11 or newer.
 ```
 
-Neither change produces an error: git accepts the rename, and the pages
-still render. A reader who follows either link from the README
-now lands on a missing page or at the top of the install page. factcheck
-reports both:
+Git accepts both changes without an error, and the pages still render.
+A reader who follows either link from the README now lands on a missing
+page or at the top of the install page. factcheck reports both links:
 
 <!-- walkthrough: run -->
 ```console
 $ factcheck check
-BROKEN LINK  README.md: (docs/usage.md) -> docs/usage.md does not exist
-BROKEN ANCHOR  README.md: (docs/install.md#requirements) -> docs/install.md has no heading matching #requirements
+BROKEN LINK  README.md:4: (docs/usage.md) -> docs/usage.md does not exist
+BROKEN ANCHOR  README.md:3: (docs/install.md#requirements) -> docs/install.md has no heading matching #requirements
   -> BROKEN LINK / BROKEN ANCHOR: see a rename left a reference behind: fix the link or restore the target
 $ echo $?
 1
 ```
 
-Each finding is one line: a tag, the file that makes the claim, and what
-is wrong with it. The `links` check reported the first and the `anchors`
+Each finding is one line: a tag, the file and line that make the claim, and
+what is wrong with it. The `links` check reported the first and the `anchors`
 check the second. The line that starts with `->` is advice. It is
 printed once for each piece of advice, after the findings, and lists the
 tags it applies to; here both findings share one. Exit status 1 means
 at least one finding is a hard finding: a claim the check has found to
 be wrong.
+
+In a terminal, the same run prints the findings by file, in color.
+`--format grouped` selects that layout anywhere:
+
+<!-- walkthrough: run -->
+```console
+$ factcheck check --format grouped
+README.md
+  line 3  BROKEN ANCHOR  (docs/install.md#requirements) -> docs/install.md has
+                         no heading matching #requirements
+  line 4  BROKEN LINK    (docs/usage.md) -> docs/usage.md does not exist
+
+How to fix
+  BROKEN LINK, BROKEN ANCHOR: a rename left a reference behind: fix the link or
+    restore the target
+
+Failed: 2 findings in 1 file
+```
 
 ## Fix the breaks
 
@@ -150,7 +171,7 @@ fix-refs: would rewrite 1 file(s); 1 renamed path(s), 0 whole-directory move(s)
 $ factcheck fix-refs apply
 fix-refs: rewrote 1 file(s); 1 renamed path(s), 0 whole-directory move(s)
 $ factcheck check
-BROKEN ANCHOR  README.md: (docs/install.md#requirements) -> docs/install.md has no heading matching #requirements
+BROKEN ANCHOR  README.md:3: (docs/install.md#requirements) -> docs/install.md has no heading matching #requirements
   -> BROKEN ANCHOR: see a rename left a reference behind: fix the link or restore the target
 ```
 
@@ -417,5 +438,5 @@ $ echo $?
 - A git hook refuses a commit that leaves a claim wrong.
 
 [How a run works](how-it-works.md) explains each of these terms. To run
-factcheck in CI as well, see "Using factcheck in a repository" in the
-[README](../../README.md#using-factcheck-in-a-repository).
+factcheck in CI as well, see
+[Pin a revision and run it automatically](setting-up.md#pin-a-revision-and-run-it-automatically).

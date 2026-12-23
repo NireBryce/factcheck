@@ -1,4 +1,6 @@
-"""links: a clean tree proves nothing -- each test breaks one link."""
+"""links: each test breaks one link and asserts the finding."""
+import unittest
+
 from .helpers import Tree
 
 from factcheck.checks import links
@@ -15,10 +17,10 @@ class Links(Tree):
 
     def test_broken_link(self):
         self.write('docs/a.md', '[gone](gone.md)\n')
-        f = self.findings()
-        self.assertEqual(len(f), 1)
-        self.assertEqual(f[0].tag, 'BROKEN LINK')
-        self.assertIn('gone.md', f[0].message)
+        findings = self.findings()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].tag, 'BROKEN LINK')
+        self.assertIn('gone.md', findings[0].message)
 
     def test_external_and_anchor_targets_skipped(self):
         self.write('docs/a.md',
@@ -35,8 +37,9 @@ class Links(Tree):
 
     def test_anchor_on_broken_file_is_links_not_anchors(self):
         self.write('docs/a.md', '[x](no-page.md#section)\n')
-        f = self.findings()
-        self.assertEqual([x.tag for x in f], ['BROKEN LINK'])
+        findings = self.findings()
+        self.assertEqual([finding.tag for finding in findings],
+                         ['BROKEN LINK'])
 
     def test_a_link_title_is_not_part_of_the_path(self):
         self.write('docs/b.md', 'x\n')
@@ -61,17 +64,14 @@ class Links(Tree):
         self.assertIn('c page.md', found[0].message)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class LinksOutsideCodeOnly(Tree):
     """A link-shaped string in code is literal text on GitHub, not a link:
     it isn't checked, and a real link next to it still is."""
 
     def findings(self, text):
         self.write('docs/a.md', text)
-        return [f.message for f in links.check_links(self.root, self.cfg())]
+        return [finding.message
+                for finding in links.check_links(self.root, self.cfg())]
 
     def test_code_span_is_not_a_link(self):
         self.assertEqual(self.findings('the shape `[t](dir/N-x.md)` here\n'),
@@ -85,9 +85,9 @@ class LinksOutsideCodeOnly(Tree):
                                        '~~~\n[t](gone.md)\n~~~\n'), [])
 
     def test_real_link_next_to_code_is_still_checked(self):
-        f = self.findings('`code` then [t](gone.md) and `more`\n')
-        self.assertEqual(len(f), 1)
-        self.assertIn('gone.md', f[0])
+        findings = self.findings('`code` then [t](gone.md) and `more`\n')
+        self.assertEqual(len(findings), 1)
+        self.assertIn('gone.md', findings[0])
 
     def test_unclosed_or_escaped_backtick_does_not_hide_a_link(self):
         self.assertEqual(len(self.findings('a ` stray tick [t](gone.md)\n')),
@@ -99,3 +99,7 @@ class LinksOutsideCodeOnly(Tree):
         # span and the link between them is real.
         self.assertEqual(len(self.findings('a `\n\n[t](gone.md)\n\nb `\n')),
                          1)
+
+
+if __name__ == '__main__':
+    unittest.main()

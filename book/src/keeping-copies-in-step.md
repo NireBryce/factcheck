@@ -8,10 +8,11 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 Some text has to appear in more than one file: a bug-reporting policy in
 the README and in the contributing guide, install steps in two guides, a
-table of every command in the README. A copy edited by hand drifts from
-its original the first time someone changes one and forgets the other.
-factcheck reports a copy that differs from its source, and its fixers
-rewrite the copy from the source when you run them.
+table of every command in the README. A copy stops matching its
+original the first time someone changes one and forgets the other, and git
+does not report the difference. factcheck does: it reports a copy that
+differs from its source, and its fixers rewrite the copy from the source
+when you run them.
 
 This chapter builds a small repository and keeps copies identical in
 two ways, with a block library and with a mirror. It also adds a pin,
@@ -285,7 +286,5 @@ heading back.
   as a table of every check; it needs a plugin
   ([Generating a table](generating-a-table.md)).
 
-The README's sections
-[Pins](../../README.md#pins) and
-[Marked blocks and mirrors](../../README.md#marked-blocks-and-mirrors)
-list every selector and setting.
+[Blocks, mirrors and pins](blocks-mirrors-pins.md) lists every selector
+and setting.

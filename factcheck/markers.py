@@ -4,14 +4,14 @@
     ...the block's text...
     <!-- /block:write-plainly -->
 
-A marker is a comment line, so it renders as nothing in markdown and is
-inert in code. It can use any common comment leader, so the same block can
-be marked in markdown, Python, shell, TOML, Nix, C or SQL: the line,
-leading whitespace stripped, starts with one of `<!--`, `#`, `//`, `/*`,
-`;` or `--`, then `block:<name>` (start) or `/block:<name>` (end). Text
-after the name on the same line is a note for readers, as in
-`<!-- block:write-plainly -- copied from AGENTS.md -->`. A name is
-letters, digits, `_`, `.` and `-`.
+A marker is a comment line, so it does not show in rendered markdown and
+has no effect in code. It can use any common comment leader, so the same
+block can be marked in markdown, Python, shell, TOML, Nix, C or SQL: the
+line, leading whitespace stripped, starts with one of `<!--`, `#`, `//`,
+`/*`, `;` or `--`, then `block:<name>` (start) or `/block:<name>` (end).
+Text after the name on the same line is a note for readers, as in
+`<!-- block:write-plainly -- copied from AGENTS.md -->`. A name is letters,
+digits, `_`, `.` and `-`.
 
 In a markdown file only the `<!--` form is a marker, because `# block:x`
 there is a heading, and a marker inside a fenced code block is not a
@@ -19,8 +19,8 @@ marker, so a page can show the syntax. Other files have no fences.
 
 A block's text is the lines strictly between its two markers. A name
 appears at most once per file. A start with no end, an end with no start,
-or a name used twice is a MarkerError, never a guess: a block that
-resolved to the wrong lines would be compared or rewritten silently.
+or a name used twice is a MarkerError, because guessing the range could
+compare or rewrite the wrong lines.
 
 The `block` pin selector (factcheck/pins.py) and the `mirrors` check
 (factcheck/checks/mirrors.py) resolve regions through `scan`.
@@ -28,6 +28,7 @@ The `block` pin selector (factcheck/pins.py) and the `mirrors` check
 import re
 
 from .mdcore import fences
+from .textfile import split_lines
 
 MARKER = re.compile(
     r'^\s*(?:<!--|#|//|/\*|;|--)\s*(?P<end>/)?block:(?P<name>[\w.-]+)'
@@ -55,7 +56,7 @@ def _lines_with_fences(text, markdown):
     if markdown:
         yield from fences.iter_lines(text)
     else:
-        for lineno, line in enumerate(text.splitlines(), 1):
+        for lineno, line in enumerate(split_lines(text), 1):
             yield lineno, line, False
 
 
@@ -92,7 +93,7 @@ def scan(text, markdown=True):
 def trimmed(lines, lo, hi):
     """(lo, hi) with blank lines at either edge dropped, so the blank line
     that separates a block from its markers or a section from the next
-    heading never counts as content. May return lo == hi + 1."""
+    heading does not count as content. May return lo == hi + 1."""
     while lo <= hi and not lines[lo - 1].strip():
         lo += 1
     while hi >= lo and not lines[hi - 1].strip():
@@ -109,7 +110,7 @@ def body(lines, lo, hi):
 def splice(text, lo, hi, new_body):
     """`text` with lines lo..hi replaced by `new_body`. lo == hi + 1
     inserts before line lo. The file's final newline is kept."""
-    lines = text.splitlines()
+    lines = split_lines(text)
     new_lines = new_body.split('\n') if new_body else []
     out = lines[:lo - 1] + new_lines + lines[hi:]
     return '\n'.join(out) + ('\n' if text.endswith('\n') else '')

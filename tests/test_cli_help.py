@@ -1,4 +1,5 @@
-"""Per-command help and the ancestor's command names (issue 9)."""
+"""`--help` for each command, and the answer to a command name from the
+nixos-configs script (issue 9)."""
 import io
 import unittest
 
