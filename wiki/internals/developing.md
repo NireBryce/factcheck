@@ -1,6 +1,6 @@
 # Developing factcheck
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -26,7 +26,8 @@ Installing factcheck from the nix flake also installs a second command,
 `factcheck-test`, which runs factcheck's own test suite against the
 installed copy. A repository that uses factcheck as a flake input can
 run `factcheck-test` to confirm that the pinned factcheck passes its
-tests when built with that repository's nixpkgs.
+tests when built with that repository's nixpkgs. With arguments, it
+passes them to one serial `unittest discover` run.
 
 The short-names check (`scripts/short_names.py check`) fails on a
 one-character variable name in a Python file the baseline does not list,
