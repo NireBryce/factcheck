@@ -1,6 +1,6 @@
 # Concepts glossary
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -175,7 +175,7 @@ baseline doesn't list must have none. After a cleanup, `update` lowers
 the count and the smaller baseline is committed, so the counts only go
 down over time. `check` also fails on such a name on a changed line.
 
-Where: `scripts/short_names.py`, `AGENTS.md`
+Where: `scripts/short_names.py`
 Anchor: `short-names-baseline.json`
 
 ### Sibling reviewed line

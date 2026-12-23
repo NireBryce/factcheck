@@ -68,9 +68,16 @@ move them to a branch: run `git branch <branch>`, then read
 `git status --short` (if anything there isn't yours, stop and ask),
 then reset `experimental` to `origin/experimental` and check out `<branch>`.
 
-- The branch name and the first line of each commit start with a type
-  prefix: `feat/`, `fix/` or `docs/` for the branch, and `feat:`,
-  `fix:` or `docs:` for the commit.
+- The branch name starts with a type prefix, such as `feat/`, `fix/` or
+  `docs/`.
+- A commit message starts with a Conventional Commits prefix (`feat:`,
+  `fix:`, `docs:`, `chore:`, `test:`), then says in the imperative what
+  the commit does, in under 72 characters, where GitHub cuts a title
+  short. The body opens with why the change was needed, says what
+  changed where the diff doesn't show it plainly, and ends with how it
+  was verified and the rung reached ("`scripts/check` passes", not
+  "tested"). Describe only this commit: not the rest of the PR, not
+  work still to come, and not the attempts that didn't land.
 - Commit specific paths rather than whatever happens to be staged. Pass
   the message on standard input through a quoted heredoc, so the shell
   does not execute backticks in it:
@@ -79,13 +86,12 @@ then reset `experimental` to `origin/experimental` and check out `<branch>`.
   scripts/ship.py commit [--agent <you>] -- <paths> <<'EOF'
   feat: <summary>
 
-  <what changed, why, and how it was verified>
+  <why, what changed, and how it was verified>
   EOF
   ```
 
   The script refuses to commit on `experimental`, `main`, `master` or a detached HEAD,
-  and it appends the trailer. The message body describes only what this
-  commit contains. Without the script, run `git commit -F <msgfile> --
+  and it appends the trailer. Without the script, run `git commit -F <msgfile> --
   <paths>`.
 - The trailer is `Co-Authored-By: <agent>`, with the name only (AGENTS.md,
   Conventions). `ship.py commit` adds `Co-Authored-By: Claude` by

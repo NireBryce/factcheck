@@ -1,6 +1,6 @@
 # Skills index
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -13,14 +13,14 @@ and when to use it.
 A skill is a written procedure for a recurring task, which an agent
 loads when the task comes up. The table is generated from each skill's
 frontmatter, and the `generated` check fails while it differs from the
-skills. `AGENTS.md`
-says which skills were adapted from nixos-configs.
+skills.
 
 ## Contents
 
 - [Quick facts](#quick-facts)
 - [How skills are found](#how-skills-are-found)
 - [Adding or changing a skill](#adding-or-changing-a-skill)
+- [Where the skills came from](#where-the-skills-came-from)
 
 ## Quick facts
 
@@ -68,3 +68,16 @@ Skill `new-skill` explains how to write the frontmatter. The
 reports a doc that names a skill that does not exist. When the
 frontmatter changes, regenerate this table with
 `python3 -m factcheck fix-generated wiki/meta/skills-index.md`.
+
+## Where the skills came from
+
+`ship`, `use-a-worktree`, `review`, `fact-hygiene`, `new-skill`,
+`boyscouting`, `boyscouting-all`, `git-archaeology`, `propose-issue`,
+`investigate-bug`, `handoff`, `trim-docs` and `explain-tricky-code` are
+adapted from the skills of the same names in
+[nixos-configs](https://github.com/NireBryce/nixos-configs), as are the
+wiki skills `new-wiki-page`, `wiki-sync`, `wiki-concepts` and
+`wiki-history-sweep`. `docs-audit` combines that repository's
+`docs-audit-all` and `wiki-fact-check`. `plain-prose` is adapted from the
+skill of that name in dirs-as-categories, another of the user's
+repositories, with nixos-configs' writing rules added.

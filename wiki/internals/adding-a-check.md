@@ -1,6 +1,6 @@
 # Adding a check to factcheck
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -110,7 +110,9 @@ it reads", start empty, and the `generated` check fails until they are
 filled. Write one sentence in "what it checks". The row links to
 `#<name>`, so also add a section headed with the backticked name
 after the table, giving the details; the `anchors` check fails until it
-exists. Write a literal `|` in a cell as `\|`. If the check changes how
+exists. Write a literal `|` in a cell as `\|`: an unescaped one changes
+the number of columns in the row, which the `generated` check reports as
+GEN ERROR. If the check changes how
 a run behaves, such as a new exit-status cause, update the
 book's `findings.md` too. A check that stays off until a config turns it on
 is also listed in the README, under "Easy to miss".
