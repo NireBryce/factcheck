@@ -131,6 +131,9 @@ exempt-pairs = [
   # AGENTS.md restates, as rules for agents, the development rules this
   # page gives contributors (short names, git hooks).
   ["^AGENTS\\.md$", "^wiki/internals/developing\\.md$"],
+  # This page gives people the procedures that AGENTS.md and the skills
+  # give agents.
+  ["^wiki/internals/working-in-this-repo\\.md$", "^(AGENTS\\.md|\\.agents/skills/)"],
   # A skill or rule is the procedure for a rule that AGENTS.md or the
   # style guide states, and skills share a template.
   ["^\\.agents/(skills|rules)/", "^(AGENTS\\.md|wiki/meta/styleguide(-for-agents)?\\.md|\\.agents/(skills|rules)/)"],

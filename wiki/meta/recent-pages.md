@@ -31,11 +31,11 @@ as created today.
 
 | Page | Path | Created |
 |---|---|---|
+| [Working in this repo](../internals/working-in-this-repo.md) | `wiki/internals/working-in-this-repo.md` | 2026-12-23 |
 | [Design notes and provenance](../internals/design-notes.md) | `wiki/internals/design-notes.md` | 2026-12-22 |
 | [Developing factcheck](../internals/developing.md) | `wiki/internals/developing.md` | 2026-12-22 |
 | [Finding retold passages](../guides/finding-retold-passages.md) | `wiki/guides/finding-retold-passages.md` | 2026-12-22 |
 | [Claude language examples](claude-language-examples.md) | `wiki/meta/claude-language-examples.md` | 2026-12-22 |
-| [Known limits](../internals/known-limits.md) | `wiki/internals/known-limits.md` | 2026-12-21 |
 
 <!-- /generated -->
 
@@ -49,11 +49,13 @@ doesn't move a page up the list.
 
 | Page | Path | Last modified |
 |---|---|---|
+| [factcheck wiki](../00-INDEX.md) | `wiki/00-INDEX.md` | 2026-12-23 |
 | [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-23 |
+| [factcheck internals](../internals/00-INDEX.md) | `wiki/internals/00-INDEX.md` | 2026-12-23 |
 | [Adding a check to factcheck](../internals/adding-a-check.md) | `wiki/internals/adding-a-check.md` | 2026-12-23 |
 | [Developing factcheck](../internals/developing.md) | `wiki/internals/developing.md` | 2026-12-23 |
+| [Working in this repo](../internals/working-in-this-repo.md) | `wiki/internals/working-in-this-repo.md` | 2026-12-23 |
 | [Skills index](skills-index.md) | `wiki/meta/skills-index.md` | 2026-12-23 |
-| [factcheck wiki](../00-INDEX.md) | `wiki/00-INDEX.md` | 2026-12-22 |
 | [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-22 |
 | [Guides for using factcheck](../guides/00-INDEX.md) | `wiki/guides/00-INDEX.md` | 2026-12-22 |
 | [Finding retold passages](../guides/finding-retold-passages.md) | `wiki/guides/finding-retold-passages.md` | 2026-12-22 |
@@ -61,9 +63,7 @@ doesn't move a page up the list.
 | [Moving a plugin into factcheck](../guides/moving-a-plugin-into-factcheck.md) | `wiki/guides/moving-a-plugin-into-factcheck.md` | 2026-12-22 |
 | [Rolling out factcheck](../guides/rolling-out-factcheck.md) | `wiki/guides/rolling-out-factcheck.md` | 2026-12-22 |
 | [Writing a plugin](../guides/writing-a-plugin.md) | `wiki/guides/writing-a-plugin.md` | 2026-12-22 |
-| [factcheck internals](../internals/00-INDEX.md) | `wiki/internals/00-INDEX.md` | 2026-12-22 |
 | [Design notes and provenance](../internals/design-notes.md) | `wiki/internals/design-notes.md` | 2026-12-22 |
-| [How a run works in the code](../internals/how-a-run-works.md) | `wiki/internals/how-a-run-works.md` | 2026-12-22 |
 
 <!-- /generated -->
 

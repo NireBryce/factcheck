@@ -52,8 +52,9 @@ recent-pages tables when a wiki page is staged, and run `scripts/check`
 before a push.
 
 Coding agents working here start at [AGENTS.md](../../AGENTS.md)
-(`CLAUDE.md` is a symlink to it). Human contributors can read it for
-the rules the agents follow. The procedures for landing a change, reviewing one, and
+(`CLAUDE.md` is a symlink to it). Human contributors can start at
+[working in this repo](working-in-this-repo.md), which gives the
+procedures step by step, and read `AGENTS.md` for the rules. The procedures for landing a change, reviewing one, and
 writing docs that stay accurate are skills under `.agents/skills/`.
 Longer notes, the wiki's style guide and a glossary of terms used in
 this repository are in [wiki/00-INDEX.md](../00-INDEX.md); the

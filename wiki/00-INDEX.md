@@ -1,6 +1,6 @@
 # factcheck wiki
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -33,6 +33,7 @@ point to.
 | Keep text that appears in several files the same | [guides/keeping-copies-in-step.md](guides/keeping-copies-in-step.md), then the book's [chapter](../book/src/keeping-copies-in-step.md) |
 | Find passages that two docs both explain | [guides/finding-retold-passages.md](guides/finding-retold-passages.md) |
 | Move a plugin of yours into factcheck | [guides/moving-a-plugin-into-factcheck.md](guides/moving-a-plugin-into-factcheck.md) |
+| Make a change, open a PR, release, or fix a failing check | [internals/working-in-this-repo.md](internals/working-in-this-repo.md) |
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
 | See which limits of a check are known, and when to revisit them | [internals/known-limits.md](internals/known-limits.md) |
@@ -48,8 +49,8 @@ point to.
   plugin, moving a plugin into factcheck, keeping copied text in step, and
   finding passages that two docs both explain.
 - [internals/](internals/00-INDEX.md) holds the pages for a contributor
-  changing factcheck: how a run moves through the code, adding a check,
-  and maintaining the book.
+  changing factcheck: the procedures for working in the repository, how
+  a run moves through the code, adding a check, and maintaining the book.
 - [meta/](meta/00-INDEX.md) holds the wiki's own rules and indexes:
   the style guide, the index of agent skills, the recent-pages tables,
   the wiki's scripts, and the maintenance tasks for the wiki and the

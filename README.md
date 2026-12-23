@@ -218,7 +218,8 @@ the step-by-step guide.
 
 ## Development
 
-Coding agents and human contributors start at [AGENTS.md](AGENTS.md).
+Coding agents start at [AGENTS.md](AGENTS.md), and people at
+[Working in this repo](wiki/internals/working-in-this-repo.md).
 `scripts/check` runs the tests and the self-check.
 [Developing factcheck](wiki/internals/developing.md) says what CI and the
 git hooks run, and
