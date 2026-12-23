@@ -37,7 +37,8 @@ Two config mistakes also stop the run with exit status 2:
 A setting another check also reads is accepted while that check is on:
 `[dates] line` while `contents` or `siblings` is on, `drift` is enabled
 or `[skill-files] last-modified` is set; `[siblings] suffix` while
-`restatement` is enabled; `[lessons] page` while `history` is on. These
+`restatement` is enabled; `[lessons] page` and `marker` while `history`
+is on. These
 lists are kept in `factcheck/bundled/__init__.py` (`OWN_KEYS`,
 `ALSO_READ_BY`), and a test fails when a check reads a bundled plugin's
 section without being listed.
