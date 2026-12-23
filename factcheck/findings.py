@@ -53,8 +53,8 @@ def advice_by_text(findings):
         if not finding.see:
             continue
         tags = by_advice.setdefault(finding.see, [])
-        if finding.tag not in tags:
-            tags.append(finding.tag)
+        if str(finding.tag) not in tags:
+            tags.append(str(finding.tag))
     return by_advice
 
 

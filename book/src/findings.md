@@ -52,12 +52,17 @@ Exit status 2 means factcheck could not run. The causes include:
 - a file a check reads as text that is not UTF-8 (`blocks`, `caps`,
   `review-age`, `drift` and `lessons-index` read some files with
   undecodable bytes replaced, and `no-faces` skips such files);
-- a plugin check returning something other than `Finding` objects.
+- a fixer given a file that does not exist or cannot be read or written;
+- a plugin check returning something other than `Finding` objects, or a
+  `Finding` whose path or message is not text.
 
 The message names a file that is not UTF-8 when the check read it
 through `factcheck.textfile.read_text` (see [Plugin API](plugin-api.md)). The
-message says which of these happened and names the check; it never
-prints a traceback. After the findings, factcheck prints each piece of fix
+message says which of these happened and names the check. Only an error
+inside a plugin's own code ends in a traceback, which shows its author
+where it happened.
+
+After the findings, factcheck prints each piece of fix
 advice the findings carry once, with the tags it applies to: under "How to
 fix" in the `grouped` layout, and as a `-> TAG: see <advice>` line in the
 `lines` layout. A finding that carries no advice
