@@ -166,7 +166,7 @@ look for when reading someone's PR.
 <!-- retells: ship#3-check-readiness-then-ask skill=b5160bd5 here=10cf8e4e -->
 <!-- retells: ship#4-merge-then-delete-the-branch-only-after-a-yes skill=7f83e6d0 here=10cf8e4e -->
 <!-- retells: ship#stacked-prs skill=a4dd9797 here=10cf8e4e -->
-<!-- retells: ship#a-pr-branch-that-conflicts-with-experimental skill=100cb1fb here=10cf8e4e -->
+<!-- retells: ship#a-pr-branch-that-conflicts-with-experimental skill=654ee9f6 here=10cf8e4e -->
 
 This section is for the maintainer. Merging needs write access.
 

@@ -70,9 +70,8 @@ It does not apply to:
    ```
 
    To update the note later, run `scripts/ship.py pr <body-file> --edit
-   <n>`. Without the script, run `git push -u origin <branch>` and
-   `gh pr create --base experimental --body-file <body-file> --title "<type>:
-   <summary>"`, and later `gh pr edit <n> --body-file <body-file>`.
+   <n>`. Without the script, use the commands at the end of skill `ship`,
+   step 2, and later `gh pr edit <n> --body-file <body-file>`.
 5. **Give the user the line to start the new session with**, including
    the PR number: `Continue PR #<n>: read it with gh pr view <n>
    --comments and gh pr diff <n>, then do its Next step.` Then stop.

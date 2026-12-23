@@ -125,11 +125,13 @@ exempt-pairs = [
   # list in full.
   ["^book/src/(introduction|walkthrough|keeping-copies-in-step|generating-a-table|how-it-works|going-further)\\.md$",
    "^book/src/(setting-up|checks|bundled-plugins|findings|blocks-mirrors-pins|plugin-api)\\.md$"],
-  # A wiki guide continues a book chapter for someone already using
-  # factcheck, so it restates the chapter's setup, and it puts the book's
-  # reference in task order. The style guide states the page conventions
-  # that the checks described in the book enforce.
-  ["^book/src/", "^wiki/"],
+  # The guide to keeping copies in step continues these two chapters for
+  # someone already using factcheck.
+  ["^wiki/guides/keeping-copies-in-step\\.md$",
+   "^book/src/(keeping-copies-in-step|blocks-mirrors-pins)\\.md$"],
+  # The style guide states the page conventions that the bundled plugins
+  # described in this chapter enforce.
+  ["^wiki/meta/styleguide(-for-agents)?\\.md$", "^book/src/bundled-plugins\\.md$"],
   # AGENTS.md restates, as rules for agents, the development rules this
   # page gives contributors (short names, git hooks).
   ["^AGENTS\\.md$", "^wiki/internals/developing\\.md$"],

@@ -1,6 +1,6 @@
 # Keeping copies in step
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -69,28 +69,24 @@ one copy, a library file is usually simpler: move the passage there.
 
 ## Working with a block library
 
-The `blocks` check compares each copy with its library file and never
-writes. `fix-blocks` is the only command that changes a copy, and
-nothing in factcheck, its git hooks or CI runs it for you. It replaces
-the lines between `<!-- block:NAME -->` and `<!-- /block:NAME -->` and
-leaves the markers, including any note on the opening marker, as they
-were.
+The book's reference says how `blocks` and `fix-blocks` work, in
+[Marked blocks and mirrors](../../book/src/blocks-mirrors-pins.md#marked-blocks-and-mirrors).
+These points help when a library is in daily use:
 
-- **To add a block to a page**, write the two markers with nothing
-  between them and run `factcheck fix-blocks <page>`. It fills in the
-  library text, with a blank line on each side in a markdown file. For
-  example,
-  these two lines give a new wiki page the LLM notice:
+- **To add a block to a page**, write its two markers with nothing between
+  them and run the fixer. These two lines give a new wiki page the LLM
+  notice:
 
   ```md
   <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
   <!-- /block:llm-notice -->
   ```
 
+  In a markdown file, the fixer leaves a blank line on each side of the
+  text it fills in.
+
 - **To change a block's text**, edit the library file, then rewrite
-  every page that carries it. `fix-blocks` leaves a page whose copy
-  already matches untouched, so it is safe to pass it every page that
-  mentions the block:
+  every page that carries it:
 
   ```sh
   git grep -l 'block:llm-notice' -- '*.md' | xargs factcheck fix-blocks

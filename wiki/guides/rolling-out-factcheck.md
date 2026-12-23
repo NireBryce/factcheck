@@ -1,6 +1,6 @@
 # Rolling out factcheck
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -30,11 +30,9 @@ small repository first.
 
 Install factcheck at a named commit (this page calls that commit the
 pin), so a change merged to factcheck reaches your repository only when
-you move the pin. With nix, a flake
-input records the commit in `flake.lock`; without nix, put the commit in
-the install URL. The book's
+you move the pin. The book's
 [Setting up factcheck](../../book/src/setting-up.md#pin-a-revision-and-run-it-automatically)
-shows both.
+shows how, with nix and without.
 
 ## Run it once with no config
 
@@ -120,8 +118,7 @@ the list unnoticed.
 ## Gate commits and CI
 
 Once `factcheck check` passes, run it from a pre-commit hook and in CI.
-CI needs the full git history (`fetch-depth: 0`), because some checks
-read when files last changed. The book's
+The book's
 [Setting up factcheck](../../book/src/setting-up.md#pin-a-revision-and-run-it-automatically)
 shows both setups.
 

@@ -206,9 +206,7 @@ $ echo $?
 
 ## Where to go next
 
-- The wiki's guide to
-  [keeping copies in step](../../wiki/guides/keeping-copies-in-step.md)
-  compares a generated region with a marked block, a mirror and a pin,
-  and lists the mistakes the checks report.
+- [Going further](going-further.md) lists where each topic is covered in
+  full, including the wiki's guide to generated regions.
 - This book's [checks table](checks.md) is itself a
   generated region, rendered by `plugins/checks_tables.py`.
