@@ -16,7 +16,7 @@ from ..findings import Finding
 from ..globs import glob_regex
 from ..gitfiles import tracked_files
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 # A rule's frontmatter: `---\n...\n---\n` at the start of the file. No
 # other form is accepted.
@@ -44,7 +44,7 @@ def rule_globs(root, rules_dir):
     base = root / rules_dir
     for path in rule_files(root, rules_dir):
         frontmatter = RULE_FRONTMATTER.match(read_text(path))
-        lines = frontmatter.group(1).splitlines() if frontmatter else []
+        lines = split_lines(frontmatter.group(1)) if frontmatter else []
         out[path.relative_to(base).as_posix()] = [
             item.group(1) for item in map(RULE_PATH_ITEM.match, lines)
             if item]
@@ -89,7 +89,7 @@ def check_rules(root, cfg):
             continue
         # Numbered from 2, after the opening `---`.
         lines = [(number, line) for number, line
-                 in enumerate(frontmatter.group(1).splitlines(), 2)
+                 in enumerate(split_lines(frontmatter.group(1)), 2)
                  if line.strip()]
         if not lines or lines[0][1].rstrip() != 'paths:':
             findings.append(Finding(

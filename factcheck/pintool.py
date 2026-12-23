@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from . import config, pins
-from .textfile import read_text
+from .textfile import read_text, split_lines
 
 COMMANDS = ('pin-gen', 'pin-show')
 
@@ -141,7 +141,7 @@ def _generate(root, cfg, args, out):
         out.write(f"will not generate an unresolvable pin: {error}\n")
         return 2
     if 'contains' not in pin:
-        span = pins.span_text(lines, first, last).splitlines()
+        span = split_lines(pins.span_text(lines, first, last))
         if 'heading' in pin:
             # The selector already matches the heading line, so take
             # `contains` from the first line of the section's body.
@@ -185,7 +185,7 @@ def _show(root, cfg, args, out):
             failures += 1
             continue
         preview = _first_line(
-            pins.span_text(lines, first, last).splitlines())
+            split_lines(pins.span_text(lines, first, last)))
         if len(preview) > 72:
             preview = preview[:69] + '...'
         out.write(f"{pin['id']} {pin['file']}:{first}-{last}  {preview}\n")

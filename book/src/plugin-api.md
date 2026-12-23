@@ -53,11 +53,19 @@ locale, and for a file that is not UTF-8 text it raises `NotText`, so the
 run stops with exit status 2 and a message naming the file. `NotText` is
 a `UnicodeDecodeError`, so a plugin that catches that to skip binary
 files still works. A plugin that uses `Path.read_text()` gets the same
-exit status, but the message cannot name the file. Returning a plain
-string, or `None` because of a forgotten `return`, stops the run with
-exit status 2 and a message naming the check. If a helper must run where factcheck is not
-importable, such as a git hook module, have it return its own tuples or
-strings, and convert them to `Finding` objects in the plugin.
+exit status, but the message cannot name the file.
+
+To give a finding a line number, use
+`factcheck.findings.at_line(path, text, offset)` for a regex match, or
+number the lines of `factcheck.textfile.split_lines(text)`. Don't use
+`text.splitlines()`: it also splits at characters such as a form feed, so
+the numbers can differ from the ones an editor shows.
+
+Returning a plain string, or `None` because of a forgotten `return`, stops
+the run with exit status 2 and a message naming the check. If a helper
+must run where factcheck is not importable, such as a git hook module,
+have it return its own tuples or strings, and convert them to `Finding`
+objects in the plugin.
 
 Pass `review=True` to `Finding` when the check can be wrong; that makes
 it a REVIEW finding, which never fails a run. Pass `see='...'` to attach

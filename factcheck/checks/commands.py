@@ -45,7 +45,7 @@ from ..findings import Finding
 from ..mdcore import fences
 from ..mdcore.headings import HEADING
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 WORD = re.compile(r'[a-z][\w-]*')
 COMMAND_OK = re.compile(r'<!--\s*command-ok:[^>]*-->')
@@ -85,7 +85,7 @@ def tree_paths(root, cfg):
         rx = re.compile(src['pattern'])
         path = root / src['file']
         if path.is_file():
-            for line in read_text(path).splitlines():
+            for line in split_lines(read_text(path)):
                 match = rx.search(line)
                 if match:
                     raw.append(match.group(1))

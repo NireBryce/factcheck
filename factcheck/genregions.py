@@ -26,7 +26,7 @@ import re
 from . import capabilities
 from .findings import Finding
 from .mdcore import fences
-from .textfile import read_text
+from .textfile import read_text, split_lines
 
 START = re.compile(r'(?m)^<!-- generated:([\w-]+)\b[^\n]*-->[ \t]*$')
 END = '<!-- /generated -->'
@@ -76,7 +76,7 @@ def parse_table(body):
     """[{header: cell}, ...] for the first markdown table in `body`; [] if
     there is none (a region being adopted for the first time). Raises
     GenError for a row whose cell count differs from the header's."""
-    lines = [line.strip() for line in body.splitlines()
+    lines = [line.strip() for line in split_lines(body)
              if line.strip().startswith('|')]
     if len(lines) < 2:
         return []

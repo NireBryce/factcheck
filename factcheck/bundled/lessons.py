@@ -59,7 +59,7 @@ from ..registry import check
 from ..checks.paths import (DEFAULT_EXTS, all_suffixes, mention_rx,
                             normalize, resolves)
 from ..checks.skills import SKILL_MENTION, skill_dirs
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 ARTICLE = re.compile(r'^(\d+)-[a-z0-9-]+\.md$')
 # The entry separator: an em dash, or `--` where the page avoids one.
@@ -127,7 +127,7 @@ def _read_entries(text, page_rel, dir_rel, marker, fields):
 
     findings = []
     numbers = set()
-    for line_number, line in enumerate(text.splitlines(), 1):
+    for line_number, line in enumerate(split_lines(text), 1):
         if not line.startswith(start):
             continue
         where = f'{page_rel}:{line_number}'

@@ -25,7 +25,7 @@ import subprocess
 from .. import gitfiles
 from ..findings import Finding, at_line
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 SECTION_NUM = re.compile(r'^#{1,6}\s+(\d+)\.\s', re.M)
 DEFAULT_MARKER = '§'
@@ -62,7 +62,7 @@ def removed_numbers(root, page_rel, marker=DEFAULT_MARKER):
         raise gitfiles.NotAGitCheckout(f'{root} is not inside a git checkout')
     commits = []
     sha, removed, added = None, set(), set()
-    for line in result.stdout.splitlines():
+    for line in split_lines(result.stdout):
         if line.startswith('\x02'):
             if sha is not None:
                 commits.append((sha, removed, added))

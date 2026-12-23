@@ -53,7 +53,7 @@ import re
 import subprocess
 
 from ..fixers import fixer
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 USAGE = "usage: factcheck fix-refs apply|dry-run [OLD=NEW ...]\n"
 
@@ -189,7 +189,7 @@ def segment_review(text, name, segments):
     """A REVIEW line for each line that builds a moved path from quoted
     pieces."""
     out = []
-    for lineno, line in enumerate(text.splitlines(), 1):
+    for lineno, line in enumerate(split_lines(text), 1):
         for seg in segments:
             if re.search(rf"""(?:/|join\(|,)\s*['"]{re.escape(seg)}['"]""", line) or \
                re.search(rf"""['"]{re.escape(seg)}['"]\s*(?:/|,)""", line):
@@ -282,7 +282,7 @@ def _depth_review(text, name):
     directories up to find the repo root."""
     return [f"REVIEW {name}:{lineno}: moved script, "
             f"depth-sensitive? {line.strip()[:110]}"
-            for lineno, line in enumerate(text.splitlines(), 1)
+            for lineno, line in enumerate(split_lines(text), 1)
             if DEPTH.search(line)]
 
 

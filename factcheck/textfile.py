@@ -38,3 +38,18 @@ def read_text(path):
         return path.read_text(encoding='utf-8')
     except UnicodeDecodeError as error:
         raise NotText(path, error) from None
+
+
+def split_lines(text, keepends=False):
+    """The lines of `text`, without their endings unless `keepends`. A line
+    ends at a newline only, with a carriage return before it dropped, so a
+    line's position is the number an editor shows and `findings.at_line`
+    gives. `str.splitlines` also splits at a form feed, U+2028 and other
+    characters."""
+    lines = text.split('\n')
+    last = lines.pop()
+    if keepends:
+        return [line + '\n' for line in lines] + ([last] if last else [])
+    if last:
+        lines.append(last)
+    return [line.removesuffix('\r') for line in lines]

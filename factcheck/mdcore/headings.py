@@ -2,6 +2,7 @@
 import re
 
 from . import fences
+from ..textfile import split_lines
 
 HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*$')
 
@@ -26,7 +27,7 @@ def first_section(text):
     """The text of the page's first line that starts with `## `, other
     than `## Contents`, or None. Unlike iter_headings, this does not skip
     fenced code blocks."""
-    for line in text.splitlines():
+    for line in split_lines(text):
         if line.startswith('## ') and line[3:].strip() != 'Contents':
             return line[3:].strip()
     return None

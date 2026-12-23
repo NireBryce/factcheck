@@ -43,7 +43,7 @@ from ..findings import Finding
 from ..gitfiles import tracked_files
 from ..globs import glob_regex
 from ..registry import check
-from ..textfile import read_text
+from ..textfile import read_text, split_lines
 
 ALLOW_MARKER = "no-faces: allow"
 
@@ -105,7 +105,7 @@ class Faces:
         lines starting with `#`, which git strips from a commit
         message."""
         hits = []
-        for number, line in enumerate(text.splitlines(), 1):
+        for number, line in enumerate(split_lines(text), 1):
             if skip_comments and line.startswith("#"):
                 continue
             hits += [(number, face) for face in self.in_line(line)]
