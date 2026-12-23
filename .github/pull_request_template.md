@@ -7,8 +7,9 @@ wording. The line names no model, because an agent cannot verify which
 model ran it. A person who wrote the PR without an agent adds no line.
 
 Everyone: delete any section that doesn't apply rather than leaving
-placeholder text. "Why" states the problem the change answers, not what it adds, and
-every count and claim must match the final diff (skill `ship`, step 2).
+placeholder text. "Why" states the problem the change answers, not what
+it adds, and every count and claim must match the final diff (skill
+`ship`, step 2).
 -->
 
 ## What changed

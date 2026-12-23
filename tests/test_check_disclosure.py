@@ -76,6 +76,7 @@ class DisclosureTest(unittest.TestCase):
         self.commit('feat: made\n\nCo-Authored-By: Claude')
         self.assert_exit(0, DISCLOSED.replace('\n', '\r\n'))
         self.assert_exit(1, f'<!-- {LINE} -->\n\n{UNDISCLOSED}')
+        self.assert_exit(1, f'<!--\n{LINE}\n-->\n\n{UNDISCLOSED}')
         self.assert_exit(1, f'{UNDISCLOSED}\n{LINE}\n')
         self.assert_exit(1, '')
 
