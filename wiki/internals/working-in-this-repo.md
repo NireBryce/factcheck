@@ -66,6 +66,9 @@ they do, and how to get a shell with Python 3.11 from nix.
 
 ## Make a change
 
+<!-- retells: use-a-worktree#how skill=9293f2f7 here=acad9ea3 -->
+<!-- retells: ship#2-branch-commit-and-open-the-pr skill=718ff633 here=acad9ea3 -->
+
 1. **Start a branch from `origin/experimental`**, named with a type
    prefix such as `feat/`, `fix/` or `docs/`:
 
@@ -128,6 +131,9 @@ diff /tmp/before.txt /tmp/after.txt
 
 ## Open a PR
 
+<!-- retells: ship#1-fetch-then-check-that-everything-passes skill=d9117ce0 here=8d7751b2 -->
+<!-- retells: ship#2-branch-commit-and-open-the-pr skill=718ff633 here=8d7751b2 -->
+
 1. If the branch has several commits, check each one separately:
 
    ```sh
@@ -156,6 +162,11 @@ Skill `ship` has the full procedure, and skill `review` lists what to
 look for when reading someone's PR.
 
 ## Merge a PR
+
+<!-- retells: ship#3-check-readiness-then-ask skill=b5160bd5 here=10cf8e4e -->
+<!-- retells: ship#4-merge-then-delete-the-branch-only-after-a-yes skill=7f83e6d0 here=10cf8e4e -->
+<!-- retells: ship#stacked-prs skill=a4dd9797 here=10cf8e4e -->
+<!-- retells: ship#a-pr-branch-that-conflicts-with-experimental skill=100cb1fb here=10cf8e4e -->
 
 This section is for the maintainer. Merging needs write access.
 
@@ -187,6 +198,8 @@ Two cases need an extra step:
   first, with `gh pr edit <n> --base experimental`.
 
 ## Promote and release
+
+<!-- retells: ship#promoting-to-main skill=ef94a516 here=31a3547f -->
 
 This section is for the maintainer. `main` is the known-good branch that
 consumers pin, and release tags go on it. Skill `ship`, "Promoting to
@@ -227,6 +240,11 @@ consumers pin, and release tags go on it. Skill `ship`, "Promoting to
 
 ## Report or investigate a bug
 
+<!-- retells: investigate-bug#steps skill=e9999aaa here=21154139 -->
+<!-- retells: propose-issue#steps skill=11bdccc3 here=21154139 -->
+<!-- retells: propose-issue#the-issue-body skill=9138e289 here=21154139 -->
+<!-- retells: git-archaeology#steps skill=aa653223 here=21154139 -->
+
 1. Search for an existing report, using the finding's tag or the error
    text:
 
@@ -257,6 +275,9 @@ these steps.
 
 ## Edit the docs
 
+<!-- retells: wiki-sync#when-it-is-needed skill=042d8809 here=e83ddad1 -->
+<!-- retells: wiki-sync#procedure skill=8e8f3e99 here=e83ddad1 -->
+
 Keep each fact in one place and link to it from the others.
 
 | To document | Edit |
@@ -277,6 +298,12 @@ To edit a wiki page:
 3. If you changed a heading, run
    `python3 -m factcheck fix-contents <page>`, on that page only.
 4. Run `scripts/check`.
+
+Some sections, this one included, retell a skill, and a `retells` comment
+under the heading names it. When you change the section, read the skill
+and correct it if it now disagrees, then run
+`python3 -m factcheck fix-retells <page>` to record that you compared
+them. The same applies when you change a skill.
 
 For a new page, follow skill `new-wiki-page`. For the book, see
 [maintaining the book](maintaining-the-book.md).
@@ -307,6 +334,7 @@ change is most likely to cause:
 | `EMPTY HAND CELL` | Fill in the hand-written cells of the new table row. |
 | `STALE CONTENTS` or `MISSING CONTENTS` | Run `python3 -m factcheck fix-contents <page>`. |
 | `STALE SIBLING` | Edit the `-for-agents` page too, then update its date. Changing only the date hides the missing edit. |
+| `STALE RETELLING` | Compare the page's section with the skill it names, correct either one, then run `python3 -m factcheck fix-retells <page>`. |
 | `BLOCK DRIFT` | Make the edit in `.agents/blocks/`, then run `python3 -m factcheck fix-blocks <page>`. |
 | `BROKEN LINK` or `BROKEN ANCHOR` | Correct the link, or restore the heading it points to. |
 | `CONCEPTS` | Follow the table of findings in skill `wiki-concepts`. |

@@ -1,6 +1,6 @@
 # Wiki style guide
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -251,6 +251,15 @@ The regions in this wiki come from plugins in `plugins/`, loaded through
 tables go out of date whenever a page's date changes or a page is
 added, so `.githooks/pre-commit` regenerates them and adds them to the
 commit whenever a commit includes a wiki page.
+
+### Sections that retell a skill
+
+A wiki section may give a person the procedure that a skill gives an
+agent. A `retells` marker under its heading names the skill section and
+records a digest of both. The `retells` check (`plugins/retells.py`)
+fails when either side changes, until someone compares them and runs
+`python3 -m factcheck fix-retells <page>`. See skill `wiki-sync`. Link to
+the skill instead when a person can follow it as it is.
 
 ### Concepts
 

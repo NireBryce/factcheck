@@ -72,7 +72,8 @@ exempt = ["factcheck/bundled/no_faces.py", "tests/test_no_faces.py",
 # (Contents blocks, last-modified lines, sibling pairs) and no-faces.
 # This repo's own regions and checks: the book's checks tables, rendered
 # from the registry; the wiki's skills index and recent-pages tables; the
-# concept pages' check (wiki/meta/styleguide.md); and the book's check.
+# concept pages' check (wiki/meta/styleguide.md); the book's check; and
+# the check that a wiki section retelling a skill was compared with it.
 [plugins]
 bundled = ["contents", "dates", "siblings", "no-faces"]
 load = ["plugins/checks_tables.py",
@@ -80,7 +81,8 @@ load = ["plugins/checks_tables.py",
         "plugins/wiki_recent_regions.py",
         "plugins/wiki_concepts.py",
         "plugins/book_summary.py",
-        "plugins/required_blocks.py"]
+        "plugins/required_blocks.py",
+        "plugins/retells.py"]
 
 # The book (book/): every chapter linked from SUMMARY.md, and no dates in
 # chapter prose (plugins/book_summary.py).
@@ -132,7 +134,8 @@ exempt-pairs = [
   # page gives contributors (short names, git hooks).
   ["^AGENTS\\.md$", "^wiki/internals/developing\\.md$"],
   # This page gives people the procedures that AGENTS.md and the skills
-  # give agents.
+  # give agents. The retells check reports a section that changed on one
+  # side only.
   ["^wiki/internals/working-in-this-repo\\.md$", "^(AGENTS\\.md|\\.agents/skills/)"],
   # A skill or rule is the procedure for a rule that AGENTS.md or the
   # style guide states, and skills share a template.

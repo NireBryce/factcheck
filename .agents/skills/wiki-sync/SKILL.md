@@ -1,7 +1,7 @@
 ---
 name: wiki-sync
-description: Checks whether your change left a wiki page stale, and fixes it in the same change.
-when_to_use: At the end of any change that could make something the wiki states no longer true.
+description: Checks whether your change left a wiki page stale, or a skill and the wiki section that retells it out of step, and fixes it in the same change.
+when_to_use: At the end of any change that could make something the wiki states no longer true, after editing a skill, or when the self-check reports STALE RETELLING.
 ---
 
 # Keeping the wiki in sync
@@ -21,6 +21,8 @@ every page.
   backticks.
 - You changed something a page states as current: a check name, a
   config key, a command, a path, or a script's behaviour.
+- You edited a skill, or a wiki section that retells one (see "Skills and
+  the wiki sections that retell them").
 - You added, renamed or removed a skill. The skills index is regenerated
   from the skills' frontmatter (see below), but a page that names the
   skill in prose is not.
@@ -95,8 +97,38 @@ before committing; `scripts/check` fails until you do.
 6. **If nothing in `wiki/` mentions what changed, say so and stop.**
    Don't make an edit just to have made one.
 
+## Skills and the wiki sections that retell them
+
+A skill gives an agent a procedure, and a wiki section may give a person
+the same one in other words. A marker under the section's heading links
+the two:
+
+```md
+<!-- retells: ship#promoting-to-main skill=1a2b3c4d here=5e6f7a8b -->
+```
+
+It names the skill and the slug of the skill's heading, and holds a digest
+of each side. The `retells` check (`plugins/retells.py`) reports STALE
+RETELLING when either side has changed since the two were compared.
+
+1. Read both sections. Ask of each step, command and condition on one
+   side whether the other still agrees. The wording may differ, and the
+   wiki section may leave out what only an agent needs.
+2. Make the matching edit in the skill or the wiki section, whichever is
+   now wrong. If the change needs nothing on the other side, leave it.
+3. Record the comparison with `python3 -m factcheck fix-retells <page>`.
+   **Don't run it without comparing**: it records digests, and cannot
+   tell whether anyone read the text.
+
+When you write a wiki section that retells a skill, add a marker without
+the digests, then follow the same steps. Prefer a link to the skill when
+the reader can follow the skill as it is.
+
 ## If something fails
 
+- `retells` reports STALE RETELLING: compare the two sections, as in
+  "Skills and the wiki sections that retell them". For BROKEN RETELLING,
+  the skill or its heading was renamed: correct the marker.
 - `siblings` fails: edit the sibling, then update its date. Don't update
   the date alone (step 5).
 - `generated` names a stale region: run

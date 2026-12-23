@@ -65,6 +65,16 @@ class ChecksTables(unittest.TestCase):
         self.assertNotIn('`local`', self.checks_page.read_text())
         self.assertIn('`beta`', self.checks_page.read_text())
 
+    def test_plugin_registered_fixer_gets_no_row(self):
+        def plugin_fixer(root, cfg, files):
+            return None
+        plugin_fixer.__module__ = 'factcheck_plugin_local'
+        fixers.fixer('fix-local')(plugin_fixer)
+        fixers.fixer('fix-shipped')(lambda root, cfg, files: None)
+        self.fix()
+        self.assertNotIn('`fix-local`', self.checks_page.read_text())
+        self.assertIn('`fix-shipped`', self.checks_page.read_text())
+
     def test_bundled_check_gets_a_row_in_the_bundled_table_only(self):
         def bundled_check(root, cfg):
             return []
