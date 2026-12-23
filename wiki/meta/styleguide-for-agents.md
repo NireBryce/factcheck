@@ -1,6 +1,6 @@
 # Wiki style guide, for agents
 
-_Last modified: 2026-12-21_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -99,6 +99,10 @@ heading, and `paths` a backticked path that names no tracked file.
   `python3 -m factcheck fix-generated <page>`. Never edit inside a
   region, and don't update the date for a regeneration. The `generated`
   check fails while a region is out of date.
+- A section that retells a skill carries
+  `<!-- retells: <skill>#<heading slug> -->` under its heading. `retells`
+  fails when either side changes: compare them, edit, then
+  `python3 -m factcheck fix-retells <page>`. See skill `wiki-sync`.
 - The region plugins are `plugins/wiki_skills_index.py` and
   `plugins/wiki_recent_regions.py`. `.githooks/pre-commit` regenerates
   the recent-pages tables when a wiki page is staged.

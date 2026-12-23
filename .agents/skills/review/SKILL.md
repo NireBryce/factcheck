@@ -79,7 +79,8 @@ Reading the diff alone is not enough.
 
 ## Conventions to point out
 
-- The trailer is `Co-Authored-By: <agent>`, with the name only. CI's
+- The trailer is `Co-Authored-By: <agent>`, with the name only, and the
+  body of a PR with an agent's commit has the disclosure line. CI's
   trailers job fails the PR otherwise.
 - Public text about a check says what it enforces, not which inputs got
   past it before.

@@ -37,16 +37,3 @@ jobs:
           python-version: '3.11'
       - run: pip install .
       - run: factcheck check
-
-  # A PR's own commits carry the canonical agent trailer (AGENTS.md,
-  # Conventions). Covers clones that never wired .githooks/commit-msg.
-  trailers:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      # HEAD is the PR merge ref: ^1 is the base, ^2 the PR head, so the
-      # range is exactly the PR's commits even after the base moved.
-      - run: python3 scripts/check_trailers.py HEAD^1..HEAD^2

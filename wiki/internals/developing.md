@@ -42,8 +42,10 @@ trailing `# short-name: ok` comment.
 CI runs exactly that script on Python 3.11, 3.13 and 3.14. It also
 installs the package with `pip install .` and runs the installed
 command over this repository, so a subpackage left out of the build
-fails in CI; and it checks that a PR's commits carry the standard agent
-trailer. A separate workflow builds the book with mdBook and publishes
+fails in CI. The `trailers` job checks that a PR's commits carry the
+standard agent trailer, and that the body of a PR with an agent's commit
+has the LLM disclosure line (`scripts/check_disclosure.py`). It runs again
+when the body is edited. A separate workflow builds the book with mdBook and publishes
 it from `main`. CI installs no dependencies, because there are none.
 `git config core.hooksPath .githooks` enables the local git hooks: they
 fix the commit trailer and reject a commit message containing a text
@@ -52,8 +54,9 @@ recent-pages tables when a wiki page is staged, and run `scripts/check`
 before a push.
 
 Coding agents working here start at [AGENTS.md](../../AGENTS.md)
-(`CLAUDE.md` is a symlink to it). Human contributors can read it for
-the rules the agents follow. The procedures for landing a change, reviewing one, and
+(`CLAUDE.md` is a symlink to it). Human contributors can start at
+[working in this repo](working-in-this-repo.md), which gives the
+procedures step by step, and read `AGENTS.md` for the rules. The procedures for landing a change, reviewing one, and
 writing docs that stay accurate are skills under `.agents/skills/`.
 Longer notes, the wiki's style guide and a glossary of terms used in
 this repository are in [wiki/00-INDEX.md](../00-INDEX.md); the

@@ -47,7 +47,7 @@ skills.
 | [`use-a-worktree`](../../.agents/skills/use-a-worktree/SKILL.md) | Sets up an isolated git worktree so work doesn't happen in the shared checkout. | Before any task that will branch, commit, merge or check out, at the first git command that moves a branch or changes what's checked out. |
 | [`wiki-concepts`](../../.agents/skills/wiki-concepts/SKILL.md) | Records new concepts on the wiki's recent-concepts page, rotates old ones into the glossary, and runs Haiku passes that check entries and list missing ones. | A change introduces a new term, convention or mechanism, the self-check reports a CONCEPTS finding, or asked whether the concepts pages are still relevant or complete. |
 | [`wiki-history-sweep`](../../.agents/skills/wiki-history-sweep/SKILL.md) | Moves a wiki page's resolved-incident narrative into a history companion page, and finds the pages that need it. | A wiki page carries narrative about fully resolved problems, or running the history candidates sweep. |
-| [`wiki-sync`](../../.agents/skills/wiki-sync/SKILL.md) | Checks whether your change left a wiki page stale, and fixes it in the same change. | At the end of any change that could make something the wiki states no longer true. |
+| [`wiki-sync`](../../.agents/skills/wiki-sync/SKILL.md) | Checks whether your change left a wiki page stale, or a skill and the wiki section that retells it out of step, and fixes it in the same change. | At the end of any change that could make something the wiki states no longer true, after editing a skill, or when the self-check reports STALE RETELLING. |
 
 <!-- /generated -->
 

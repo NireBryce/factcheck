@@ -188,3 +188,17 @@ the sibling's own date.
 
 Where: `factcheck/bundled/siblings.py`
 Anchor: `Sibling reviewed`
+
+### Text face
+_Introduced: 2026-12-08 · Checked: 2026-12-08_
+
+A text face is a face made of several characters: a kaomoji built from kana,
+box-drawing and full-width characters, or an ASCII face such as a colon
+followed by a parenthesis. Agents use them in chat to show how they feel
+and to make their tone clear, and keep them out of everything that
+leaves the chat transcript.
+The bundled `no-faces` check, `.githooks/commit-msg` and `ship.py pr`
+refuse them. Single emoji are not text faces and are not checked.
+
+Where: `factcheck/bundled/no_faces.py`, `AGENTS.md`
+Anchor: `FACE_GLYPHS`

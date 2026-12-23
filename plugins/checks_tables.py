@@ -4,7 +4,7 @@ The rows are the registry, in run order. `checks-table`, in
 `book/src/checks.md`, lists the checks every run includes, then the
 fixers; `bundled-table`, in `book/src/bundled-plugins.md`, lists the
 bundled plugins (`factcheck.bundled`), which run only where a config
-turns them on. Checks registered by a plugin (this repo's own, such as the wiki's
+turns them on. Checks and fixers registered by a plugin (this repo's own, such as the wiki's
 `concepts`) are left out: the tables document what factcheck ships, and
 plugins.load names each plugin's module `factcheck_plugin_<stem>`. A
 check that registers without a row gets one with empty hand-written
@@ -48,8 +48,9 @@ def core_rows(root):
     for name, entry in shipped():
         if not entry.bundled:
             yield name, {KEY: cell(name)}
-    for name in sorted(fixers.FIXERS):
-        yield name, {KEY: cell(name)}
+    for name, function in sorted(fixers.FIXERS.items()):
+        if not function.__module__.startswith(PLUGIN_MODULE):
+            yield name, {KEY: cell(name)}
 
 
 def bundled_rows(root):

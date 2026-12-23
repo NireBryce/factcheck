@@ -357,7 +357,9 @@ to change its wording; the `required-blocks` and `blocks` checks fail a
 page whose notice is missing or out of date.
 
 A change that makes a wiki page stale corrects it in the same change
-(skill `wiki-sync`). To add a page, follow skill `new-wiki-page`. A new
+(skill `wiki-sync`). A skill and a wiki section that retells it also
+change together: the `retells` check fails when either one changes, until
+you compare them and record it. To add a page, follow skill `new-wiki-page`. A new
 term, convention or mechanism gets an entry on `wiki/concepts/recent.md`
 (skill `wiki-concepts`).
 
