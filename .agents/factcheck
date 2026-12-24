@@ -69,13 +69,14 @@ exempt = ["factcheck/bundled/no_faces.py", "tests/test_no_faces.py",
           "scripts/no_faces.py"]
 
 # The bundled plugins this repo follows: the wiki's page conventions
-# (Contents blocks, last-modified lines, sibling pairs) and no-faces.
+# (Contents blocks, last-modified lines, sibling pairs), no-faces, and
+# lessons-index over the lessons table.
 # This repo's own regions and checks: the book's checks tables, rendered
 # from the registry; the wiki's skills index and recent-pages tables; the
 # concept pages' check (wiki/meta/styleguide.md); the book's check; and
 # the check that a wiki section retelling a skill was compared with it.
 [plugins]
-bundled = ["contents", "dates", "siblings", "no-faces"]
+bundled = ["contents", "dates", "siblings", "no-faces", "lessons-index"]
 load = ["plugins/checks_tables.py",
         "plugins/wiki_skills_index.py",
         "plugins/wiki_recent_regions.py",
@@ -83,6 +84,13 @@ load = ["plugins/checks_tables.py",
         "plugins/book_summary.py",
         "plugins/required_blocks.py",
         "plugins/retells.py"]
+
+# The lessons table: every row has a Home, and each file or skill a Home
+# names exists (factcheck/bundled/lessons.py).
+[lessons]
+page = "wiki/internals/lessons-learned.md"
+shape = "table"
+columns = ["What happened", "Rule", "Home"]
 
 # The book (book/): every chapter linked from SUMMARY.md, and no dates in
 # chapter prose (plugins/book_summary.py).

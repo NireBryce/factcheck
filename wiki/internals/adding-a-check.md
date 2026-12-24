@@ -1,6 +1,6 @@
 # Adding a check to factcheck
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-24_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -71,6 +71,8 @@ from.
 4. Read files through `cfg.scope(...)` and `read_text`, and markdown
    through `factcheck/mdcore/`
    ([how a run works](how-a-run-works.md#reading-markdown) says why).
+   Split it with `split_lines`. Checks that read one setting share a
+   function, which reads every configured entry.
 5. Report a hard finding only when the check is sure. A heuristic
    reports `Finding(..., review=True)`. Pass each kind of finding a
    `see='...'` argument that says how to fix it; the run prints each
