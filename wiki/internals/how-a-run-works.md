@@ -1,6 +1,6 @@
 # How a run works in the code
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -36,9 +36,8 @@ chapter explains the same steps from the user's side.
 2. Resolves the root: `--root`, else the positional argument after
    `check` or a check name, else the current directory.
 3. Loads the config with `config.load` (`factcheck/config.py`):
-   `--config`, else `<root>/.agents/factcheck`, else the legacy
-   `<root>/factcheck.toml`, else defaults. A `ConfigError`, such as
-   text that is not TOML, returns 2.
+   `--config`, else the first of `CONFIG_FILES` that exists
+   (`config.find`), else defaults. A `ConfigError`, such as text that is not TOML, returns 2.
 4. Dispatches a fixer (`factcheck/fixers.py`) or a pin tool
    (`pin-gen`, `pin-show`, in `factcheck/pintool.py`) if the command
    names one. An unknown name loads the plugins first, to learn

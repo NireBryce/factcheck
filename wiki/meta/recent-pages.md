@@ -58,12 +58,12 @@ doesn't move a page up the list.
 | [factcheck internals](../internals/00-INDEX.md) | `wiki/internals/00-INDEX.md` | 2026-12-23 |
 | [Adding a check to factcheck](../internals/adding-a-check.md) | `wiki/internals/adding-a-check.md` | 2026-12-23 |
 | [Developing factcheck](../internals/developing.md) | `wiki/internals/developing.md` | 2026-12-23 |
+| [How a run works in the code](../internals/how-a-run-works.md) | `wiki/internals/how-a-run-works.md` | 2026-12-23 |
 | [Working in this repo](../internals/working-in-this-repo.md) | `wiki/internals/working-in-this-repo.md` | 2026-12-23 |
 | [Skills index](skills-index.md) | `wiki/meta/skills-index.md` | 2026-12-23 |
 | [Wiki style guide](styleguide.md) | `wiki/meta/styleguide.md` | 2026-12-23 |
 | [Guides for using factcheck](../guides/00-INDEX.md) | `wiki/guides/00-INDEX.md` | 2026-12-22 |
 | [Moving a plugin into factcheck](../guides/moving-a-plugin-into-factcheck.md) | `wiki/guides/moving-a-plugin-into-factcheck.md` | 2026-12-22 |
-| [Writing a plugin](../guides/writing-a-plugin.md) | `wiki/guides/writing-a-plugin.md` | 2026-12-22 |
 
 <!-- /generated -->
 
