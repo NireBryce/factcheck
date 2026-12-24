@@ -1,6 +1,6 @@
 # factcheck internals
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-24_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -32,6 +32,8 @@ common changes.
   factcheck, and what CI and the git hooks run.
 - [design-notes.md](design-notes.md) records decisions made after a bug,
   and where factcheck came from.
+- [lessons-learned.md](lessons-learned.md) lists past mistakes, the rule
+  each one led to, and the file that holds the rule.
 - [known-limits.md](known-limits.md) lists limits in the checks that
   are accepted for now, with the fix considered and when to revisit it.
 

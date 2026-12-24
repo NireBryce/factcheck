@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-24_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -19,6 +19,16 @@ describes the entry format, the checks, and the Haiku relevance pass.
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Lessons table
+_Introduced: 2026-12-24 · Checked: 2026-12-24_
+
+The lessons table lists mistakes made while working on factcheck, each
+with its rule and its Home, the file that holds the rule. The
+`lessons-index` check fails a row whose Home names nothing that exists.
+
+Where: `wiki/internals/lessons-learned.md`, `.agents/factcheck`
+Anchor: `What happened`
 
 ### Retelling
 _Introduced: 2026-12-23 · Checked: 2026-12-23_

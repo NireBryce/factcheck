@@ -152,6 +152,9 @@ own reasons gets in the way of a later `git bisect`. Skill `ship`, step
 1, has the command that checks each one. Check what is staged before
 committing.
 
+**Check the lessons table first.** `wiki/internals/lessons-learned.md` says
+which kinds of change to read it before, and when to add a row.
+
 **Prefer a mechanical guard to a written warning.** A sentence in
 this file does not stop the next agent from repeating a mistake. If a
 check, a test or a hook can make the mistake impossible, add that

@@ -1,6 +1,6 @@
 # Design notes and provenance
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-24_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -70,4 +70,5 @@ their code: names, routes and paths in their output come from the
 configured sources at run time. The example config does contain that
 repository's values; its docs domain is already public.
 
-See also: [internals index](00-INDEX.md)
+See also: [lessons-learned.md](lessons-learned.md) ·
+[internals index](00-INDEX.md)
