@@ -16,8 +16,10 @@ section ends with a link to the reference chapter that lists every option.
 1. It takes the repository root to be the current directory, or the
    path given with `--root`. It does not search upward for `.git`, so
    run it from the top of the repository.
-2. It reads the config file, `.agents/factcheck` under the root, or the
-   file given with `--config`. With no config file, every setting has a
+2. It reads the config file, normally `.agents/factcheck` under the root,
+   or the file given with `--config`.
+   [Setting up factcheck](setting-up.md#scopes-and-the-config-file) lists
+   the other places it looks. With no config file, every setting has a
    default.
 3. It loads the plugins the config lists under `[plugins] load`.
 4. It runs every check that is turned on, in a fixed order.

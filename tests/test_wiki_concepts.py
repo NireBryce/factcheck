@@ -346,6 +346,14 @@ class ScriptTests(Fixture):
         self.assertEqual(terms, ['Aardvark', 'Middle', 'Oldest', 'Zebra'])
         self.assertIn(f'_Last modified: {TODAY.isoformat()}_', new_glossary)
 
+    def test_word_limit_reads_the_config_wherever_factcheck_finds_it(self):
+        self.assertEqual(concepts.word_limit(self.root),
+                         concepts.DEFAULT_WORD_LIMIT)
+        config_file = self.root / '.agents' / '.factcheck'
+        config_file.parent.mkdir()
+        config_file.write_text('[siblings]\nrequired-words = 42\n')
+        self.assertEqual(concepts.word_limit(self.root), 42)
+
     def test_rotate_under_cap_changes_nothing(self):
         recent = page('Recent', [entry('Only', '2026-01-01')])
         glossary = page('Glossary', [])

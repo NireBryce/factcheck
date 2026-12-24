@@ -115,10 +115,19 @@ load = ["plugins/my-checks.py"]
 The config file is `<root>/.agents/factcheck`, written in TOML, which
 Python's standard library reads, so the config adds no dependency.
 `--config PATH` reads a config kept somewhere else instead, such as
-outside the repository being checked. An older location,
-`factcheck.toml` at the repository root, is still read when <!-- path-ok: the legacy name, the sentence is about it -->
-`.agents/factcheck` does not exist. Scope patterns and excludes are
-globs: `**/` matches any number of directories, `*` and `?` match
+outside the repository being checked.
+
+Without `--config`, factcheck uses the first of these that is a file under
+the root, and ignores the others:
+
+1. `.agents/factcheck`
+2. `.agents/.factcheck`
+3. a file named `factcheck` or `.factcheck`, in that order, in the
+   directory `.agents/factcheck/`, then `.agents/.factcheck/`, then
+   `factcheck/`, then `.factcheck/`
+4. `factcheck.toml`, the original location <!-- path-ok: the legacy name, the sentence is about it -->
+
+Scope patterns and excludes are globs: `**/` matches any number of directories, `*` and `?` match
 within one path segment, `{a,b}` matches either alternative, and square
 brackets are matched literally.
 

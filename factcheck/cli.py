@@ -56,8 +56,11 @@ commands:
 
 global options:
   --root PATH          repository to check (default: cwd)
-  --config PATH        config file location (default: <root>/.agents/factcheck;
-                       legacy <root>/factcheck.toml still read)
+  --config PATH        config file to read. The default is the first of these
+                       under the root: .agents/factcheck; .agents/.factcheck;
+                       a file named factcheck or .factcheck in the directory
+                       .agents/factcheck, .agents/.factcheck, factcheck or
+                       .factcheck; the legacy factcheck.toml
   --skip=a,b           leave named checks out of `check`
   --format NAME        `lines` prints one line per finding, `grouped` puts each
                        file's findings together; `auto` (default) is grouped

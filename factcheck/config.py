@@ -3,11 +3,13 @@ and plugins.
 
 The file is TOML, read with the standard library's `tomllib`. YAML, or JSON
 with comments, would need a dependency, and plain JSON has no comments to
-say why a setting has its value. The file is at `<root>/.agents/factcheck`,
-beside the skills directory that already uses that path. The file was
-originally `factcheck.toml` at the root, and that name is still read when
-`.agents/factcheck` is absent, so a repository can upgrade factcheck
-without moving its config in the same change (issue #21).
+say why a setting has its value. The file is normally
+`<root>/.agents/factcheck`, beside the skills directory. `find` looks there
+first, then at the other paths in `CONFIG_FILES`: the dotted name, and
+either name inside a directory (issue #178). The file was originally
+`factcheck.toml` at the root, and that name is still read when none of the
+others exists, so a repository can upgrade factcheck without moving its
+config in the same change (issue #21).
 
 A scope is a named list of root-relative glob patterns resolving to the
 markdown files a check scans. Checks read their scope by name, so a repo
@@ -45,6 +47,15 @@ from .textfile import NotText, read_text
 
 CONFIG_FILE = '.agents/factcheck'
 LEGACY_CONFIG_FILE = 'factcheck.toml'
+# Every path the config file may have under the root, in the order `find`
+# tries them.
+CONFIG_FILES = (
+    CONFIG_FILE, '.agents/.factcheck',
+    *(f'{directory}/{name}'
+      for directory in ('.agents/factcheck', '.agents/.factcheck',
+                        'factcheck', '.factcheck')
+      for name in ('factcheck', '.factcheck')),
+    LEGACY_CONFIG_FILE)
 DEFAULT_SCOPE = ['**/*.md']
 
 
@@ -133,25 +144,36 @@ class ConfigError(ValueError):
     file, or text that is not valid TOML. The CLI prints it and exits 2."""
 
 
+def find(root):
+    """The config file of `root`: the first of CONFIG_FILES that is a file,
+    or None when there is none."""
+    return next((root / name for name in CONFIG_FILES
+                 if (root / name).is_file()), None)
+
+
+def new_file(root):
+    """Where to create a config file for a `root` that has none: at
+    CONFIG_FILE, or inside it when that is already a directory."""
+    path = root / CONFIG_FILE
+    return path / 'factcheck' if path.is_dir() else path
+
+
 def load(root, path=None):
-    """Config for `root`: `path` if given, else `<root>/.agents/factcheck`,
-    else the legacy root-level `factcheck.toml`. With no `path`, a missing
-    file is not an error, because everything has a default. A `path` that
-    names no file is a ConfigError: running on defaults would check the
-    repository against settings nobody chose. A file that is not valid
-    TOML is a ConfigError naming the file and the parser's message."""
+    """Config for `root`: `path` if given, else the file `find` returns.
+    With no `path`, a missing file is not an error, because everything has
+    a default. A `path` that names no file is a ConfigError: running on
+    defaults would check the repository against settings nobody chose. A
+    file that is not valid TOML is a ConfigError naming the file and the
+    parser's message."""
     if path and not Path(path).is_file():
         raise ConfigError(f"--config {path}: no such file")
-    candidates = ([Path(path)] if path else
-                  [root / CONFIG_FILE, root / LEGACY_CONFIG_FILE])
-    for candidate in candidates:
-        if candidate.is_file():
-            try:
-                data = tomllib.loads(read_text(candidate))
-            except NotText as error:
-                raise ConfigError(str(error)) from None
-            except tomllib.TOMLDecodeError as error:
-                raise ConfigError(
-                    f"{candidate}: not valid TOML: {error}") from None
-            return Config(root, data, source=candidate)
-    return Config(root)
+    source = Path(path) if path else find(root)
+    if source is None:
+        return Config(root)
+    try:
+        data = tomllib.loads(read_text(source))
+    except NotText as error:
+        raise ConfigError(str(error)) from None
+    except tomllib.TOMLDecodeError as error:
+        raise ConfigError(f"{source}: not valid TOML: {error}") from None
+    return Config(root, data, source=source)
