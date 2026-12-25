@@ -30,7 +30,7 @@ exit 2 and names it.
 from factcheck.findings import Finding
 from factcheck.registry import check
 
-@check('my-roster', needs=(),          # needs=("nix",) if it runs nix
+@check('my-roster', needs=(),          # needs=("gh",) if it runs gh
        reads={'my-roster': ('file',)})  # the config keys it reads
 def check_my_roster(root, cfg):
     ...

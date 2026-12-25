@@ -38,7 +38,7 @@ them on, have their own chapter, [Bundled plugins](bundled-plugins.md).
 | [`pins`](blocks-mirrors-pins.md#pins) | Checks that every `[[pins]]` entry resolves to exactly one region of its file. | config `[[pins]]` tables: `id`, `file`, one of `line` / `start` (optional `end`) / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
 | [`mirrors`](#mirrors) | Checks that each mirror's target region holds the same text as its source. | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start` with optional `end`, `heading` with optional `level`, or `block`); fixer `fix-mirrors` |
 | [`blocks`](#blocks) | Checks that every marked block holds the text of its block library file. | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
-| [`counts`](#counts) | Checks count claims in prose, such as "all five hosts", against actual counts. | scope `docs`, `[counts] noun, classes, source, counters, total-counter, <class>-counter`, counters from plugins |
+| [`counts`](#counts) | Checks count claims in prose, such as "all five hosts" or "all twelve services", against actual counts. | scope `docs`, `[counts] noun, classes, source, counters, total-counter, <class>-counter`, counters from plugins |
 | [`generated`](#generated) | Checks that every generated region matches what its source produces now. | scope `pages`; regions registered by plugins |
 | [`caps`](#caps) | Checks that each page a glob names stays within its word limit. | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
 | [`review-age`](#review-age) | Reports dated review lines that are older than a set number of days. | scope `pages`, `[review-age] pattern, days, files, label, action` |
@@ -63,6 +63,13 @@ few formats are fixed in the code, such as the `## Contents` heading
 and the `_Sibling reviewed:` line. A check that enforces one way of
 keeping docs, rather than a fact every repository shares, is a bundled
 plugin instead, which is off until a config turns it on.
+
+Every check and fixer here works in a repository that has no Nix code,
+on a machine without Nix. A few defaults name Nix files or NixOS hosts,
+because factcheck was extracted from a NixOS configuration repository.
+The sections on [`skill-files`](#skill-files), [`paths`](#paths),
+[`counts`](#counts), [`drift`](#drift), [`summaries`](#summaries) and
+[`docrefs`](#docrefs) say which settings replace them.
 
 ## `config-keys`
 
@@ -137,6 +144,20 @@ to SKILL.md:
   is present when the body matches `needs-cue`;
 - the ` ```! ` / `!`backtick`` ` injection syntax is not used.
 
+Two defaults of `skill-files` come from the repository factcheck was
+extracted from, and you may need to change them:
+
+- `rooted-prefixes` lists the top-level folders whose backticked paths
+  are checked: `wiki`, `flake`, `.agents`, `.github` and `scripts`. A
+  path under any other folder, such as `src/`, is not checked. To check
+  yours, set the whole list, as in
+  `rooted-prefixes = ["src", "docs", "scripts"]`.
+- `needs-cue` is a regex for commands that repository guards with hooks:
+  `reset --hard`, `nix eval`, and some uses of `sops` and
+  `/run/secrets`. A SKILL.md that mentions one fails with MISSING TAG
+  unless it has the line `**Needs:** bash-guards`. If your repository
+  has no such hooks, set `needs-cue = ""`.
+
 With `last-modified = true`, the `[dates] line` must be the last
 non-blank line, and a date older than the file's last commit is a
 REVIEW. These are REVIEW findings only: a description over
@@ -161,8 +182,9 @@ counters.
 Reports backticked filenames in the docs that name no git-tracked file.
 A name matches by suffix after `./` and `../` are dropped, so
 `checks/links.py` finds `factcheck/checks/links.py`. Only names ending in
-an extension that `exts` lists are read; the default is `.nix`, `.py`,
-`.sh`, `.md`, `.yaml`, `.yml`, `.json` and `.toml`. Every finding is a
+an extension that `exts` lists are read; the default is `.py`, `.sh`,
+`.md`, `.yaml`, `.yml`, `.json`, `.toml` and `.nix`. For other
+languages, set the whole list, as in `exts = [".md", ".js", ".ts"]`. Every finding is a
 REVIEW finding, because a doc may keep an old name to explain a rename.
 The check runs only with `enable = true`, and skips a line with
 `<!-- path-ok: reason -->`.
@@ -201,17 +223,55 @@ pins](blocks-mirrors-pins.md#marked-blocks-and-mirrors) shows the syntax.
 
 ## `counts`
 
-Checks count claims in prose, such as "all five hosts", "all three nixos
-hosts" or "two of the three nixos hosts", against the actual counts.
+Checks count claims in prose against the actual counts. It can count
+anything the docs give a number for, such as services, packages or
+hosts: `[counts] noun` is the word it looks for after the number. The
+check reads three forms of claim, shown here with `noun = "services"`
+and a class named `web`:
+
+- "all five services";
+- "all three web services";
+- "two of the three web services".
+
+A class is a word that can come before the noun, for a group you count
+separately. This config checks the first form only, against the number
+of files in a folder:
+
+```toml
+[counts]
+noun = "services"
+source = "services/"    # where a finding says the real count comes from
+classes = []            # no groups counted separately
+
+[counts.counters]
+total = { glob = "services/*.yaml" }
+```
+
+With three files in `services/`, a README that says "all five services"
+gets this finding:
+
+```text
+STALE    README.md:3: 'all five services' says 5 services but services/ defines 3
+```
+
+To check the other two forms, list the classes and give each one a
+counter: `classes = ["web"]`, with `web = 3` or a glob under
+`[counts.counters]`.
+
+Set `noun`, `classes` and `source` unless you count NixOS and macOS
+hosts. Their defaults are `hosts`, `nixos` and `darwin`, and
+`hosts.nix`, from the repository factcheck was extracted from. If you <!-- path-ok: a default value, not a file here -->
+leave `classes` out, the check expects a counter for `nixos` and one for
+`darwin`, and fails with a `NO COUNTER` finding when they are missing.
 
 The `counts` check compares claims with counters: one named `total`,
-plus one per entry in `[counts] classes` (default `nixos` and `darwin`).
-Each counter comes from the first of these that exists: a fixed value
-under `[counts.counters]` (`total = 5`), a glob count there
-(`total = { glob = "units/*.md" }`), or a function a plugin registers
-with `@register_counter('total')` from `factcheck.checks.counts`.
-`examples/nixos-plugins/roster.py` registers its counters this way; it
-reads a hosts file directly, without evaluating any Nix. With no
+plus one per entry in `classes`. Each counter comes from the first of
+these that exists: a fixed value under `[counts.counters]` (`total = 5`), a
+glob count there (`total = { glob = "units/*.md" }`), or a function a
+plugin registers with `@register_counter('total')` from `factcheck.checks.counts`.
+`examples/nixos-plugins/roster.py` is an example of such a plugin for one
+NixOS repository: it counts the hosts by reading that repository's hosts
+file as text, so it does not need Nix either. With no
 counters configured the check reports nothing. If some counters are
 configured but one it needs is missing, it reports a `NO COUNTER`
 finding naming the missing one.
@@ -259,7 +319,10 @@ watches, write them as `[[review-age]]`.
 Shows where an accuracy pass should start. For each doc, it counts the
 commits since the doc's date (the `dates` line, or else the doc's last
 commit) under the files and directories the doc cites in backticks or
-links, not counting changes to markdown files. Every finding is a REVIEW
+links, not counting changes to markdown files. A cited directory fewer
+than `min-dir-depth` levels deep (default 3) is ignored, so by default
+`src/app` is ignored and `src/app/api` is read. If your folders are not
+nested that deeply, set `min-dir-depth` to 1 or 2. Every finding is a REVIEW
 finding, listed with the docs that have most commits first. A commit
 under a cited path is a lead to follow, not a claim that the doc is
 wrong. The check runs only with `enable = true`.
@@ -274,16 +337,32 @@ pointer doc is one MISSING POINTER finding.
 ## `summaries`
 
 Checks that every tracked file under `dir` ending in `suffix` matches
-the `marker` regex (default: `# package summary:` on package modules).
-Files in `exclude-files`, and paths with a part that starts with `_`,
-are skipped.
+the `marker` regex. It works on any kind of text file. This config requires
+every Python file under `src/` to open with a docstring:
+
+```toml
+[summaries]
+dir = "src/"
+suffix = ".py"
+marker = '^"""'
+tag = "NO DOCSTRING"                      # the finding's tag
+message = "the file has no docstring"     # the finding's text
+```
+
+Set `dir`, `suffix` and `marker` for your repository. The defaults,
+`flake/modules/packages-config/`, `.nix` and a `# package summary:`
+comment, are those of the NixOS configuration repository factcheck was
+extracted from, and they match nothing in most others. Files in
+`exclude-files` (default `defaults.nix`), and paths with a part that <!-- path-ok: a default value, not a file here -->
+starts with `_`, are skipped.
 
 ## `docrefs`
 
 Checks cross-references that the narrower checks miss. It reports:
 
 - a backticked `just agent <helper>` that names no recipe in the
-  justfile that `agent-module` names;
+  justfile that `agent-module` names (default
+  `.agents/scripts/agent.just`; without that file, none are checked);
 - a `<skills-dir>/<name>` path, or an unquoted hyphenated skill mention,
   that names no skill directory under any `[skills] dirs` entry (with
   `dirs = []`, none are checked);
@@ -292,7 +371,15 @@ Checks cross-references that the narrower checks miss. It reports:
 - a sentence that names one markdown page and a quoted "…section" the
   page doesn't have;
 - BARE COUNT: a number of three or more before a countable noun, at
-  most one word apart.
+  most one word apart, because the number goes out of date when someone
+  adds or removes an item.
+
+The countable nouns are `files`, `modules`, `subdirectories`, `hosts`,
+`recipes` and `skills`. For the things your docs count, set the whole
+list, as in `count-nouns = ["services", "packages"]`. BARE COUNT is on
+without any config, and it is a hard finding. To turn it off, set
+`exempt = ["."]`: `exempt` is a list of regexes for the pages whose
+counts are not reported, and `.` matches every page.
 
 A count is not reported when its sentence names that many items, ends
 in a colon, carries a date or "as of", or opts out with

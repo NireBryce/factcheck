@@ -1,6 +1,6 @@
 # Working in this repo
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-25_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -62,7 +62,7 @@ date from git; `git fetch --unshallow` fixes it.
 
 The `git config` line turns on the hooks, which run `scripts/check`
 before each push. [Developing factcheck](developing.md) says what else
-they do, and how to get a shell with Python 3.11 from nix.
+they do, and how to get a shell with Python 3.11 if you use Nix.
 
 ## Make a change
 

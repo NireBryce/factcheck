@@ -39,6 +39,11 @@ straight from a checkout with no install step. That lets it run in
 pre-commit hooks, in CI, and in minimal environments without a package
 manager.
 
+factcheck works on any repository, and no command, check or fixer in it
+needs Nix. Some defaults, such as the `nixos` and `darwin` classes that
+`counts` looks for, come from the NixOS configuration repository
+factcheck was extracted from. The config can change each of them.
+
 ## Status: experimental -- review findings, and review the checks, before trusting either
 
 factcheck is young (extracted on 2026-10-30 from a larger repository's
@@ -72,8 +77,8 @@ pipx install git+https://github.com/NireBryce/factcheck@main
 factcheck check
 ```
 
-With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
-without installing. Keep `main` in the URL: it holds the promoted,
+If you use Nix, `nix run github:NireBryce/factcheck/main -- check` runs
+it without installing. Keep `main` in the URL: it holds the promoted,
 known-good versions, and without it you get `experimental`, the default
 branch, where new work lands first.
 
@@ -113,7 +118,7 @@ such as `factcheck paths`, prints `no findings` and exits 0.
 | `restatement`, [paraphrase comparison](wiki/guides/finding-retold-passages.md) | two sections that use mostly the same words in different sentences | `[restatement] paraphrase = true` as well as `enable` |
 | [`drift`](book/src/checks.md#drift) | the docs whose cited files changed most since the doc did | `[drift] enable = true` |
 | [`issue-refs`](book/src/checks.md#issue-refs) | a closed issue that a doc still describes as pending | `[issue-refs] enable = true`, and the `gh` program |
-| [`counts`](book/src/checks.md#counts) | a count such as "all five hosts" that is wrong | a counter under `[counts.counters]` or from a plugin; `[counts] noun` if you count something other than hosts |
+| [`counts`](book/src/checks.md#counts) | a count such as "all five hosts" that is wrong | a counter under `[counts.counters]` or from a plugin; `[counts] noun` if you count something other than hosts; `[counts] classes = []` if you do not count `nixos` and `darwin` hosts separately |
 | [`commands`](book/src/checks.md#commands) | a subcommand your program does not have | `[commands] prog` and `tree` |
 | [`review-age`](book/src/checks.md#review-age) | a dated review line that is too old | `[review-age] pattern` |
 
@@ -125,8 +130,10 @@ and it may report nothing in a very small set of docs.
 them. Block markers alone are not enough: `blocks` also needs
 `[blocks] dir`. `skill-files` and `rules` check nothing when your skills
 and rules are not in `.agents/skills` and `.agents/rules`, unless
-`[skills] dirs` and `[rules] dir` name the folders. `summaries` needs
-`[summaries] dir`, and `suffix` for files that do not end in `.nix`.
+`[skills] dirs` and `[rules] dir` name the folders. `summaries` works on
+any kind of file: set `[summaries] dir` to the folder, `suffix` to the
+file ending (the default is `.nix`) and `marker` to the line each file
+must have.
 
 [Bundled plugins](book/src/bundled-plugins.md), such as `dates` and
 `contents`, are off until `[plugins] bundled` names them. Running one by

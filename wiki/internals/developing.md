@@ -1,6 +1,6 @@
 # Developing factcheck
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-25_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -19,12 +19,16 @@ CI and the git hooks run.
 ```sh
 scripts/check                 # the tests, the short-names check, the registry listing, and the self-check
 python3 tests/run_parallel.py # the tests alone, one process per test file (TEST_JOBS sets how many at once)
-nix develop                   # a shell with Python 3.11, the oldest supported version, plus git, gh and jq
+bin/factcheck-test            # the same tests; with arguments, one serial `unittest discover` run
+nix develop                   # optional, needs Nix: a shell with Python 3.11, the oldest supported version, plus git, gh and jq
 ```
 
-Installing factcheck from the nix flake also installs a second command,
-`factcheck-test`, which runs factcheck's own test suite against the
-installed copy. A repository that uses factcheck as a flake input can
+Only `nix develop` needs Nix. The other commands run in any clone with
+Python 3.11 or newer and git.
+
+Installing factcheck from its Nix flake also puts `factcheck-test` on
+`PATH`. An install with pipx or pip does not include it. The
+command runs factcheck's own test suite against the installed copy. A repository that uses factcheck as a flake input can
 run `factcheck-test` to confirm that the pinned factcheck passes its
 tests when built with that repository's nixpkgs. With arguments, it
 passes them to one serial `unittest discover` run.
