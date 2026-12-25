@@ -48,12 +48,10 @@ exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/', '^book/',
 [skills]
 dirs = [".agents/skills"]
 
-# No skill here depends on a guard hook, so no **Needs:** vocabulary and
-# no guarded-command cue (the defaults are the vocabulary of the repo
-# factcheck came from).
+# No skill here depends on a guard hook, so no **Needs:** vocabulary (the
+# default is the vocabulary of the repo factcheck came from).
 [skill-files]
 needs-tags = []
-needs-cue = ""
 # allowed-tools would let a skill run commands without a prompt
 # (skill new-skill, "Frontmatter keys").
 banned-keys = ["allowed-tools"]

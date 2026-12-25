@@ -84,9 +84,9 @@ DEFAULTS = {
     'listing-cap': 1536,        # the harness's description+when_to_use cap
     'rooted-prefixes': list(DESC_PATH_PREFIXES),
     'needs-tags': ['bash-guards'],
-    'needs-cue': (r'\bsops (?:-[deirs]\b|--(?:decrypt|encrypt|extract|'
-                  r'rotate|in-place)\b|decrypt|updatekeys|edit)|'
-                  r'/run/secrets|reset --hard|\bnix eval\b'),
+    # A regex for commands a skill may run only with a `needs-cue-tag` line.
+    # Empty: which commands a repo guards with hooks differs per repo.
+    'needs-cue': '',
     'needs-cue-tag': 'bash-guards',
     'last-modified': False,     # require the date line as the last line
     # REVIEW only. Claude Code recommends keeping SKILL.md under 500

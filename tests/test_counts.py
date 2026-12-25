@@ -103,12 +103,46 @@ class Counts(Tree):
         self.write('docs/guide.md', 'all three hosts are up.\n')
         self.assertEqual(self.findings(), [])
 
-    def test_partially_configured_counters_are_a_finding(self):
+    def test_a_listed_class_without_a_counter_is_a_finding(self):
         counts.COUNTERS.clear()
-        self.write('docs/guide.md', 'all three nixos hosts are up.\n')
-        findings = self.findings({'counts': {'counters': {'total': 3}}})
+        self.write('docs/guide.md', 'all three web services are up.\n')
+        findings = self.findings({'counts': {
+            'noun': 'services', 'classes': ['web'],
+            'counters': {'total': 3}}})
         self.assertEqual([finding.tag for finding in findings], ['NO COUNTER'])
-        self.assertIn('nixos', findings[0].message)
+        self.assertIn('web', findings[0].message)
+
+    def test_a_total_alone_is_enough(self):
+        counts.COUNTERS.clear()
+        self.write('docs/guide.md', 'all five services are up.\n')
+        findings = self.findings({'counts': {
+            'noun': 'services', 'counters': {'total': 3}}})
+        self.assertEqual([finding.tag for finding in findings], ['STALE'])
+        self.assertIn('[counts.counters] defines 3', findings[0].message)
+
+    def test_every_other_counter_is_a_class_by_default(self):
+        counts.COUNTERS.clear()
+        self.write('docs/guide.md', 'all two web services are up.\n')
+        findings = self.findings({'counts': {
+            'noun': 'services', 'counters': {'total': 3, 'web': 1}}})
+        self.assertEqual([finding.tag for finding in findings], ['STALE'])
+        self.assertIn('says 2 web services', findings[0].message)
+
+    def test_a_counter_a_setting_names_is_not_also_a_class(self):
+        counts.COUNTERS.clear()
+        self.write('docs/guide.md', 'all two everything services.\n')
+        self.assertEqual(self.findings({'counts': {
+            'noun': 'services', 'total-counter': 'everything',
+            'counters': {'everything': 3}}}), [])
+
+    def test_no_classes_and_a_double_space(self):
+        # An empty class list once matched the gap between two spaces.
+        counts.COUNTERS.clear()
+        self.write('docs/guide.md', 'all two  services, one of the two  '
+                                    'services\n')
+        self.assertEqual(self.findings({'counts': {
+            'noun': 'services', 'classes': [],
+            'counters': {'total': 2}}}), [])
 
 
 if __name__ == '__main__':

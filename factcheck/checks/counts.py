@@ -1,14 +1,18 @@
-"""counts: prose count claims ("all five hosts", "two of the three NixOS
-hosts") against actual counts.
+"""counts: prose count claims ("all five services", "two of the three web
+services") against actual counts.
 
-Someone who adds a host to the roster can leave the old number in the
-prose, and git does not compare the two. This check does: it extracts the
+Someone who adds a service can leave the old number in the prose, and git
+does not compare the two. This check does: it extracts the
 claim shapes and compares them to a *counter*: a registered Python
-function (from a plugin, e.g. a roster parser) or a config-declared value
+function (from a plugin) or a config-declared value
 (`total = 5`, or `{ glob = "..." }` counting files). It reads three claim
 shapes: "all N <thing>", "all N <class> <thing>" and "M of the N <class>
 <thing>". A claim must contain "all" or "of the", so a sentence about the
-past such as "three hosts were removed" is not read as one."""
+past such as "three services were removed" is not read as one.
+
+A class is a word before the noun, such as "web", for a group counted
+separately. Unless `classes` lists them, every counter except the total is
+one, so a config that sets only `total` needs nothing else."""
 import re
 
 from ..config import without_symlinks
@@ -37,14 +41,18 @@ def register_counter(name):
 def _claim_patterns(noun, classes):
     def quoted(word):
         return re.escape(word)
+    total = (re.compile(rf'\ball ({NUM}) {quoted(noun)}\b', re.I), 'total')
+    if not classes:
+        # An empty alternation would match the gap between two spaces.
+        return [total]
     cls = '|'.join(quoted(name) for name in classes)
     return [
-        # "all five hosts", "all 4 hosts" -> the total counter
-        (re.compile(rf'\ball ({NUM}) {quoted(noun)}\b', re.I), 'total'),
-        # "all three nixos hosts" -> that class's counter
+        # "all five services", "all 4 services" -> the total counter
+        total,
+        # "all three web services" -> that class's counter
         (re.compile(rf'\ball ({NUM}) ({cls}) {quoted(noun)}\b', re.I),
          'class'),
-        # "Two of the three nixos hosts" -> N is compared with that class's
+        # "Two of the three web services" -> N is compared with that class's
         # counter. M is only required not to exceed N, because no counter
         # says what M counts.
         (re.compile(rf'\b({NUM}) of the ({NUM}) ({cls}) {quoted(noun)}\b',
@@ -55,6 +63,24 @@ def _claim_patterns(noun, classes):
 
 def _num(word):
     return NUMWORD.get(word.lower()) or int(word)
+
+
+def _class_counters(settings, total_counter):
+    """{class: the name of its counter}. The classes are the ones
+    `classes` lists, or else every one the counters define: a
+    `<class>-counter` setting, and each counter no setting names."""
+    suffix = '-counter'
+    if 'classes' in settings:
+        return {name.lower(): settings.get(name.lower() + suffix, name.lower())
+                for name in settings['classes']}
+    named = {key.removesuffix(suffix).lower(): value
+             for key, value in settings.items()
+             if key.endswith(suffix) and key != 'total' + suffix}
+    taken = {total_counter, *named.values()}
+    return {**{name.lower(): name
+               for name in (*COUNTERS, *settings.get('counters', {}))
+               if name not in taken},
+            **named}
 
 
 def _counter_value(name, root, cfg):
@@ -76,13 +102,13 @@ def _counter_value(name, root, cfg):
 def check_counts(root, cfg):
     settings = cfg.section('counts')
     noun = settings.get('noun', 'hosts')
-    classes = [class_name.lower() for class_name
-               in settings.get('classes', ['nixos', 'darwin'])]
-    source = settings.get('source', 'hosts.nix')
-    counters = {'total': settings.get('total-counter', 'total')}
-    counters.update({
-        class_name: settings.get(f'{class_name}-counter', class_name)
-        for class_name in classes})
+    # `source` is what a finding says defines the real count.
+    source = settings.get('source', '[counts.counters]'
+                          if settings.get('counters') else 'the counter')
+    total_counter = settings.get('total-counter', 'total')
+    class_counters = _class_counters(settings, total_counter)
+    classes = list(class_counters)
+    counters = {'total': total_counter, **class_counters}
 
     if not (settings.get('counters') or any(name in COUNTERS
                                      for name in counters.values())):

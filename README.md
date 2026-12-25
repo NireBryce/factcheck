@@ -117,7 +117,7 @@ such as `factcheck paths`, prints `no findings` and exits 0.
 | `restatement`, [paraphrase comparison](wiki/guides/finding-retold-passages.md) | two sections that use mostly the same words in different sentences | `[restatement] paraphrase = true` as well as `enable` |
 | [`drift`](book/src/checks.md#drift) | the docs whose cited files changed most since the doc did | `[drift] enable = true` |
 | [`issue-refs`](book/src/checks.md#issue-refs) | a closed issue that a doc still describes as pending | `[issue-refs] enable = true`, and the `gh` program |
-| [`counts`](book/src/checks.md#counts) | a count such as "all five hosts" that is wrong | a counter under `[counts.counters]` or from a plugin; `[counts] noun` if you count something other than hosts; `[counts] classes`, the groups you count separately, or `[]` for none |
+| [`counts`](book/src/checks.md#counts) | a count such as "all five hosts" that is wrong | a counter under `[counts.counters]` or from a plugin; `[counts] noun` if you count something other than hosts |
 | [`commands`](book/src/checks.md#commands) | a subcommand your program does not have | `[commands] prog` and `tree` |
 | [`review-age`](book/src/checks.md#review-age) | a dated review line that is too old | `[review-age] pattern` |
 
