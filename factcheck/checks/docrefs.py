@@ -4,7 +4,7 @@ counts that will go out of date.
 - It reports `just agent <helper>` where the just module at `agent-module`
   has no recipe of that name. (The `recipes` check looks up only the first
   word, `agent`.) Other modules are not checked.
-- It reports a `<skills-dir>/<name>` path, or the words "skill some-name"
+- It reports a local `<skills-dir>/<name>` path, or the words "skill some-name"
   without backticks, when no skill directory has that name. Without
   backticks the name must have a hyphen, because "skill set" is ordinary
   prose.
@@ -33,6 +33,8 @@ from ..textfile import read_text
 
 SEE = ("a reference the repo stopped agreeing with: fix the doc or find "
        "where the thing went")
+
+URL = re.compile(r'\b[a-z][a-z0-9+.-]*://[^\s<>"`)]+', re.I)
 
 # "skill wiki-sync" with no backticks. The name must have a hyphen, because
 # "skill set" is ordinary prose.
@@ -161,8 +163,9 @@ def _helper_findings(rel, text, recipes, agent_path):
 
 def _skill_findings(rel, text, patterns, real, skills_dirs):
     findings = []
+    local_text = URL.sub(_blank, text)
     for pattern in patterns:
-        for mention in pattern.finditer(text):
+        for mention in pattern.finditer(local_text):
             name = mention.group(1)
             line = text[text.rfind('\n', 0, mention.start()) + 1:
                         text.find('\n', mention.end())]
