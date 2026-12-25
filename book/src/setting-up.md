@@ -12,8 +12,8 @@ and running it from a git hook and in CI. The
 
 ## Install
 
-Install factcheck like any other Python tool. It does not need Nix. Since
-it has no dependencies, this is the only step:
+Install factcheck like any other Python tool. Since it has no
+dependencies, this is the only step:
 
 ```sh
 pipx install git+https://github.com/NireBryce/factcheck@main

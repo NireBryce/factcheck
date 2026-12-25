@@ -23,8 +23,7 @@ bin/factcheck-test            # the same tests; with arguments, one serial `unit
 nix develop                   # optional, needs Nix: a shell with Python 3.11, the oldest supported version, plus git, gh and jq
 ```
 
-Only `nix develop` needs Nix. The other commands run in any clone with
-Python 3.11 or newer and git.
+The other commands need only a clone, Python 3.11 or newer, and git.
 
 Installing factcheck from its Nix flake also puts `factcheck-test` on
 `PATH`. An install with pipx or pip does not include it. The

@@ -76,7 +76,6 @@ name that matches no check is an error, so a misspelled name is
 reported instead of being ignored. A check that needs an
 outside program runs only when that program is on `PATH`; without it, the
 check is skipped and the output says so. Of the checks factcheck ships,
-only `issue-refs` needs one, the GitHub command-line tool `gh`, and none
-needs Nix. A plugin check declares what it needs with `needs=("gh",)` or,
-if it runs the `nix` command, `needs=("nix",)`; any other name is never
-available.
+only `issue-refs` needs one, the GitHub command-line tool `gh`. A plugin
+check declares what it needs with `needs=("gh",)`. The names it can use
+are `gh` and `nix`; any other name is never available.

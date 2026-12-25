@@ -64,12 +64,11 @@ and the `_Sibling reviewed:` line. A check that enforces one way of
 keeping docs, rather than a fact every repository shares, is a bundled
 plugin instead, which is off until a config turns it on.
 
-Every check and fixer here works in a repository that has no Nix code,
-on a machine without Nix. A few defaults name Nix files or NixOS hosts,
-because factcheck was extracted from a NixOS configuration repository.
-The sections on [`skill-files`](#skill-files), [`paths`](#paths),
+Every check and fixer here works on a repository in any language. A few
+defaults fit only the repository factcheck was extracted from, so set
+your own. The sections on [`skill-files`](#skill-files), [`paths`](#paths),
 [`counts`](#counts), [`drift`](#drift), [`summaries`](#summaries) and
-[`docrefs`](#docrefs) say which settings replace them.
+[`docrefs`](#docrefs) say which settings those are.
 
 ## `config-keys`
 
@@ -152,9 +151,8 @@ extracted from, and you may need to change them:
   path under any other folder, such as `src/`, is not checked. To check
   yours, set the whole list, as in
   `rooted-prefixes = ["src", "docs", "scripts"]`.
-- `needs-cue` is a regex for commands that repository guards with hooks:
-  `reset --hard`, `nix eval`, and some uses of `sops` and
-  `/run/secrets`. A SKILL.md that mentions one fails with MISSING TAG
+- `needs-cue` is a regex for commands that repository guards with hooks,
+  such as `git reset --hard`. A SKILL.md that mentions one fails with MISSING TAG
   unless it has the line `**Needs:** bash-guards`. If your repository
   has no such hooks, set `needs-cue = ""`.
 
@@ -258,20 +256,17 @@ To check the other two forms, list the classes and give each one a
 counter: `classes = ["web"]`, with `web = 3` or a glob under
 `[counts.counters]`.
 
-Set `noun`, `classes` and `source` unless you count NixOS and macOS
-hosts. Their defaults are `hosts`, `nixos` and `darwin`, and
-`hosts.nix`, from the repository factcheck was extracted from. If you <!-- path-ok: a default value, not a file here -->
-leave `classes` out, the check expects a counter for `nixos` and one for
-`darwin`, and fails with a `NO COUNTER` finding when they are missing.
+Set all three of `noun`, `classes` and `source`. If you leave `classes`
+out, its default is `["nixos", "darwin"]`, and the check fails with a
+`NO COUNTER` finding unless both have a counter.
 
 The `counts` check compares claims with counters: one named `total`,
 plus one per entry in `classes`. Each counter comes from the first of
 these that exists: a fixed value under `[counts.counters]` (`total = 5`), a
 glob count there (`total = { glob = "units/*.md" }`), or a function a
 plugin registers with `@register_counter('total')` from `factcheck.checks.counts`.
-`examples/nixos-plugins/roster.py` is an example of such a plugin for one
-NixOS repository: it counts the hosts by reading that repository's hosts
-file as text, so it does not need Nix either. With no
+`examples/nixos-plugins/roster.py` is an example of such a plugin: it
+counts the hosts that one repository lists in a file. With no
 counters configured the check reports nothing. If some counters are
 configured but one it needs is missing, it reports a `NO COUNTER`
 finding naming the missing one.
@@ -349,12 +344,10 @@ tag = "NO DOCSTRING"                      # the finding's tag
 message = "the file has no docstring"     # the finding's text
 ```
 
-Set `dir`, `suffix` and `marker` for your repository. The defaults,
-`flake/modules/packages-config/`, `.nix` and a `# package summary:`
-comment, are those of the NixOS configuration repository factcheck was
-extracted from, and they match nothing in most others. Files in
-`exclude-files` (default `defaults.nix`), and paths with a part that <!-- path-ok: a default value, not a file here -->
-starts with `_`, are skipped.
+Set all three of `dir`, `suffix` and `marker`: with any of them left at
+its default, the check finds no files or looks for the wrong line. Files
+in `exclude-files`, and paths with a part that starts with `_`, are
+skipped.
 
 ## `docrefs`
 
