@@ -130,6 +130,13 @@ class DocRefs(Tree):
         self.write('docs/guide.md', 'Read dup.md "Nothing" section.\n')
         self.assertEqual(self.findings(), [])
 
+    def test_an_empty_noun_list_turns_bare_counts_off(self):
+        self.write('docs/guide.md', 'It has five modules.\n')
+        self.assertEqual([finding.tag for finding in self.findings()],
+                         ['BARE COUNT'])
+        self.assertEqual(
+            self.findings({'docrefs': {'count-nouns': []}}), [])
+
     def test_exempt_paths_skip_bare_counts(self):
         # No page is exempt by default; a config names the pages (#20).
         self.write('wiki/thing-history.md', 'six modules moved here.\n')

@@ -140,21 +140,21 @@ to SKILL.md:
 - no frontmatter key is outside `allowed-keys` (default: the keys Claude
   Code documents) or inside `banned-keys`;
 - a `**Needs:**` line, placed under the H1 with tags from `needs-tags`,
-  is present when the body matches `needs-cue`;
+  is present when the body matches `needs-cue`, if that is set;
 - the ` ```! ` / `!`backtick`` ` injection syntax is not used.
 
-Two defaults of `skill-files` come from the repository factcheck was
-extracted from, and you may need to change them:
+Two settings depend on your repository:
 
 - `rooted-prefixes` lists the top-level folders whose backticked paths
   are checked: `wiki`, `flake`, `.agents`, `.github` and `scripts`. A
   path under any other folder, such as `src/`, is not checked. To check
   yours, set the whole list, as in
   `rooted-prefixes = ["src", "docs", "scripts"]`.
-- `needs-cue` is a regex for commands that repository guards with hooks,
-  such as `git reset --hard`. A SKILL.md that mentions one fails with MISSING TAG
-  unless it has the line `**Needs:** bash-guards`. If your repository
-  has no such hooks, set `needs-cue = ""`.
+- `needs-cue` is a regex for commands that your repository guards with
+  hooks, such as `needs-cue = "reset --hard"`. A SKILL.md that mentions
+  one fails with MISSING TAG unless it has the line
+  `**Needs:** bash-guards`. It is empty by default, so no command needs
+  the line.
 
 With `last-modified = true`, the `[dates] line` must be the last
 non-blank line, and a date older than the file's last commit is a
@@ -232,17 +232,17 @@ and a class named `web`:
 - "two of the three web services".
 
 A class is a word that can come before the noun, for a group you count
-separately. This config checks the first form only, against the number
-of files in a folder:
+separately. This config checks all three forms, against the number of
+files in two folders:
 
 ```toml
 [counts]
 noun = "services"
 source = "services/"    # where a finding says the real count comes from
-classes = []            # no groups counted separately
 
 [counts.counters]
-total = { glob = "services/*.yaml" }
+total = { glob = "services/**/*.yaml" }
+web = { glob = "services/web/*.yaml" }
 ```
 
 With three files in `services/`, a README that says "all five services"
@@ -252,24 +252,18 @@ gets this finding:
 STALE    README.md:3: 'all five services' says 5 services but services/ defines 3
 ```
 
-To check the other two forms, list the classes and give each one a
-counter: `classes = ["web"]`, with `web = 3` or a glob under
-`[counts.counters]`.
+Every counter except `total` is a class. To choose the classes yourself,
+list them in `classes`; one that has no counter is a `NO COUNTER`
+finding. `noun` is `hosts` unless you set it.
 
-Set all three of `noun`, `classes` and `source`. If you leave `classes`
-out, its default is `["nixos", "darwin"]`, and the check fails with a
-`NO COUNTER` finding unless both have a counter.
-
-The `counts` check compares claims with counters: one named `total`,
-plus one per entry in `classes`. Each counter comes from the first of
-these that exists: a fixed value under `[counts.counters]` (`total = 5`), a
-glob count there (`total = { glob = "units/*.md" }`), or a function a
-plugin registers with `@register_counter('total')` from `factcheck.checks.counts`.
+Each counter comes from the first of these that exists: a fixed value
+under `[counts.counters]` (`total = 5`), a glob count there
+(`total = { glob = "units/*.md" }`), or a function a plugin registers
+with `@register_counter('total')` from `factcheck.checks.counts`.
 `examples/nixos-plugins/roster.py` is an example of such a plugin: it
-counts the hosts that one repository lists in a file. With no
-counters configured the check reports nothing. If some counters are
-configured but one it needs is missing, it reports a `NO COUNTER`
-finding naming the missing one.
+counts the hosts that one repository lists in a file. With no counters
+configured the check reports nothing. With counters but no `total`, it
+reports a `NO COUNTER` finding.
 
 ## `generated`
 
@@ -371,8 +365,8 @@ The countable nouns are `files`, `modules`, `subdirectories`, `hosts`,
 `recipes` and `skills`. For the things your docs count, set the whole
 list, as in `count-nouns = ["services", "packages"]`. BARE COUNT is on
 without any config, and it is a hard finding. To turn it off, set
-`exempt = ["."]`: `exempt` is a list of regexes for the pages whose
-counts are not reported, and `.` matches every page.
+`count-nouns = []`. To leave out some pages, list regexes for their
+paths in `exempt`.
 
 A count is not reported when its sentence names that many items, ends
 in a colon, carries a date or "as of", or opts out with

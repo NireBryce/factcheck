@@ -110,10 +110,20 @@ class SkillFiles(Tree):
         self.assertEqual([finding.tag for finding in findings],
                          ['MISSING PATH'])
 
+    def test_no_command_needs_a_tag_by_default(self):
+        self.write('.agents/skills/s/SKILL.md',
+                   FM + '# S\n\n## A\n\n`git reset --hard`\n')
+        self.assertEqual(self.findings(), [])
+        self.assertEqual(
+            [finding.tag for finding in self.findings(
+                {'skill-files': {'needs-cue': 'reset --hard'}})],
+            ['MISSING TAG'])
+
     def test_needs_tag_rules(self):
         def body(text):
             self.write('.agents/skills/s/SKILL.md', FM + text)
-            return [finding.tag for finding in self.findings()]
+            return [finding.tag for finding in self.findings(
+                {'skill-files': {'needs-cue': r'\bnix eval\b|\bsops -d'}})]
         self.assertEqual(body('# S\n\n**Needs:** bash-guards\n\n## A\n\n'
                               '`nix eval x`\n'), [])
         self.assertEqual(body('# S\n\n## A\n\n```sh\nsops -d f\n```\n'),
@@ -412,7 +422,8 @@ class LineNumbers(Tree):
 
     def test_needs_line_and_cue(self):
         self.assertEqual(self.places(
-            FM + '# S\n\n**Needs:** odd\n\n## Do\n\nRun nix eval.\n'),
+            FM + '# S\n\n**Needs:** odd\n\n## Do\n\nRun nix eval.\n',
+            {'skill-files': {'needs-cue': 'nix eval'}}),
             [('UNKNOWN TAG', ':7'), ('MISSING TAG', ':11')])
         self.assertEqual(self.places(
             FM + '# S\n\n## Do\n\n**Needs:** bash-guards\n'),
