@@ -12,16 +12,16 @@ and running it from a git hook and in CI. The
 
 ## Install
 
-On a machine without nix, install it like any other Python tool. Since
-it has no dependencies, this is the only step:
+Install factcheck like any other Python tool. Since it has no
+dependencies, this is the only step:
 
 ```sh
 pipx install git+https://github.com/NireBryce/factcheck@main
 # or: pip install --user git+https://github.com/NireBryce/factcheck@main
 ```
 
-With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
-without installing. Both commands name the `main` branch, which holds
+If you use Nix, `nix run github:NireBryce/factcheck/main -- check` runs
+it without installing. Both commands name the `main` branch, which holds
 the promoted, known-good versions. Keep the branch in the URL: without
 it, you get `experimental`, the default branch, where new work lands
 first.
@@ -140,8 +140,15 @@ out of a run.
 ## Pin a revision and run it automatically
 
 Pin factcheck to one commit, so a change merged here reaches your
-repository only when you move the pin. With nix, add it as a flake
-input; `flake.lock` records the commit, and `nix flake update factcheck`
+repository only when you move the pin. Name the commit in the install
+URL:
+
+```sh
+pipx install git+https://github.com/NireBryce/factcheck@<commit>
+```
+
+If your repository is a Nix flake, you can add factcheck as an input
+instead; `flake.lock` records the commit, and `nix flake update factcheck`
 moves it:
 
 ```nix
@@ -150,12 +157,6 @@ inputs.factcheck = {
   inputs.nixpkgs.follows = "nixpkgs";
 };
 # the command is factcheck.packages.${system}.default
-```
-
-Without nix, name the commit in the install URL:
-
-```sh
-pipx install git+https://github.com/NireBryce/factcheck@<commit>
 ```
 
 To run the checks before every commit, call factcheck from a git hook.

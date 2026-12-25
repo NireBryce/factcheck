@@ -1,6 +1,6 @@
 # Rolling out factcheck
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-25_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -32,7 +32,8 @@ Install factcheck at a named commit (this page calls that commit the
 pin), so a change merged to factcheck reaches your repository only when
 you move the pin. The book's
 [Setting up factcheck](../../book/src/setting-up.md#pin-a-revision-and-run-it-automatically)
-shows how, with nix and without.
+shows how, with pipx or, in a repository that is a Nix flake, as a
+flake input.
 
 ## Run it once with no config
 
