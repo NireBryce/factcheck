@@ -1,6 +1,6 @@
 # Finding retold passages
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-23_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -95,7 +95,8 @@ The finding gives the heading and line of both sections, and their score.
    out.
 2. It reduces each section to a list of words. It lowercases them, drops
    backticked text and common words such as "the", and trims the endings
-   `-ing`, `-es`, `-ed` and `-s` where at least four letters remain. The
+   `-ing`, `-es`, `-ed` and `-s` where at least four letters remain, so
+   "loads" matches "loaded". The
    heading's own words are not counted. Link addresses and HTML comments
    are counted. A section with fewer than 15 distinct words left is not
    compared.

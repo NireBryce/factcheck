@@ -15,6 +15,15 @@ names and recipe names test what the field says.
 The check reports nothing until `[lessons] page` is set, because not every
 repo keeps such an index.
 
+With `articles = "optional"`, a short lesson needs no article. Its entry
+then has a title without a link:
+
+    - **§N** Title — the rule. Home: ... Enforced: ...
+
+With `check-home = true`, the check also reads what each Home names, as it
+does for the table shape described below. The bundled `lesson-refs` check
+tests the numbers that other files cite.
+
 A repo may instead keep its lessons as one table (`shape = "table"`), one
 row per lesson:
 
@@ -41,6 +50,8 @@ Config (`[lessons]`):
                                                # lessons; default: none
     fields = ["Home", "Enforced"]              # each entry must carry `<f>: `
     marker = "§"                               # the number's prefix
+    articles = "required"                      # or "optional" (index shape)
+    check-home = false                         # index shape: read each Home
     shape = "index"                            # or "table" (see above)
     columns = ["Lesson", "Rule", "Home"]       # table shape: the header cells
     rule-column = "Rule"                       # table shape: which columns
@@ -66,16 +77,40 @@ ARTICLE = re.compile(r'^(\d+)-[a-z0-9-]+\.md$')
 SEPARATOR = r'(?:—|--)'
 
 
-def entry_rx(marker):
+def entry_rx(marker, optional=False):
+    """An index entry: group 1 is its number, group 2 its link. With
+    `optional`, a title without a link matches too, and group 2 is None."""
+    title = r'\[[^\]]+\]\(([^)\s]+)\)'
+    if optional:
+        title = rf'(?:{title}|[^\[\s].*?)'
     return re.compile(
-        r'^- \*\*' + re.escape(marker) + r'(\d+)\*\* \[[^\]]+\]\(([^)\s]+)\) '
-        + SEPARATOR + r' .+$')
+        r'^- \*\*' + re.escape(marker) + r'(\d+)\*\* ' + title + ' '
+        + SEPARATOR + r' (.+)$')
+
+
+def index_entries(text, marker):
+    """[(line number, lesson number, line)] for each line of an index page
+    that starts like an entry."""
+    start = re.compile(r'^- \*\*' + re.escape(marker) + r'(\d+)\*\* ')
+    return [(line_number, int(match.group(1)), line)
+            for line_number, line in enumerate(split_lines(text), 1)
+            if (match := start.match(line))]
+
+
+def field_of(line, field, fields):
+    """What an entry says after `<field>: `, up to the next of `fields`, or
+    None when it lacks the field."""
+    following = '|'.join(re.escape(other) for other in fields)
+    match = re.search(rf'(?<![\w-]){re.escape(field)}: (.*?)'
+                      rf'(?=(?<![\w-])(?:{following}): |$)', line)
+    return match.group(1).strip().rstrip('.').strip() if match else None
 
 
 @check('lessons-index', order=150,
        reads={'lessons': ('page', 'dir', 'exempt', 'fields', 'marker',
                           'shape', 'columns', 'rule-column',
-                          'home-column', 'min-overlap')})
+                          'home-column', 'min-overlap', 'articles',
+                          'check-home')})
 def check_lessons_index(root, cfg):
     settings = cfg.section('lessons')
     page_rel = settings.get('page')
@@ -96,9 +131,17 @@ def check_lessons_index(root, cfg):
     if shape == 'table':
         return table_findings(root, cfg, page_rel)
 
-    entries, findings = _read_entries(
-        read_text(page), page_rel, dir_rel, marker,
-        settings.get('fields', ['Home', 'Enforced']))
+    wanted = settings.get('articles', 'required')
+    if wanted not in ('required', 'optional'):
+        return [Finding('LESSONS SHAPE', page_rel,
+                        f'[lessons] articles is "{wanted}", not "required" '
+                        'or "optional"')]
+    fields = settings.get('fields', ['Home', 'Enforced'])
+    entries, unlinked, findings = _read_entries(
+        read_text(page), page_rel, dir_rel, marker, fields,
+        wanted == 'optional')
+    if settings.get('check-home'):
+        findings += _index_homes(root, cfg, page_rel, marker, fields)
     articles, article_findings = _read_articles(
         root, page, root / dir_rel, marker, set(settings.get('exempt', ())))
     findings += article_findings
@@ -106,16 +149,47 @@ def check_lessons_index(root, cfg):
         if number not in entries:
             findings.append(Finding(
                 'MISSING LESSON', page_rel, f"no entry for {marker}{number}"))
-        if number not in articles:
+        if number in unlinked:
+            if number in articles:
+                findings.append(Finding(
+                    'LESSON LINK', page_rel,
+                    f"{marker}{number} has an article that its entry does "
+                    'not link'))
+        elif number not in articles and (
+                number in entries or wanted == 'required'):
             findings.append(Finding(
                 'MISSING ARTICLE', dir_rel,
                 f"no {number}-*.md for {marker}{number}"))
     return findings
 
 
-def _read_entries(text, page_rel, dir_rel, marker, fields):
-    """({number of each entry on the index page}, findings about the
-    entries' form, links and fields)."""
+def _index_homes(root, cfg, page_rel, marker, fields):
+    """Findings about what the Home of each index entry names."""
+    settings = cfg.section('lessons')
+    home_field = settings.get('home-column', 'Home')
+    skills, _ = skill_dirs(root, cfg)
+    tracked, findings = _tracked(root, page_rel)
+    suffixes = all_suffixes(tracked) if tracked is not None else set()
+    separator = re.compile(f' {SEPARATOR} ')
+    first_field = re.compile(
+        '|'.join(rf'(?<![\w-]){re.escape(field)}: ' for field in fields)
+        or '$')
+    for line_number, number, line in index_entries(
+            read_text(root / page_rel), marker):
+        where = f'{page_rel}:{line_number}'
+        home = field_of(line, home_field, fields)
+        if home is None:
+            continue    # `fields` decides whether an entry needs one
+        rule = first_field.split(separator.split(line, maxsplit=1)[-1])[0]
+        findings += _home_findings(
+            root, home, rule, f'{marker}{number}', where, home_field, skills,
+            tracked, suffixes, settings.get('min-overlap', 1))
+    return findings
+
+
+def _read_entries(text, page_rel, dir_rel, marker, fields, optional):
+    """({number of each entry on the index page}, {numbers whose entry has
+    no link}, findings about the entries' form, links and fields)."""
     # Links on the page are relative to it, so an entry's link starts with
     # the article directory as seen from the page (`../wiki/arts/` from
     # `docs/`); a leading `./` on the link is ignored.
@@ -123,10 +197,10 @@ def _read_entries(text, page_rel, dir_rel, marker, fields):
     prefix = posixpath.relpath(dir_rel, page_parent or '.') + '/'
     prefix = '' if prefix == './' else prefix
     start = f'- **{marker}'
-    rx = entry_rx(marker)
+    rx = entry_rx(marker, optional)
 
     findings = []
-    numbers = set()
+    numbers, unlinked = set(), set()
     for line_number, line in enumerate(split_lines(text), 1):
         if not line.startswith(start):
             continue
@@ -136,13 +210,15 @@ def _read_entries(text, page_rel, dir_rel, marker, fields):
             findings.append(Finding('MALFORMED LESSON', where, line[:70]))
             continue
         number, link = int(match.group(1)), match.group(2)
-        link = link[2:] if link.startswith('./') else link
         if number in numbers:
             findings.append(Finding(
                 'DUPLICATE LESSON', where,
                 f"{marker}{number} has two entries"))
         numbers.add(number)
-        if not link.startswith(f'{prefix}{number}-'):
+        link = link and link.removeprefix('./')
+        if link is None:
+            unlinked.add(number)
+        elif not link.startswith(f'{prefix}{number}-'):
             findings.append(Finding(
                 'LESSON LINK', where,
                 f"{marker}{number} links {link}, not its own article"))
@@ -151,7 +227,7 @@ def _read_entries(text, page_rel, dir_rel, marker, fields):
                 findings.append(Finding(
                     'LESSON FIELD', where,
                     f"{marker}{number} has no `{field}:`"))
-    return numbers, findings
+    return numbers, unlinked, findings
 
 
 def _read_articles(root, page, art_dir, marker, exempt):
@@ -250,14 +326,7 @@ def table_findings(root, cfg, page_rel):
         return [Finding('LESSON TABLE', page_rel,
                         f'no table with the header | {" | ".join(columns)} |')]
     skills, _ = skill_dirs(root, cfg)
-    findings = []
-    try:
-        tracked = set(tracked_files(root))
-    except NotAGitCheckout:
-        tracked = None
-        findings.append(Finding(
-            'LESSONS NEEDS GIT', page_rel,
-            "not a git checkout: Home paths are not resolved", review=True))
+    tracked, findings = _tracked(root, page_rel)
     suffixes = all_suffixes(tracked) if tracked is not None else set()
 
     for lineno, cells in rows:
@@ -267,22 +336,37 @@ def table_findings(root, cfg, page_rel):
                 'MALFORMED LESSON', where,
                 f'{len(cells)} cells, header has {len(columns)}'))
             continue
-        home = cells[columns.index(home_col)]
-        if not home:
-            findings.append(Finding(
-                'EMPTY HOME', where, f'no {home_col} for "{cells[0][:50]}"'))
-            continue
-        bodies, home_findings = _skill_homes(home, where, skills)
-        findings += home_findings
-        if tracked is not None:
-            path_bodies, home_findings = _path_homes(
-                root, home, where, tracked, suffixes)
-            bodies += path_bodies
-            findings += home_findings
-        findings += _thin_home(
-            cells[columns.index(rule_col)], bodies, where, home_col,
+        findings += _home_findings(
+            root, cells[columns.index(home_col)],
+            cells[columns.index(rule_col)], f'"{cells[0][:50]}"', where,
+            home_col, skills, tracked, suffixes,
             settings.get('min-overlap', 1))
     return findings
+
+
+def _tracked(root, page_rel):
+    """({every tracked path}, []), or (None, [a REVIEW]) without git."""
+    try:
+        return set(tracked_files(root)), []
+    except NotAGitCheckout:
+        return None, [Finding(
+            'LESSONS NEEDS GIT', page_rel,
+            "not a git checkout: Home paths are not resolved", review=True)]
+
+
+def _home_findings(root, home, rule, lesson, where, home_name, skills,
+                   tracked, suffixes, min_overlap):
+    """Findings about one lesson's Home: it is empty, it names a skill or a
+    file that does not exist, or what it names lacks the rule's words."""
+    if not home:
+        return [Finding('EMPTY HOME', where, f'no {home_name} for {lesson}')]
+    bodies, findings = _skill_homes(home, where, skills)
+    if tracked is not None:
+        path_bodies, path_findings = _path_homes(
+            root, home, where, tracked, suffixes)
+        bodies += path_bodies
+        findings += path_findings
+    return findings + _thin_home(rule, bodies, where, home_name, min_overlap)
 
 
 def _skill_homes(home, where, skills):

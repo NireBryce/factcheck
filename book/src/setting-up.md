@@ -12,16 +12,16 @@ and running it from a git hook and in CI. The
 
 ## Install
 
-On a machine without nix, install it like any other Python tool. Since
-it has no dependencies, this is the only step:
+Install factcheck like any other Python tool. Since it has no
+dependencies, this is the only step:
 
 ```sh
 pipx install git+https://github.com/NireBryce/factcheck@main
 # or: pip install --user git+https://github.com/NireBryce/factcheck@main
 ```
 
-With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
-without installing. Both commands name the `main` branch, which holds
+If you use Nix, `nix run github:NireBryce/factcheck/main -- check` runs
+it without installing. Both commands name the `main` branch, which holds
 the promoted, known-good versions. Keep the branch in the URL: without
 it, you get `experimental`, the default branch, where new work lands
 first.
@@ -85,15 +85,11 @@ $ echo $?
 
 ## Scopes and the config file
 
-The checks read named sets of files, called scopes. The `docs` scope
-holds the files whose claims the checks test (links, recipe mentions,
-counts and the like). The `pages` scope holds the files that must
-follow the page layout conventions (Contents blocks, date lines, paired
-pages). The settings column of each check's row in
-[The checks](checks.md) names the scope it reads. Without a config
-file, both scopes include every markdown file under the root, except
-symlinks, files inside symlinked directories, and `.git`. Most real
-repositories set the scopes in a config file:
+[How a run works](how-it-works.md#scopes) says what a scope is, what the
+`docs` and `pages` scopes hold, and which files they include without a
+config. The settings column of each check's row in
+[The checks](checks.md) names the scope it reads. Most real repositories
+set the scopes in a config file:
 
 ```toml
 # .agents/factcheck
@@ -119,10 +115,19 @@ load = ["plugins/my-checks.py"]
 The config file is `<root>/.agents/factcheck`, written in TOML, which
 Python's standard library reads, so the config adds no dependency.
 `--config PATH` reads a config kept somewhere else instead, such as
-outside the repository being checked. An older location,
-`factcheck.toml` at the repository root, is still read when <!-- path-ok: the legacy name, the sentence is about it -->
-`.agents/factcheck` does not exist. Scope patterns and excludes are
-globs: `**/` matches any number of directories, `*` and `?` match
+outside the repository being checked.
+
+Without `--config`, factcheck uses the first of these that is a file under
+the root, and ignores the others:
+
+1. `.agents/factcheck`
+2. `.agents/.factcheck`
+3. a file named `factcheck` or `.factcheck`, in that order, in the
+   directory `.agents/factcheck/`, then `.agents/.factcheck/`, then
+   `factcheck/`, then `.factcheck/`
+4. `factcheck.toml`, the original location <!-- path-ok: the legacy name, the sentence is about it -->
+
+Scope patterns and excludes are globs: `**/` matches any number of directories, `*` and `?` match
 within one path segment, `{a,b}` matches either alternative, and square
 brackets are matched literally.
 
@@ -135,8 +140,15 @@ out of a run.
 ## Pin a revision and run it automatically
 
 Pin factcheck to one commit, so a change merged here reaches your
-repository only when you move the pin. With nix, add it as a flake
-input; `flake.lock` records the commit, and `nix flake update factcheck`
+repository only when you move the pin. Name the commit in the install
+URL:
+
+```sh
+pipx install git+https://github.com/NireBryce/factcheck@<commit>
+```
+
+If your repository is a Nix flake, you can add factcheck as an input
+instead; `flake.lock` records the commit, and `nix flake update factcheck`
 moves it:
 
 ```nix
@@ -145,12 +157,6 @@ inputs.factcheck = {
   inputs.nixpkgs.follows = "nixpkgs";
 };
 # the command is factcheck.packages.${system}.default
-```
-
-Without nix, name the commit in the install URL:
-
-```sh
-pipx install git+https://github.com/NireBryce/factcheck@<commit>
 ```
 
 To run the checks before every commit, call factcheck from a git hook.

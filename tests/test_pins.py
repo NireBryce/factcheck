@@ -198,6 +198,20 @@ class Tools(Tree):
         cfg_file = self.root / '.agents/factcheck'
         self.assertIn('id = "t"', cfg_file.read_text())
 
+    def test_pin_gen_writes_inside_a_config_directory(self):
+        self.write('.agents/factcheck/notes.md', 'Not a config.\n')
+        request = ('pin-gen', 'docs/p.md', '--id', 't', '--start', 'alpha')
+        cfg_file = self.root / '.agents/factcheck/factcheck'
+        code, out = self.run_cli(*request)
+        self.assertEqual(code, 0)
+        self.assertIn(f'append to {cfg_file} ', out)
+        code, out = self.run_cli(*request, '--write')
+        self.assertEqual(code, 0)
+        self.assertIn('id = "t"', cfg_file.read_text())
+        code, out = self.run_cli('pin-show')
+        self.assertEqual(code, 0)
+        self.assertIn('t docs/p.md:', out)
+
     def test_pin_gen_refuses_an_unresolvable_pin(self):
         code, out = self.run_cli('pin-gen', 'docs/p.md', '--id', 't',
                              '--heading', 'Nope')

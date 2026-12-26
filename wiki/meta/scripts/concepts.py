@@ -5,8 +5,8 @@ Adapted from nixos-configs' wiki/meta/scripts/concepts.py.
 A concept is a term, convention or mechanism the repo introduced that a
 reader meets without a definition (a "rung", a `_Sibling reviewed:_` line).
 New ones go on recent.md, newest first. recent.md is capped at the same
-word count as the rest of the wiki's pages (.agents/factcheck
-[siblings] required-words, counted like `wc -w`), so when it overflows the
+word count as the rest of the wiki's pages ([siblings] required-words in
+factcheck's config file, counted like `wc -w`), so when it overflows the
 oldest entries move to glossary.md, which is kept alphabetical.
 
 Each entry has this shape (both pages, under `## Entries`):
@@ -70,7 +70,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
+
+# The repository root, for the factcheck package: it finds the config file.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
+from factcheck import config  # noqa: E402
 
 RECENT = 'wiki/concepts/recent.md'
 GLOSSARY = 'wiki/concepts/glossary.md'
@@ -230,15 +233,10 @@ def words(text):
 
 
 def word_limit(root):
-    """The wiki's long-page threshold, read from .agents/factcheck, so
-    recent.md has the same limit as other wiki pages."""
-    config = root / '.agents/factcheck'
-    if not config.exists():
-        return DEFAULT_WORD_LIMIT
-    with config.open('rb') as handle:
-        settings = tomllib.load(handle)
-    return int(settings.get('siblings', {}).get('required-words',
-                                                DEFAULT_WORD_LIMIT))
+    """The wiki's long-page threshold, read from factcheck's config file,
+    so recent.md has the same limit as other wiki pages."""
+    return int(config.load(root).section('siblings').get(
+        'required-words', DEFAULT_WORD_LIMIT))
 
 
 def bump_date(text, today):

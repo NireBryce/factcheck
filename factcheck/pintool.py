@@ -119,7 +119,7 @@ def _append(cfg, root, text):
     """Appends `text` to the config file, creating it if there is none;
     returns the file's path."""
     target = (cfg.source if cfg.source and cfg.source.is_file()
-              else root / config.CONFIG_FILE)
+              else config.new_file(root))
     target.parent.mkdir(parents=True, exist_ok=True)
     separator = '' if not target.exists() or \
         read_text(target).endswith('\n') else '\n'
@@ -155,7 +155,7 @@ def _generate(root, cfg, args, out):
         out.write(f"wrote {target}:\n{text}")
     else:
         out.write(text)
-        out.write(f"-- append to {cfg.source or root / config.CONFIG_FILE} "
+        out.write(f"-- append to {cfg.source or config.new_file(root)} "
                   f"or rerun with --write\n")
     return 0
 

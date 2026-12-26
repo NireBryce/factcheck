@@ -2,10 +2,12 @@
 the tree (no symlinks, nothing under .git), plus where the config file is
 looked for."""
 import os
+import pathlib
+import tempfile
 import unittest
 from unittest import mock
 
-from factcheck.config import Config, load, without_symlinks
+from factcheck.config import Config, ConfigError, load, without_symlinks
 
 from .helpers import Tree
 
@@ -167,6 +169,58 @@ class Discovery(Tree):
     def test_missing_file_is_defaults(self):
         cfg = load(self.root)
         self.assertEqual(cfg.data, {})
+
+
+class Locations(Tree):
+    # The order issue #178 sets, written out so that a change to
+    # CONFIG_FILES has to be made here too.
+    PATHS = ['.agents/factcheck', '.agents/.factcheck',
+             '.agents/factcheck/factcheck', '.agents/factcheck/.factcheck',
+             '.agents/.factcheck/factcheck', '.agents/.factcheck/.factcheck',
+             'factcheck/factcheck', 'factcheck/.factcheck',
+             '.factcheck/factcheck', '.factcheck/.factcheck',
+             'factcheck.toml']
+
+    def seen(self, files):
+        """The `[probe] seen` setting of a new repository holding `files`,
+        each with its own path as the setting."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            for rel in files:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(f'[probe]\nseen = "{rel}"\n')
+            return load(root).section('probe').get('seen')
+
+    def test_each_location_is_read(self):
+        for rel in self.PATHS:
+            with self.subTest(path=rel):
+                self.assertEqual(self.seen([rel]), rel)
+
+    def test_an_earlier_location_wins(self):
+        for position, earlier in enumerate(self.PATHS):
+            for later in self.PATHS[position + 1:]:
+                if later.startswith(earlier + '/'):
+                    continue  # one path can't be a file and a directory
+                with self.subTest(earlier=earlier, later=later):
+                    self.assertEqual(self.seen([later, earlier]), earlier)
+
+    def test_a_directory_with_no_config_in_it_is_passed_over(self):
+        for rel in ('.agents/factcheck', '.agents/.factcheck', 'factcheck',
+                    '.factcheck'):
+            self.write(f'{rel}/notes.md', 'Not a config.\n')
+        self.assertEqual(load(self.root).data, {})
+        self.write('factcheck.toml', '[probe]\nseen = true\n')
+        self.assertEqual(load(self.root).section('probe'), {'seen': True})
+
+    def test_a_bad_file_at_any_location_is_an_error(self):
+        for rel in self.PATHS[1:3]:
+            with self.subTest(path=rel), \
+                    tempfile.TemporaryDirectory() as directory:
+                path = pathlib.Path(directory, rel)
+                path.parent.mkdir(parents=True)
+                path.write_text('[plugins\n')
+                with self.assertRaisesRegex(ConfigError, 'not valid TOML'):
+                    load(pathlib.Path(directory))
 
 
 class Disabled(unittest.TestCase):

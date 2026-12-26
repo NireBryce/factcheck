@@ -33,18 +33,14 @@ A page over 1,000 words takes one of two forms:
   procedural pages where a sibling would only repeat the page. Read that
   section first.
 
-The `siblings` check fails when a sibling's `_Last modified:_` date is
-earlier than its source's. Edit the sibling in the same change. Don't
-update only its date to pass the check, because that hides the missing
-edit. If the change needs nothing in the sibling (a reordering, a typo
-fix), add a dated `_Sibling reviewed: YYYY-MM-DD -- <reason>_` line to
-the sibling.
+When you edit one page of a pair, edit the other in the same change, or
+the `siblings` check fails. Skill `wiki-sync`, step 5, says what to do
+when the sibling needs no edit.
 
 ## Generated regions
 
-A table between `<!-- generated:<name> ... -->` and `<!-- /generated -->`
-is rewritten from its source by `python3 -m factcheck fix-generated
-<page>`. Change the source named in the marker, never the table itself.
-Updating a page's date or adding a page makes the tables on
-`wiki/meta/recent-pages.md` out of date; `.githooks/pre-commit`
-regenerates them when a wiki page is staged.
+Never edit a table between `<!-- generated:<name> ... -->` and
+`<!-- /generated -->`: change the source the marker names, then run
+`python3 -m factcheck fix-generated <page>`. Updating a page's date or
+adding a page makes the tables on `wiki/meta/recent-pages.md` out of
+date; `.githooks/pre-commit` regenerates them when a wiki page is staged.

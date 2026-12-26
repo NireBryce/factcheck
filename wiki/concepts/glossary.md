@@ -1,6 +1,6 @@
 # Concepts glossary
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-26_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -19,6 +19,20 @@ Haiku model through `claude -p`, rereads the meaning of any entry whose
 no longer has; git history keeps it.
 
 ## Entries
+### Bundled plugin
+_Introduced: 2026-12-12 · Checked: 2026-12-12_
+
+A bundled plugin is a check that ships with factcheck but runs only in a
+repository whose config lists it under `[plugins] bundled`. Checks that
+enforce one way of keeping docs, such as Contents blocks, date lines or
+a lessons index, are bundled plugins, so a repository that keeps its
+docs another way gets no findings from them. When a bundled check is
+not listed in the config, running it by name prints how to turn it on
+and exits 2, so a switched-off check never reports a pass.
+
+Where: `factcheck/bundled/__init__.py`, `factcheck/registry.py`
+Anchor: `BUNDLED_PACKAGE`
+
 ### Concept entry
 _Introduced: 2026-12-08 · Checked: 2026-12-08_
 
@@ -175,7 +189,7 @@ baseline doesn't list must have none. After a cleanup, `update` lowers
 the count and the smaller baseline is committed, so the counts only go
 down over time. `check` also fails on such a name on a changed line.
 
-Where: `scripts/short_names.py`, `AGENTS.md`
+Where: `scripts/short_names.py`
 Anchor: `short-names-baseline.json`
 
 ### Sibling reviewed line
@@ -188,3 +202,17 @@ the sibling's own date.
 
 Where: `factcheck/bundled/siblings.py`
 Anchor: `Sibling reviewed`
+
+### Text face
+_Introduced: 2026-12-08 · Checked: 2026-12-08_
+
+A text face is a face made of several characters: a kaomoji built from kana,
+box-drawing and full-width characters, or an ASCII face such as a colon
+followed by a parenthesis. Agents use them in chat to show how they feel
+and to make their tone clear, and keep them out of everything that
+leaves the chat transcript.
+The bundled `no-faces` check, `.githooks/commit-msg` and `ship.py pr`
+refuse them. Single emoji are not text faces and are not checked.
+
+Where: `factcheck/bundled/no_faces.py`, `AGENTS.md`
+Anchor: `FACE_GLYPHS`

@@ -39,21 +39,20 @@ exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/', '^book/']
 exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/', '^book/',
           '-for-agents\.md$', '^wiki/concepts/']
 
-# The glossary is a lookup list that grows without bound (recent.md, its
-# feeder, is capped instead by the concepts check).
+# The glossary and the lessons are lookup lists that grow without bound
+# (recent.md, the glossary's feeder, is capped by the concepts check).
 [siblings]
 exempt = ['^README\.md$', '^AGENTS\.md$', '^\.agents/', '^book/',
-          '-history\.md$', '^wiki/concepts/glossary\.md$']
+          '-history\.md$', '^wiki/concepts/glossary\.md$',
+          '^wiki/internals/lessons-learned\.md$']
 
 [skills]
 dirs = [".agents/skills"]
 
-# No skill here depends on a guard hook, so no **Needs:** vocabulary and
-# no guarded-command cue (the defaults are the vocabulary of the repo
-# factcheck came from).
+# No skill here depends on a guard hook, so no **Needs:** vocabulary (the
+# default is the vocabulary of the repo factcheck came from).
 [skill-files]
 needs-tags = []
-needs-cue = ""
 # allowed-tools would let a skill run commands without a prompt
 # (skill new-skill, "Frontmatter keys").
 banned-keys = ["allowed-tools"]
@@ -69,18 +68,37 @@ exempt = ["factcheck/bundled/no_faces.py", "tests/test_no_faces.py",
           "scripts/no_faces.py"]
 
 # The bundled plugins this repo follows: the wiki's page conventions
-# (Contents blocks, last-modified lines, sibling pairs) and no-faces.
+# (Contents blocks, last-modified lines, sibling pairs), no-faces, and
+# lessons-index and lesson-refs over the numbered lessons.
 # This repo's own regions and checks: the book's checks tables, rendered
 # from the registry; the wiki's skills index and recent-pages tables; the
-# concept pages' check (wiki/meta/styleguide.md); and the book's check.
+# concept pages' check (wiki/meta/styleguide.md); the book's check; and
+# the check that a wiki section retelling a skill was compared with it.
 [plugins]
-bundled = ["contents", "dates", "siblings", "no-faces"]
+bundled = ["contents", "dates", "siblings", "no-faces", "lessons-index",
+           "lesson-refs"]
 load = ["plugins/checks_tables.py",
         "plugins/wiki_skills_index.py",
         "plugins/wiki_recent_regions.py",
         "plugins/wiki_concepts.py",
         "plugins/book_summary.py",
-        "plugins/required_blocks.py"]
+        "plugins/required_blocks.py",
+        "plugins/retells.py"]
+
+# The lessons: each has a number that other files can cite, says what
+# happened, and has a Home that exists (factcheck/bundled/lessons.py). None
+# needs an article of its own.
+[lessons]
+page = "wiki/internals/lessons-learned.md"
+articles = "optional"
+check-home = true
+fields = ["Seen", "Home", "Enforced"]
+
+# These files cite invented lessons: the two checks, their tests, and the
+# chapter that explains them (factcheck/bundled/lesson_refs.py).
+[lesson-refs]
+exclude = ["factcheck/bundled/*.py", "tests/*.py",
+           "book/src/bundled-plugins.md"]
 
 # The book (book/): every chapter linked from SUMMARY.md, and no dates in
 # chapter prose (plugins/book_summary.py).
@@ -123,14 +141,20 @@ exempt-pairs = [
   # list in full.
   ["^book/src/(introduction|walkthrough|keeping-copies-in-step|generating-a-table|how-it-works|going-further)\\.md$",
    "^book/src/(setting-up|checks|bundled-plugins|findings|blocks-mirrors-pins|plugin-api)\\.md$"],
-  # A wiki guide continues a book chapter for someone already using
-  # factcheck, so it restates the chapter's setup, and it puts the book's
-  # reference in task order. The style guide states the page conventions
-  # that the checks described in the book enforce.
-  ["^book/src/", "^wiki/"],
+  # The guide to keeping copies in step continues these two chapters for
+  # someone already using factcheck.
+  ["^wiki/guides/keeping-copies-in-step\\.md$",
+   "^book/src/(keeping-copies-in-step|blocks-mirrors-pins)\\.md$"],
+  # The style guide states the page conventions that the bundled plugins
+  # described in this chapter enforce.
+  ["^wiki/meta/styleguide(-for-agents)?\\.md$", "^book/src/bundled-plugins\\.md$"],
   # AGENTS.md restates, as rules for agents, the development rules this
   # page gives contributors (short names, git hooks).
   ["^AGENTS\\.md$", "^wiki/internals/developing\\.md$"],
+  # This page gives people the procedures that AGENTS.md and the skills
+  # give agents. The retells check reports a section that changed on one
+  # side only.
+  ["^wiki/internals/working-in-this-repo\\.md$", "^(AGENTS\\.md|\\.agents/skills/)"],
   # A skill or rule is the procedure for a rule that AGENTS.md or the
   # style guide states, and skills share a template.
   ["^\\.agents/(skills|rules)/", "^(AGENTS\\.md|wiki/meta/styleguide(-for-agents)?\\.md|\\.agents/(skills|rules)/)"],

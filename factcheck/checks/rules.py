@@ -36,21 +36,6 @@ def rule_files(root, rules_dir):
             if rules_path.is_dir() else [])
 
 
-def rule_globs(root, rules_dir):
-    """{path relative to rules_dir: [globs]}, read without checking the
-    format; the `rules` check reports malformed frontmatter. Nothing in
-    factcheck or its tests calls this."""
-    out = {}
-    base = root / rules_dir
-    for path in rule_files(root, rules_dir):
-        frontmatter = RULE_FRONTMATTER.match(read_text(path))
-        lines = split_lines(frontmatter.group(1)) if frontmatter else []
-        out[path.relative_to(base).as_posix()] = [
-            item.group(1) for item in map(RULE_PATH_ITEM.match, lines)
-            if item]
-    return out
-
-
 @check('rules', order=160,
        reads={'rules': ('dir', 'pointer')})
 def check_rules(root, cfg):

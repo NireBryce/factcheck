@@ -42,7 +42,8 @@ This chapter lists where each topic the book touched is covered in full.
   says when a plugin of yours belongs in factcheck and how to move it.
 - `plugins/example/pending-decisions.py` is the smallest real plugin, and
   `examples/nixos-plugins/` holds larger ones written for the repository
-  factcheck was extracted from.
+  factcheck was extracted from. They read that repository's own files,
+  so use them as examples of how to write a plugin.
 
 ## To change factcheck itself
 

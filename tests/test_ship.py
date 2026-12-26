@@ -52,6 +52,8 @@ if a[:2] == ["pr", "list"] and "--base" in a:
     sys.exit(0)
 if a[:2] in (["pr", "create"], ["pr", "edit"]):
     print("https://example/pull/8"); sys.exit(st.get("create_rc", 0))
+if a[:2] in (["release", "create"], ["release", "edit"]):
+    print("https://example/releases/v1"); sys.exit(st.get("release_rc", 0))
 if a[:2] == ["pr", "merge"]:
     if st.get("merge_rc"):
         print("merge refused", file=sys.stderr); sys.exit(st["merge_rc"])
@@ -659,9 +661,20 @@ class PrTest(Base):
         self.assertEqual(self.creates(), [])
         self.assertFalse(self.remote_has('feat/p'))  # nothing pushed either
 
+    def test_wrapped_body_refused(self):
+        self.set_state({})
+        self.local_feature()
+        wrapped = self.body(self.GOOD + '\nOne sentence\nover two lines.\n')
+        for extra in ([], ['--edit', '12']):
+            result = self.ship('pr', wrapped, *extra)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('line 11: One sentence', result.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(self.remote_has('feat/p'))
+
     def test_template_disclosure_line_is_the_one_checked(self):
         template = (ROOT / '.github' / 'pull_request_template.md').read_text()
-        self.assertIn(ship.DISCLOSURE_TEXT, template)
+        self.assertIn(ship.check_disclosure.DISCLOSURE_TEXT, template)
 
     def test_edit(self):
         self.set_state({})
@@ -669,6 +682,45 @@ class PrTest(Base):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.calls(), [
             f"gh pr edit 12 --body-file {self.t / 'body.md'}"])
+
+
+class ReleaseTest(Base):
+    def notes(self, text='## New\n\n- One item on one line.\n'):
+        path = self.t / 'notes.md'
+        path.write_text(text)
+        return str(path)
+
+    def test_create(self):
+        self.set_state({})
+        result = self.ship('release', 'v0.4.0', self.notes())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.calls(), [
+            'gh release create v0.4.0 --verify-tag --title factcheck 0.4.0'
+            f" --notes-file {self.t / 'notes.md'}"])
+
+    def test_edit_keeps_the_title(self):
+        self.set_state({})
+        result = self.ship('release', 'v0.4.0', self.notes(), '--edit')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.calls(), [
+            f"gh release edit v0.4.0 --notes-file {self.t / 'notes.md'}"])
+
+    def test_wrapped_notes_and_faces_refused(self):
+        self.set_state({})
+        for text, message in (('- One item\n  over two lines.\n',
+                               'line 1: - One item'),
+                              ('all done ^_^\n', '^_^')):
+            for extra in ([], ['--edit']):
+                result = self.ship('release', 'v0.4.0', self.notes(text),
+                                   *extra)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(message, result.stdout)
+        self.assertEqual(self.calls(), [])
+
+    def test_gh_failure_is_the_exit_status(self):
+        self.set_state({}, release_rc=4)
+        result = self.ship('release', 'v0.4.0', self.notes())
+        self.assertEqual(result.returncode, 4)
 
 
 class CommitTest(Base):

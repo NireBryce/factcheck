@@ -52,7 +52,8 @@ SENTENCE_SPLIT = re.compile(r'(?<=[.!?])\s+(?=[A-Z])|\n\s*\n')
 COUNT_WORDS = ('two three four five six seven eight nine ten eleven twelve '
                'thirteen fourteen fifteen sixteen seventeen eighteen '
                'nineteen twenty').split()
-# The nouns counted when `[docrefs] count-nouns` names none.
+# The nouns counted when `[docrefs] count-nouns` is not set. An empty list
+# turns BARE COUNT off.
 COUNT_NOUNS = ['files', 'modules', 'subdirectories', 'hosts', 'recipes',
                'skills']
 COUNT_OK = re.compile(r'<!--\s*count-ok:[^>]*-->')
@@ -104,7 +105,10 @@ def _bare_count_rx(nouns):
 def bare_counts(text, nouns=None):
     """Yields (count_token, sentence, offset of the count in `text`) for
     each bare count in `text`."""
-    rx = _bare_count_rx(nouns or COUNT_NOUNS)
+    nouns = COUNT_NOUNS if nouns is None else nouns
+    if not nouns:
+        return
+    rx = _bare_count_rx(nouns)
     text = fences.blank_fences(GEN_REGION.sub(_blank, text))
     for para_start, para in _split(r'\n\s*\n', text):
         if COUNT_OK.search(para):

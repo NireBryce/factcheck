@@ -30,8 +30,8 @@ dependencies. Install it with pipx, or with pip if you don't use pipx:
 pipx install git+https://github.com/NireBryce/factcheck@main
 ```
 
-With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
-without installing. The pipx and nix commands both use `main`, the
+If you use Nix, `nix run github:NireBryce/factcheck/main -- check` runs
+it without installing. The pipx and Nix commands both use `main`, the
 branch that holds the tested releases. In a clone of the factcheck
 repository, `bin/factcheck` runs the same command with no install
 step.

@@ -39,6 +39,10 @@ straight from a checkout with no install step. That lets it run in
 pre-commit hooks, in CI, and in minimal environments without a package
 manager.
 
+factcheck works on a repository in any language. Some defaults come from
+the repository factcheck was extracted from, and the config can change
+each of them.
+
 ## Status: experimental -- review findings, and review the checks, before trusting either
 
 factcheck is young (extracted on 2026-10-30 from a larger repository's
@@ -72,8 +76,8 @@ pipx install git+https://github.com/NireBryce/factcheck@main
 factcheck check
 ```
 
-With nix, `nix run github:NireBryce/factcheck/main -- check` runs it
-without installing. Keep `main` in the URL: it holds the promoted,
+If you use Nix, `nix run github:NireBryce/factcheck/main -- check` runs
+it without installing. Keep `main` in the URL: it holds the promoted,
 known-good versions, and without it you get `experimental`, the default
 branch, where new work lands first.
 
@@ -125,13 +129,15 @@ and it may report nothing in a very small set of docs.
 them. Block markers alone are not enough: `blocks` also needs
 `[blocks] dir`. `skill-files` and `rules` check nothing when your skills
 and rules are not in `.agents/skills` and `.agents/rules`, unless
-`[skills] dirs` and `[rules] dir` name the folders. `summaries` needs
-`[summaries] dir`, and `suffix` for files that do not end in `.nix`.
+`[skills] dirs` and `[rules] dir` name the folders. `summaries` works on
+any kind of file: set `[summaries] dir` to the folder, `suffix` to the
+file ending and `marker` to a regex for the line each file must have.
 
 [Bundled plugins](book/src/bundled-plugins.md), such as `dates` and
 `contents`, are off until `[plugins] bundled` names them. Running one by
-name while it is off exits with status 2. `history` also needs
-`[history] enable = true` and `[lessons] page`.
+name while it is off exits with status 2. `lessons-index`, `lesson-refs` and
+`history` report nothing until `[lessons] page` names the page, and `history`
+also needs `[history] enable = true`.
 
 **These runs pass although something needs attention:**
 
@@ -218,7 +224,8 @@ the step-by-step guide.
 
 ## Development
 
-Coding agents and human contributors start at [AGENTS.md](AGENTS.md).
+Coding agents start at [AGENTS.md](AGENTS.md), and people at
+[Working in this repo](wiki/internals/working-in-this-repo.md).
 `scripts/check` runs the tests and the self-check.
 [Developing factcheck](wiki/internals/developing.md) says what CI and the
 git hooks run, and

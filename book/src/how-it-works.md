@@ -16,8 +16,10 @@ section ends with a link to the reference chapter that lists every option.
 1. It takes the repository root to be the current directory, or the
    path given with `--root`. It does not search upward for `.git`, so
    run it from the top of the repository.
-2. It reads the config file, `.agents/factcheck` under the root, or the
-   file given with `--config`. With no config file, every setting has a
+2. It reads the config file, normally `.agents/factcheck` under the root,
+   or the file given with `--config`.
+   [Setting up factcheck](setting-up.md#scopes-and-the-config-file) lists
+   the other places it looks. With no config file, every setting has a
    default.
 3. It loads the plugins the config lists under `[plugins] load`.
 4. It runs every check that is turned on, in a fixed order.
@@ -68,14 +70,16 @@ reads. Checks ask for a scope by name, so one setting changes the files
 for every check that reads that scope. Most checks read one of two scopes:
 
 - `docs` holds the files whose claims are checked: links, anchors,
-  paths, recipe and skill mentions.
-- `pages` holds the files that follow a page layout, which the bundled
-  page checks enforce.
+  paths, counts, recipe and skill mentions.
+- `pages` holds the files that follow a page layout, such as Contents
+  blocks, date lines and paired pages, which the bundled page checks
+  enforce.
 
 With no config, both scopes hold every markdown file under the root,
 whether git tracks it or not, so a dependency directory such as
 `node_modules` is read too unless an exclude removes it. factcheck never
-reads a symlink or anything under `.git`, so a `README.md` that is a
+reads a symlink, a file inside a symlinked directory or anything under
+`.git`, so a `README.md` that is a
 symlink to another page is not read twice.
 [Scopes and the config file](setting-up.md#scopes-and-the-config-file)
 shows the scope settings, including excludes.
