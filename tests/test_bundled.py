@@ -31,7 +31,7 @@ class Package(unittest.TestCase):
 
     def test_bundled_checks_are_the_expected_ones(self):
         self.assertEqual(sorted(registry.bundled_names()),
-                         ['contents', 'dates', 'history', 'lessons-index',
+                         ['contents', 'dates', 'history', 'lesson-refs', 'lessons-index',
                           'no-faces', 'siblings'])
 
     def test_each_owned_key_is_read_by_its_plugin(self):

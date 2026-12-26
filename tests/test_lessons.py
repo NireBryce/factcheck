@@ -1,10 +1,9 @@
 """lessons-index: entries, articles, numbering gaps and required fields,
 on fixture pages.
 
-These fixtures are the only cases this check is tested on. nixos-configs,
-whose lessons index the check was generalized from, does not run it: it
-checks that index with its own plugin (`tools/docchecks/lessons.py`,
-loaded by its `factcheck.toml`)."""
+Two entries are copied from the index of nixos-configs, which the check was
+generalized from."""
+import subprocess
 import unittest
 
 from .helpers import Tree
@@ -27,7 +26,7 @@ REAL_2 = ('- **§2** [When a tool contradicts you, suspect yourself first]'
           'Enforced: none.')
 
 
-class LessonsIndex(Tree):
+class Index(Tree):
     def setUp(self):
         super().setUp()
         self.write('docs/lessons/1-success-is-not-tested.md',
@@ -40,6 +39,8 @@ class LessonsIndex(Tree):
         return sorted(finding.tag for finding in
                       lessons.check_lessons_index(self.root, self.cfg(data)))
 
+
+class LessonsIndex(Index):
     def test_real_entries_are_clean(self):
         self.assertEqual(self.tags(f'# Lessons\n\n{REAL_1}\n{REAL_2}\n'), [])
 
@@ -162,6 +163,102 @@ class LineNumbers(Tree):
              ('MALFORMED LESSON', 'docs/lessons.md:4'),
              ('DUPLICATE LESSON', 'docs/lessons.md:5'),
              ('LESSON FIELD', 'docs/lessons.md:5')])
+
+
+SHORT = ('- **§3** Pipes hide a failure — read the exit status of the first '
+         'command. Home: `docs/deploy.md`. Enforced: none.')
+
+
+class OptionalArticles(Index):
+    """`[lessons] articles = "optional"`: a short lesson has no article."""
+
+    def optional(self, page, **more):
+        return self.tags(page, {'lessons': {
+            'page': 'docs/lessons.md', 'articles': 'optional', **more}})
+
+    def test_a_title_without_a_link_needs_the_setting(self):
+        page = f'{REAL_1}\n{REAL_2}\n{SHORT}\n'
+        self.assertEqual(self.optional(page), [])
+        self.assertEqual(self.tags(page), ['MALFORMED LESSON'])
+
+    def test_a_linked_article_still_has_to_exist(self):
+        linked = SHORT.replace('Pipes hide a failure',
+                               '[Pipes hide a failure](lessons/3-pipes.md)')
+        self.assertEqual(self.optional(f'{REAL_1}\n{REAL_2}\n{linked}\n'),
+                         ['MISSING ARTICLE'])
+
+    def test_an_article_that_its_entry_does_not_link(self):
+        self.write('docs/lessons/3-pipes.md', '# 3. Pipes hide a failure\n')
+        self.assertEqual(self.optional(f'{REAL_1}\n{REAL_2}\n{SHORT}\n'),
+                         ['LESSON LINK'])
+
+    def test_gaps_fields_and_duplicates_are_still_reported(self):
+        page = (f"{REAL_1}\n{REAL_2}\n{SHORT.replace('§3', '§4')}\n"
+                f"{SHORT.replace('§3', '§4').replace(' Enforced: none.', '')}")
+        self.assertEqual(self.optional(page), [
+            'DUPLICATE LESSON', 'LESSON FIELD', 'MISSING LESSON'])
+
+    def test_unknown_value(self):
+        self.assertEqual(self.optional(REAL_1, articles='maybe'),
+                         ['LESSONS SHAPE'])
+
+
+class IndexHomes(Index):
+    """`[lessons] check-home = true`: what an entry's Home names."""
+
+    def homes(self, home, **more):
+        self.git_add()
+        line = SHORT.replace('`docs/deploy.md`', home)
+        return self.tags(f'{REAL_1}\n{REAL_2}\n{line}\n', {'lessons': {
+            'page': 'docs/lessons.md', 'articles': 'optional',
+            'check-home': True, **more}})
+
+    def git_add(self):
+        self.write('.agents/skills/agent-scripts/SKILL.md',
+                   'Test a checker against a case it should catch.\n')
+        self.write('docs/deploy.md', 'Read the exit status of each command.\n')
+        self.write('docs/other.md', 'Nothing here.\n')
+        for args in (['init', '-q'], ['add', '-A']):
+            subprocess.run(['git', '-C', str(self.root), *args], check=True)
+
+    def test_a_home_that_exists_and_states_the_rule(self):
+        self.assertEqual(self.homes('`docs/deploy.md`'), [])
+
+    def test_a_missing_file_and_skill(self):
+        self.assertEqual(self.homes('`docs/gone.md`; skill `nope`'),
+                         ['UNKNOWN HOME', 'UNKNOWN HOME'])
+        self.assertEqual(self.homes('`docs/gone.md`', **{'check-home': False}),
+                         [])
+
+    def test_an_empty_home(self):
+        self.assertEqual(self.homes(''), ['EMPTY HOME'])
+
+    def test_a_home_that_never_states_the_rule_is_a_review(self):
+        self.assertEqual(self.homes('`docs/other.md`'), ['THIN HOME'])
+
+    def test_the_words_of_another_field_are_not_the_rule(self):
+        # `docs/other.md` holds the words of `Seen:`, and not the rule.
+        self.write('docs/seen.md', 'deployment succeeded partially\n')
+        self.assertEqual(self.homes(
+            '`docs/seen.md`', fields=['Seen', 'Home', 'Enforced']),
+            ['LESSON FIELD'] * 3 + ['THIN HOME'])
+        entry = SHORT.replace('command. ', 'command. Seen: a deployment '
+                              'succeeded partially. ')
+        self.assertEqual(self.tags(entry.replace('§3', '§1').replace(
+            'deploy.md', 'seen.md'), {'lessons': {
+                'page': 'docs/lessons.md', 'articles': 'optional',
+                'check-home': True, 'dir': 'docs/none',
+                'fields': ['Seen', 'Home', 'Enforced']}}), ['THIN HOME'])
+
+    def test_field_of_ends_at_the_next_field(self):
+        self.assertEqual(lessons.field_of(
+            REAL_1, 'Home', ['Home', 'Enforced']),
+            'AGENTS.md "Before calling it done"; skill `agent-scripts`')
+        self.assertEqual(lessons.field_of(
+            REAL_1, 'Enforced', ['Home', 'Enforced']),
+            'none (reminded by the lesson-reminder hook on creating a '
+            'script)')
+        self.assertIsNone(lessons.field_of(REAL_1, 'Owner', ['Home']))
 
 
 if __name__ == '__main__':
