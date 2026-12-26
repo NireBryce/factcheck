@@ -73,8 +73,9 @@ adds no such line.
 `--skip=a,b` leaves the named checks out of `check` and says so in the
 output. Write it with `=`: `--skip a,b` is an unknown flag. A `--skip`
 name that matches no check is an error, so a misspelled name is
-reported instead of being ignored. A check that needs the `nix` or
-`gh` program runs only when that program is on `PATH`; without it, the
-check is skipped and the output says so. A plugin check declares this
-with `needs=("nix",)`; a name other than `nix` or `gh` is never
-available.
+reported instead of being ignored. A check that needs an
+outside program runs only when that program is on `PATH`; without it, the
+check is skipped and the output says so. Of the checks factcheck ships,
+only `issue-refs` needs one, the GitHub command-line tool `gh`. A plugin
+check declares what it needs with `needs=("gh",)`. The names it can use
+are `gh` and `nix`; any other name is never available.

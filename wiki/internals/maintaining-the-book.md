@@ -1,6 +1,6 @@
 # Maintaining the book
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-25_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -97,10 +97,12 @@ walk-through's date lines use a fixed past date for this reason.
 
 ## Building and publishing
 
-Build and preview the book locally with mdBook:
+Build and preview the book locally with
+[mdBook](https://rust-lang.github.io/mdBook/guide/installation.html):
 
 ```sh
-nix run nixpkgs#mdbook -- serve book
+mdbook serve book                      # with mdBook installed
+nix run nixpkgs#mdbook -- serve book   # with Nix, without installing mdBook
 ```
 
 Links into the repository work in a checkout and on GitHub, but not on
