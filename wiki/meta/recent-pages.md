@@ -49,18 +49,18 @@ doesn't move a page up the list.
 
 | Page | Path | Last modified |
 |---|---|---|
+| [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-26 |
+| [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-26 |
+| [Lessons learned](../internals/lessons-learned.md) | `wiki/internals/lessons-learned.md` | 2026-12-26 |
 | [Claude language examples](claude-language-examples.md) | `wiki/meta/claude-language-examples.md` | 2026-12-26 |
 | [Rolling out factcheck](../guides/rolling-out-factcheck.md) | `wiki/guides/rolling-out-factcheck.md` | 2026-12-25 |
 | [Developing factcheck](../internals/developing.md) | `wiki/internals/developing.md` | 2026-12-25 |
 | [Maintaining the book](../internals/maintaining-the-book.md) | `wiki/internals/maintaining-the-book.md` | 2026-12-25 |
 | [Working in this repo](../internals/working-in-this-repo.md) | `wiki/internals/working-in-this-repo.md` | 2026-12-25 |
 | [factcheck wiki](../00-INDEX.md) | `wiki/00-INDEX.md` | 2026-12-24 |
-| [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-24 |
 | [factcheck internals](../internals/00-INDEX.md) | `wiki/internals/00-INDEX.md` | 2026-12-24 |
 | [Adding a check to factcheck](../internals/adding-a-check.md) | `wiki/internals/adding-a-check.md` | 2026-12-24 |
 | [Design notes and provenance](../internals/design-notes.md) | `wiki/internals/design-notes.md` | 2026-12-24 |
-| [Lessons learned](../internals/lessons-learned.md) | `wiki/internals/lessons-learned.md` | 2026-12-24 |
-| [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-23 |
 | [Finding retold passages](../guides/finding-retold-passages.md) | `wiki/guides/finding-retold-passages.md` | 2026-12-23 |
 | [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-23 |
 | [How a run works in the code](../internals/how-a-run-works.md) | `wiki/internals/how-a-run-works.md` | 2026-12-23 |
