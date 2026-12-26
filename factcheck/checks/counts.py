@@ -65,34 +65,29 @@ def _num(word):
     return NUMWORD.get(word.lower()) or int(word)
 
 
-def _class_counters(settings, total_counter):
-    """{class: the name of its counter}. The classes are the ones
-    `classes` lists, or else every one the counters define: a
-    `<class>-counter` setting, and each counter no setting names."""
+def _class_counters(settings, total_counter, names):
+    """Map explicit or inferred classes to their counters."""
     suffix = '-counter'
-    if 'classes' in settings:
-        return {name.lower(): settings.get(name.lower() + suffix, name.lower())
-                for name in settings['classes']}
-    named = {key.removesuffix(suffix).lower(): value
+    named = {key.removesuffix(suffix).lower(): value.lower()
              for key, value in settings.items()
              if key.endswith(suffix) and key != 'total' + suffix}
+    if 'classes' in settings:
+        return {name.lower(): named.get(name.lower(), name.lower())
+                for name in settings['classes']}
     taken = {total_counter, *named.values()}
-    return {**{name.lower(): name
-               for name in (*COUNTERS, *settings.get('counters', {}))
-               if name not in taken},
-            **named}
+    return {**{name: name for name in names if name not in taken}, **named}
 
 
-def _counter_value(name, root, cfg):
+def _counter_value(name, root, cfg, configured, plugins):
     # A counter declared in the config wins over a plugin's counter of the
     # same name, because the config value was written for this repo.
-    declared = cfg.section('counts').get('counters', {}).get(name)
+    declared = configured.get(name)
     if isinstance(declared, int):
         return declared
     if isinstance(declared, dict) and 'glob' in declared:
         return len(without_symlinks(root.glob(declared['glob']), root))
-    if name in COUNTERS:
-        return COUNTERS[name](root, cfg)
+    if name in plugins:
+        return plugins[name](root, cfg)
     return None
 
 
@@ -105,17 +100,20 @@ def check_counts(root, cfg):
     # `source` is what a finding says defines the real count.
     source = settings.get('source', '[counts.counters]'
                           if settings.get('counters') else 'the counter')
-    total_counter = settings.get('total-counter', 'total')
-    class_counters = _class_counters(settings, total_counter)
+    configured = {name.lower(): value
+                  for name, value in settings.get('counters', {}).items()}
+    plugins = {name.lower(): fn for name, fn in COUNTERS.items()}
+    total_counter = settings.get('total-counter', 'total').lower()
+    class_counters = _class_counters(settings, total_counter,
+                                     plugins.keys() | configured.keys())
     classes = list(class_counters)
     counters = {'total': total_counter, **class_counters}
 
-    if not (settings.get('counters') or any(name in COUNTERS
-                                     for name in counters.values())):
+    if not configured and not any(name in plugins for name in counters.values()):
         # With no counter configured or registered, there is nothing to
         # compare the claims with, so the check reports nothing.
         return []
-    values = {key: _counter_value(name, root, cfg)
+    values = {key: _counter_value(name, root, cfg, configured, plugins)
               for key, name in counters.items()}
     if any(value is None for value in values.values()):
         missing = sorted(key for key, value in values.items()

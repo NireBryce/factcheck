@@ -60,6 +60,26 @@ class Counts(Tree):
         self.assertEqual([finding.tag for finding in self.findings()],
                          ['STALE'])
 
+    def test_class_and_counter_names_ignore_case(self):
+        counts.COUNTERS.clear()
+        for counter, settings in [('Web', {}), ('Frontend', {'Web-counter': 'frontend'})]:
+            with self.subTest(counter=counter):
+                data = {'counts': {
+                    'noun': 'services', 'classes': ['Web'], **settings,
+                    'counters': {'total': 3, counter: 1}}}
+                self.write('README.md', 'There are all two web services.')
+                findings = self.findings(data)
+                self.assertEqual([finding.tag for finding in findings], ['STALE'])
+                self.assertIn('says 2 web services', findings[0].message)
+                self.assertIn('defines 1', findings[0].message)
+                self.write('README.md', 'There are all one web services.')
+                self.assertEqual(self.findings(data), [])
+
+    def test_config_counter_wins_over_plugin_regardless_of_case(self):
+        self.write('docs/guide.md', 'all three NixOS hosts are up.')
+        self.assertEqual(self.findings({'counts': {
+            'classes': ['NixOS'], 'counters': {'NIXOS': 3}}}), [])
+
     def test_of_the_shape(self):
         self.write('docs/guide.md', 'Two of the two NixOS hosts wipe.\n')
         self.assertEqual(self.findings(), [])
