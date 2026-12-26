@@ -135,8 +135,9 @@ file ending and `marker` to a regex for the line each file must have.
 
 [Bundled plugins](book/src/bundled-plugins.md), such as `dates` and
 `contents`, are off until `[plugins] bundled` names them. Running one by
-name while it is off exits with status 2. `history` also needs
-`[history] enable = true` and `[lessons] page`.
+name while it is off exits with status 2. `lessons-index`, `lesson-refs` and
+`history` report nothing until `[lessons] page` names the page, and `history`
+also needs `[history] enable = true`.
 
 **These runs pass although something needs attention:**
 

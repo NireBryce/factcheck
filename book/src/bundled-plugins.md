@@ -37,8 +37,8 @@ Two config mistakes also stop the run with exit status 2:
 A setting another check also reads is accepted while that check is on:
 `[dates] line` while `contents` or `siblings` is on, `drift` is enabled
 or `[skill-files] last-modified` is set; `[siblings] suffix` while
-`restatement` is enabled; `[lessons] page` and `marker` while `history`
-is on. These
+`restatement` is enabled; `[lessons] page` and `marker` while `history` or
+`lesson-refs` is on. These
 lists are kept in `factcheck/bundled/__init__.py` (`OWN_KEYS`,
 `ALSO_READ_BY`), and a test fails when a check reads a bundled plugin's
 section without being listed.
@@ -58,7 +58,8 @@ table, and each name links to the plugin's section after it.
 | [`contents`](#contents) | Checks that a page's `## Contents` list matches its headings. | scope `pages`, `[contents] exempt, min-headings` |
 | [`dates`](#dates) | Checks the `_Last modified:` line on each page. | scope `pages` and any listed in `[dates.scopes]`, `[dates] line, exempt, scopes` |
 | [`siblings`](#siblings) | Checks `<page>-for-agents.md` pairs. | scope `pages`, `[dates] line`, `[siblings] suffix, required-words, budget, fold-heading, exempt` |
-| [`lessons-index`](#lessons-index) | Checks that a numbered lessons index is complete. | `[lessons] page` (required, no default), `dir` (default: `page` without `.md`), `exempt, fields, marker`; table shape: `shape, columns, rule-column, home-column, min-overlap`, `[skills] dirs` |
+| [`lessons-index`](#lessons-index) | Checks that a numbered lessons index is complete. | `[lessons] page` (required, no default), `dir` (default: `page` without `.md`), `exempt, fields, marker, articles, check-home`; table shape: `shape, columns, rule-column, home-column, min-overlap`, `[skills] dirs` |
+| [`lesson-refs`](#lesson-refs) | Reports a cited lesson number that the lessons index lacks. | `[lessons] page, marker, fields, home-column, shape`, `[lesson-refs] exclude, home-cites, extensions`, `[skills] dirs` |
 | [`history`](#history) | Reports lesson numbers that left the lessons index but are still cited. | `[history] enable`, `[lessons] page, marker`, scope `docs` |
 | [`no-faces`](#no-faces) | Reports kaomoji and text faces in git-tracked files. | `[no-faces] exempt, glyphs, ascii-faces, allow-marker` |
 
@@ -140,6 +141,30 @@ The check reports:
 It tests that a field is there, not what the field says. Files in the
 directory that are not lessons go in `[lessons] exempt`.
 
+Two settings change what an entry needs:
+
+- **`articles = "optional"`** lets a short lesson do without an article.
+  Its entry then has a title without a link. Add a field that says what
+  happened, because no article does:
+
+  ```md
+  - **§3** Read the first exit status — Use `set -o pipefail` when you pipe a check. Seen: 2026-01-05, `make test | tail` exited with 0 although a test failed. Home: `docs/deploy.md`. Enforced: none.
+  ```
+
+  ```toml
+  [lessons]
+  page = "docs/lessons.md"
+  articles = "optional"
+  fields = ["Seen", "Home", "Enforced"]
+  ```
+
+- **`check-home = true`** also reads what each Home names. The check then
+  reports the same problems with a Home as it does for a table, which the
+  next section describes.
+
+The numbers are what other files cite. The [`lesson-refs`](#lesson-refs)
+plugin checks those citations.
+
 ### One table
 
 Each lesson is a row, and there are no articles:
@@ -166,6 +191,44 @@ names use none of the rule's longer words, because the rule may never have
 been written there. `[lessons] columns` changes the header the check looks
 for, and `rule-column` and `home-column` say which of the columns hold the
 rule and its Home.
+
+## `lesson-refs`
+
+Checks the lesson numbers that other files cite. It needs `[lessons] page`
+and the shape with [one entry per lesson](#one-entry-per-lesson), because the
+rows of a table have no numbers. It reads every file that git tracks, so it
+also finds a citation in a script or a config file:
+
+```toml
+[plugins]
+bundled = ["lessons-index", "lesson-refs"]
+
+[lessons]
+page = "docs/lessons.md"
+```
+
+The check reports a number that the index has no entry for. It reads these
+as citations:
+
+- `§12`, the marker and a number;
+- `§§3, 7 and 12` or `§§1-4`, the marker twice and several numbers. For a
+  range, it reads the two ends.
+
+It does not read `§4.1`, which is a section of another document. A plain
+`§8` that means section 8 of another file is reported only when there is no
+lesson 8. End such a line with a comment, `lesson-ok: <reason>`, to leave it
+out.
+
+`[lesson-refs]` has these settings:
+
+- **`exclude`** lists globs of files that the check does not read, such as
+  `["vendor/**"]`.
+- **`home-cites`** turns on a second test: whether the Home of a lesson cites
+  the number. A reader of the rule can then find out why it exists. With
+  `"skills"`, the check tests each skill that a Home names. With `"all"`, it
+  tests each file too.
+- **`extensions`** names a directory with a file `<skill>.md` for each skill
+  that is a copy from elsewhere. A citation in that file counts for the skill.
 
 ## `history`
 

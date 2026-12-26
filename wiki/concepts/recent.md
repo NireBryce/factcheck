@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-24_
+_Last modified: 2026-12-26_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -20,15 +20,25 @@ _Last swept for new concepts: 2026-12-08_
 
 ## Entries
 
-### Lessons table
-_Introduced: 2026-12-24 · Checked: 2026-12-24_
+### Lesson number
+_Introduced: 2026-12-26 · Checked: 2026-12-26_
 
-The lessons table lists mistakes made while working on factcheck, each
-with its rule and its Home, the file that holds the rule. The
-`lessons-index` check fails a row whose Home names nothing that exists.
+A lesson number, such as `§3`, names one entry on the lessons page. It
+never changes, so other files can cite it. The `lesson-refs` check reports a
+citation of a number that has no entry.
 
-Where: `wiki/internals/lessons-learned.md`, `.agents/factcheck`
-Anchor: `What happened`
+Where: `wiki/internals/lessons-learned.md`, `factcheck/bundled/lesson_refs.py`
+Anchor: `UNKNOWN LESSON`
+
+### Home
+_Introduced: 2026-12-24 · Checked: 2026-12-26_
+
+The Home of a lesson is the file that states its rule, where people read it
+while they do that kind of work. The `lessons-index` check fails an entry
+whose Home names nothing that exists.
+
+Where: `wiki/internals/lessons-learned.md`, `factcheck/bundled/lessons.py`
+Anchor: `EMPTY HOME`
 
 ### Retelling
 _Introduced: 2026-12-23 · Checked: 2026-12-23_
@@ -154,17 +164,3 @@ copied between files can be checked against its original.
 
 Where: `factcheck/markers.py`, `factcheck/checks/mirrors.py`
 Anchor: `MARKER`
-
-### Bundled plugin
-_Introduced: 2026-12-12 · Checked: 2026-12-12_
-
-A bundled plugin is a check that ships with factcheck but runs only in a
-repository whose config lists it under `[plugins] bundled`. Checks that
-enforce one way of keeping docs, such as Contents blocks, date lines or
-a lessons index, are bundled plugins, so a repository that keeps its
-docs another way gets no findings from them. When a bundled check is
-not listed in the config, running it by name prints how to turn it on
-and exits 2, so a switched-off check never reports a pass.
-
-Where: `factcheck/bundled/__init__.py`, `factcheck/registry.py`
-Anchor: `BUNDLED_PACKAGE`

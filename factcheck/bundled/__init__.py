@@ -6,8 +6,9 @@ repo's config turns them on by name:
 
 Each enforces one way of keeping docs rather than a fact every repo
 shares: a `## Contents` block on every page, a `_Last modified:` line, a
-condensed `-for-agents` sibling, a numbered lessons index, citations of
-lessons that left that index (`history`), no kaomoji in committed text.
+condensed `-for-agents` sibling, a numbered lessons index, citations that
+name a lesson of that index (`lesson-refs`) or one that left it (`history`),
+no kaomoji in committed text.
 They are off by default because a repo that keeps docs another way would
 get a finding on most of its pages.
 
@@ -17,7 +18,8 @@ this package is safe: nothing here runs until the config lists it.
 `fix-contents`, the fixer that lives with the `contents` check, is always
 available, because a fixer only rewrites the files it is given.
 """
-from . import contents, dates, history, lessons, no_faces, siblings  # noqa: F401
+from . import (  # noqa: F401
+    contents, dates, history, lesson_refs, lessons, no_faces, siblings)
 
 # The config keys a bundled plugin reads, by check name. A config that
 # sets one while the plugin is off is most likely missing its
@@ -33,7 +35,9 @@ OWN_KEYS = {
     'lessons-index': ('lessons', ('page', 'dir', 'exempt', 'fields',
                                   'marker', 'shape', 'columns',
                                   'rule-column', 'home-column',
-                                  'min-overlap')),
+                                  'min-overlap', 'articles',
+                                  'check-home')),
+    'lesson-refs': ('lesson-refs', ('exclude', 'home-cites', 'extensions')),
     'history': ('history', ('enable',)),
     'no-faces': ('no-faces', ('exempt', 'glyphs', 'ascii-faces',
                               'allow-marker')),
@@ -49,8 +53,11 @@ ALSO_READ_BY = {
     ('dates', 'line'): ('contents', 'siblings', ('drift', 'enable'),
                         ('skill-files', 'last-modified')),
     ('siblings', 'suffix'): (('restatement', 'enable'),),
-    ('lessons', 'page'): ('history',),
-    ('lessons', 'marker'): ('history',),
+    ('lessons', 'page'): ('history', 'lesson-refs'),
+    ('lessons', 'marker'): ('history', 'lesson-refs'),
+    ('lessons', 'fields'): ('lesson-refs',),
+    ('lessons', 'home-column'): ('lesson-refs',),
+    ('lessons', 'shape'): ('lesson-refs',),
 }
 
 

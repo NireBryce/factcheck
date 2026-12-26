@@ -1,6 +1,6 @@
 # Concepts glossary
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-26_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -19,6 +19,20 @@ Haiku model through `claude -p`, rereads the meaning of any entry whose
 no longer has; git history keeps it.
 
 ## Entries
+### Bundled plugin
+_Introduced: 2026-12-12 · Checked: 2026-12-12_
+
+A bundled plugin is a check that ships with factcheck but runs only in a
+repository whose config lists it under `[plugins] bundled`. Checks that
+enforce one way of keeping docs, such as Contents blocks, date lines or
+a lessons index, are bundled plugins, so a repository that keeps its
+docs another way gets no findings from them. When a bundled check is
+not listed in the config, running it by name prints how to turn it on
+and exits 2, so a switched-off check never reports a pass.
+
+Where: `factcheck/bundled/__init__.py`, `factcheck/registry.py`
+Anchor: `BUNDLED_PACKAGE`
+
 ### Concept entry
 _Introduced: 2026-12-08 · Checked: 2026-12-08_
 
