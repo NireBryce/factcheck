@@ -42,6 +42,16 @@ class DocRefs(Tree):
         self.assertEqual([finding.tag for finding in findings],
                          ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
 
+    def test_skill_paths_in_urls_and_local_paths(self):
+        link = ('See [the skill](https://github.com/example/other/tree/main/'
+                '.agents/skills/thing/).')
+        self.write('docs/guide.md', link + '\n')
+        self.assertEqual(self.findings(), [])
+
+        self.write('docs/guide.md', '# Guide\n\n' + link + ' See `.agents/skills/thing/`.\n')
+        self.assertEqual([(finding.tag, finding.path) for finding in self.findings()],
+                         [('UNKNOWN SKILL', 'docs/guide.md:3')])
+
     def test_skill_file_in_the_docs_scope_is_read_once(self):
         # The default docs scope, **/*.md, covers .agents/skills too.
         self.write('.agents/skills/real/SKILL.md',
