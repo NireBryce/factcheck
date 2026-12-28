@@ -1,6 +1,6 @@
 # factcheck wiki
 
-_Last modified: 2026-12-24_
+_Last modified: 2026-12-28_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -37,6 +37,7 @@ point to.
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
 | See which mistakes were made before, and the rule each one led to | [internals/lessons-learned.md](internals/lessons-learned.md) |
+| Find out where to write what you learned, and why an agent's built-in memory stays off | [internals/memory.md](internals/memory.md) |
 | See which limits of a check are known, and when to revisit them | [internals/known-limits.md](internals/known-limits.md) |
 | Maintain the wiki or the book: add or edit a page, find stale ones, or build the book | [meta/00-INDEX.md](meta/00-INDEX.md) |
 | Find the agent skill for a task | [meta/skills-index.md](meta/skills-index.md) |

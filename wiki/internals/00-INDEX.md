@@ -1,6 +1,6 @@
 # factcheck internals
 
-_Last modified: 2026-12-24_
+_Last modified: 2026-12-28_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -34,6 +34,9 @@ common changes.
   and where factcheck came from.
 - [lessons-learned.md](lessons-learned.md) lists past mistakes, the rule
   each one led to, and the file that holds the rule.
+- [memory.md](memory.md) says where the repository keeps what agents learn,
+  why contributors turn off the built-in memory of their agent, and which
+  rules a check enforces.
 - [known-limits.md](known-limits.md) lists limits in the checks that
   are accepted for now, with the fix considered and when to revisit it.
 

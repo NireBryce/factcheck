@@ -8,4 +8,5 @@ build/
 .claude/worktrees/
 # editor and agent-session files that belong to one person
 .vscode/
+/.claude/settings.local.json
 .zcode/

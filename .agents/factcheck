@@ -5,7 +5,7 @@
 # generated regions and docrefs, and are exempt from those conventions.
 
 [scopes]
-docs = ["README.md", "AGENTS.md", "plugins/example/*.py",
+docs = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "plugins/example/*.py",
         ".agents/skills/*/SKILL.md", ".agents/rules/**/*.md",
         ".github/pull_request_template.md", "wiki/**/*.md",
         "book/src/**/*.md"]
@@ -155,6 +155,9 @@ exempt-pairs = [
   # give agents. The retells check reports a section that changed on one
   # side only.
   ["^wiki/internals/working-in-this-repo\\.md$", "^(AGENTS\\.md|\\.agents/skills/)"],
+  # CONTRIBUTING.md gives the instruction to turn off built-in memory, and
+  # this page gives the reasons.
+  ["^CONTRIBUTING\\.md$", "^wiki/internals/memory\\.md$"],
   # A skill or rule is the procedure for a rule that AGENTS.md or the
   # style guide states, and skills share a template.
   ["^\\.agents/(skills|rules)/", "^(AGENTS\\.md|wiki/meta/styleguide(-for-agents)?\\.md|\\.agents/(skills|rules)/)"],
