@@ -1,6 +1,6 @@
 # Guides for using factcheck
 
-_Last modified: 2026-12-22_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -31,7 +31,7 @@ introduction.
   says when a plugin belongs in factcheck, as a core check or a bundled
   plugin, and how to move it with a parity run.
 - [keeping-copies-in-step.md](keeping-copies-in-step.md) chooses
-  between a generated region, a marked block, a mirror and a pin for
+  between a generated region, a text portal, a mirror and a pin for
   text that appears in more than one place, and lists the mistakes the
   checks report.
 - [finding-retold-passages.md](finding-retold-passages.md) explains the

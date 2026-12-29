@@ -42,6 +42,43 @@ class DocRefs(Tree):
         self.assertEqual([finding.tag for finding in findings],
                          ['UNKNOWN SKILL', 'UNKNOWN SKILL'])
 
+    def test_skill_paths_in_urls_and_local_paths(self):
+        link = ('See [the skill](https://github.com/example/other/tree/main/'
+                '.agents/skills/thing/).')
+        self.write('docs/guide.md', link + '\n')
+        self.assertEqual(self.findings(), [])
+
+        self.write('docs/guide.md', '# Guide\n\n' + link + ' See `.agents/skills/thing/`.\n')
+        self.assertEqual([(finding.tag, finding.path) for finding in self.findings()],
+                         [('UNKNOWN SKILL', 'docs/guide.md:3')])
+
+    def test_skill_paths_in_other_forms_of_url(self):
+        for url in ('https://example.com/a_(b)/.agents/skills/thing/',
+                    'https://example.com/a,b/.agents/skills/thing/',
+                    'github.com/example/other/tree/main/.agents/skills/thing/',
+                    'www.example.com/.agents/skills/thing/'):
+            for line in (url, f'See [the skill]({url}).'):
+                with self.subTest(line=line):
+                    self.write('docs/guide.md', line + '\n')
+                    self.assertEqual(self.findings(), [])
+
+    def test_local_path_with_a_directory_before_it(self):
+        for path in ('../.agents/skills/thing/', './.agents/skills/thing/',
+                     'vendor/github.com/.agents/skills/thing/'):
+            with self.subTest(path=path):
+                self.write('docs/guide.md', f'See `{path}`.\n')
+                self.assertEqual([finding.tag for finding in self.findings()],
+                                 ['UNKNOWN SKILL'])
+
+    def test_local_skill_path_straight_after_a_url(self):
+        for line in ('|https://example.com/a|.agents/skills/thing/|',
+                     'https://example.com/a,.agents/skills/thing/',
+                     '**https://example.com/a**.agents/skills/thing/'):
+            with self.subTest(line=line):
+                self.write('docs/guide.md', line + '\n')
+                self.assertEqual([finding.tag for finding in self.findings()],
+                                 ['UNKNOWN SKILL'])
+
     def test_skill_file_in_the_docs_scope_is_read_once(self):
         # The default docs scope, **/*.md, covers .agents/skills too.
         self.write('.agents/skills/real/SKILL.md',
@@ -98,6 +135,20 @@ class DocRefs(Tree):
                      'It has <!-- count-ok: dated --> six modules.\n',
                      'The two modules ship together.\n'):
             self.write('docs/guide.md', text)
+            self.assertEqual(self.findings(), [], text)
+
+    def test_bare_count_with_a_thousands_separator(self):
+        for count in ('2,303', '1,200,000'):
+            self.write('docs/guide.md', f'We read {count} such files.\n')
+            findings = self.findings()
+            self.assertEqual([finding.tag for finding in findings],
+                             ['BARE COUNT'], count)
+            self.assertIn(f"'{count} ...'", findings[0].message)
+
+    def test_the_end_of_a_number_is_not_a_bare_count(self):
+        for text in ('It reads Python 3.11 files.', 'All of 2,303 files.',
+                     'It has 2.5 files on average.'):
+            self.write('docs/guide.md', f'{text}\n')
             self.assertEqual(self.findings(), [], text)
 
     def test_bare_count_accompanied_by_named_items(self):

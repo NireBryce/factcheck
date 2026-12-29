@@ -21,8 +21,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import (capabilities, checks, config, fixers, gitfiles, pintool,
-               plugins, registry, report)
+from . import (capabilities, checks, config, configtypes, fixers, gitfiles,
+               oldnames, pintool, plugins, registry, report)
 from .findings import Finding
 from .textfile import NotText
 
@@ -48,7 +48,7 @@ commands:
                        rewrite references to paths moved with `git mv`
   fix-generated <f...> rewrite generated regions from their sources
   fix-mirrors <id|all> copy mirrors' source regions over their targets
-  fix-blocks <f...>    rewrite files' library blocks from the block library
+  fix-portals <f...>   rewrite files' text portals from the portal library
   pin-gen <file> ...   print (or --write: append) a pin's TOML, resolved
                        against today's file
   pin-show [ID]        where each configured pin resolves today
@@ -158,6 +158,11 @@ def _list_checks(cfg, out):
     return 0
 
 
+def _current(names):
+    """`names` of checks, with each old name replaced by the new one."""
+    return {oldnames.current(name, registry.CHECKS) for name in names}
+
+
 def _refusal(cmd, cfg, skip):
     """The line saying why `cmd` will not run with this config and these
     `--skip` names, or None when it will."""
@@ -171,7 +176,7 @@ def _refusal(cmd, cfg, skip):
     # because the check it named was likely renamed or removed. cli.main
     # has already loaded the plugins, so the names of their checks are
     # valid here.
-    disabled = cfg.disabled()
+    disabled = _current(cfg.disabled())
     if unknown := disabled - names:
         return f"unknown check(s) in [checks] disabled: {sorted(unknown)}"
     if cmd == 'check':
@@ -215,6 +220,7 @@ def _report(cmd, findings, no_git, layout, out):
 
 
 def _run_checks(cmd, root, cfg, skip, out, layout='lines'):
+    skip = _current(skip)
     if cmd == 'checks':
         return _list_checks(cfg, out)
 
@@ -223,7 +229,7 @@ def _run_checks(cmd, root, cfg, skip, out, layout='lines'):
         out.write(refusal + '\n')
         return 2
 
-    disabled = cfg.disabled()
+    disabled = _current(cfg.disabled())
     all_findings = []
     no_git = []
     for name, entry in registry.active(cfg):
@@ -276,6 +282,7 @@ def _summary(name, fn):
 def _help(cmd, out):
     """`factcheck <command> --help`: that command's usage and summary;
     with no command, the general usage."""
+    cmd = _command(cmd)
     if cmd is None:
         out.write(USAGE)
         return 0
@@ -303,6 +310,22 @@ def _help(cmd, out):
     return 2
 
 
+def _command(name):
+    """The command that `name` is now. A plugin can register a command
+    under a name that was once a built-in one."""
+    return oldnames.current(name, {**registry.CHECKS, **fixers.FIXERS})
+
+
+def _load_config(root, path):
+    """The config of `root`, after checking the kind of each value that a
+    built-in check reads (configtypes.py). Raises ConfigError."""
+    cfg = config.load(root, path)
+    if found := configtypes.problems(cfg.data):
+        raise config.ConfigError('\n'.join(f"{cfg.source}: {problem}"
+                                           for problem in found))
+    return cfg
+
+
 def _takes_files(cmd):
     """True for a fixer or a pin tool. Its arguments are files, and no
     argument is the repository root."""
@@ -312,8 +335,8 @@ def _takes_files(cmd):
 def _is_known(cmd):
     """True when `cmd` is a command now. A command that a plugin adds is
     known only after the plugins load."""
-    return (cmd in ('check', 'checks') or cmd in registry.CHECKS
-            or _takes_files(cmd))
+    return (cmd in ('check', 'checks') or _command(cmd) in registry.CHECKS
+            or _takes_files(_command(cmd)))
 
 
 def _help_after_plugins(positional, root_override, config_override, out):
@@ -329,7 +352,7 @@ def _help_after_plugins(positional, root_override, config_override, out):
         root = Path(root_override or root_arg or Path.cwd()).resolve()
         if root.is_dir():
             try:
-                plugins.load(config.load(root, config_override))
+                plugins.load(_load_config(root, config_override))
             except (config.ConfigError, plugins.PluginConfigError) as error:
                 out.write(f"{error}\n")
                 return 2
@@ -399,7 +422,7 @@ def _find_root(cmd, args):
     # the root: taking the first one as the root would load config from
     # `<page>/.agents/factcheck`.
     argument = args.positional[1] if len(args.positional) > 1 else None
-    root_arg = None if _takes_files(cmd) else argument
+    root_arg = None if _takes_files(_command(cmd)) else argument
     root = Path(args.root or root_arg or Path.cwd()).resolve()
     if not root.is_dir():
         raise _CannotRun(
@@ -428,7 +451,7 @@ def _load_for_unknown(cmd, args):
     root = Path(args.root or argument or Path.cwd()).resolve()
     if not root.is_dir():
         return None
-    plugins.load(config.load(root, args.config))
+    plugins.load(_load_config(root, args.config))
     return root
 
 
@@ -444,8 +467,8 @@ def _prepare(cmd, args):
         # own root may not register that fixer at all.
         raise _CannotRun(
             f"unexpected argument {args.positional[1]!r} for {cmd!r}")
-    cfg = config.load(root, args.config)
-    if loaded_from is None and not _takes_files(cmd):
+    cfg = _load_config(root, args.config)
+    if loaded_from is None and not _takes_files(_command(cmd)):
         plugins.load(cfg)
     return root, cfg
 
@@ -491,6 +514,7 @@ def main(argv=None, out=None):
             plugins.PluginConfigError) as error:
         out.write(f"{error}\n")
         return 2
+    cmd = _command(cmd)
     if _takes_files(cmd):
         return _run_on_files(cmd, root, cfg, args.positional[1:], out)
     return _run_checks(cmd, root, cfg, args.skip, out,

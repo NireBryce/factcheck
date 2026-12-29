@@ -63,7 +63,7 @@ writer's own story ("I found").
 - Code, strings and messages. In a code file, edit comments only. A
   finding message or CLI output that a test, the book or the README
   quotes changes only together with those quotes.
-- Anything a check pins: generated table cells, marked blocks and mirror
+- Anything a check pins: generated table cells, text portals and mirror
   targets (edit the source and run the fixer instead), and lines a pin's
   `contains` names. Skill `trim-docs`, "What the self-check depends on",
   lists them.
@@ -123,8 +123,8 @@ another repository on 2026-10-23:
 
 ## If something fails
 
-- `scripts/check` reports `GEN ERROR`, `BLOCK DRIFT` or `MIRROR DRIFT`:
-  an edit landed inside a generated region, block or mirror target.
+- `scripts/check` reports `GEN ERROR`, `PORTAL DRIFT` or `MIRROR DRIFT`:
+  an edit landed inside a generated region, text portal or mirror target.
   Undo it there and make it in the source (step 2).
 - A book walk-through test fails: an edit changed a command or the
   output a chapter quotes. Restore the quoted text (step 2).

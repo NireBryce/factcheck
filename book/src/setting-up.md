@@ -46,14 +46,14 @@ factcheck fix-contents PAGE.md   # a fixer, which edits files instead of reporti
 factcheck fix-generated PAGE.md  # rewrite generated regions from their sources
 factcheck fix-refs dry-run       # after `git mv`: list the references it would rewrite
 factcheck fix-mirrors all        # copy every mirror's source region over its target
-factcheck fix-blocks PAGE.md     # rewrite a page's blocks from the block library
+factcheck fix-portals PAGE.md    # rewrite a page's portals from the portal library
 factcheck pin-show               # where each configured pin resolves today
 ```
 
 Fixers edit files, and checks only report. Generated
-regions, mirrors, the block library and pins are ways to keep text that
+regions, mirrors, the portal library and pins are ways to keep text that
 appears in more than one place correct.
-[Marked blocks and mirrors](blocks-mirrors-pins.md#marked-blocks-and-mirrors) and
+[Text portals and mirrors](blocks-mirrors-pins.md#text-portals-and-mirrors) and
 [Pins](blocks-mirrors-pins.md#pins) explain them, and the book's chapter
 [Keeping copies in step](keeping-copies-in-step.md) shows each
 one on a small repository.
@@ -63,19 +63,19 @@ one on a small repository.
 A run exits with status 1 when any finding is a hard one. In a terminal it
 groups the findings by file, and everywhere else it prints one line per
 finding, as here. This run is from a repository whose
-`CONTRIBUTING.md` holds a stale copy of a block from its block library <!-- path-ok: a file of the example repository, not of this one -->
-(see [Marked blocks and mirrors](blocks-mirrors-pins.md#marked-blocks-and-mirrors)):
+`CONTRIBUTING.md` holds a stale copy of a portal from its portal library <!-- path-ok: a file of the example repository, not of this one -->
+(see [Text portals and mirrors](blocks-mirrors-pins.md#text-portals-and-mirrors)):
 
 ```text
 $ factcheck check
-BLOCK DRIFT  CONTRIBUTING.md: block 'before-push' (lines 4-4) differs from the library file, first at block line 1 column 11 (library 'Run `make test` before you push.', here 'Run `make check` before you push.'); edit the library file, then run `factcheck fix-blocks CONTRIBUTING.md`
-REVIEW   docs/blocks: library block 'no-secrets' is not marked in any file of the blocks scope
+PORTAL DRIFT  CONTRIBUTING.md: portal 'before-push' (lines 4-4) differs from its library file, first at portal line 1 column 11 (library 'Run `make test` before you push.', here 'Run `make check` before you push.'); edit the library file, then run `factcheck fix-portals CONTRIBUTING.md`
+REVIEW   docs/blocks: library file 'no-secrets' is not shown in any file of the portals scope
 $ echo $?
 1
-$ factcheck fix-blocks CONTRIBUTING.md
+$ factcheck fix-portals CONTRIBUTING.md
 updated  CONTRIBUTING.md (before-push)
 $ factcheck check
-REVIEW   docs/blocks: library block 'no-secrets' is not marked in any file of the blocks scope
+REVIEW   docs/blocks: library file 'no-secrets' is not shown in any file of the portals scope
 check: only REVIEW findings (heuristic, needs a human look) -- not failing on those alone
 $ echo $?
 0

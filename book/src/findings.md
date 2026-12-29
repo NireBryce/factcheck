@@ -40,7 +40,10 @@ Exit status 2 means factcheck could not run. The causes include:
   an unexpected extra argument, a fixer or pin tool given arguments it
   cannot use, or a root that is not a directory;
 - a config file that cannot be used: a `--config` path that names no
-  file, text that is not valid TOML, a `[plugins] load` entry that is
+  file, text that is not valid TOML, a section that is not a table, such
+  as `portals = 3`, a setting with the wrong kind of value, such as
+  `docs = "README.md"` where `[scopes]` needs a list, a `[plugins] load`
+  entry that is
   not a file, a `[plugins] paths` entry that is not a directory, or a
   name in `[checks] disabled` that matches no check;
 - a check run by name while `--skip` or `[checks] disabled` switches it
@@ -49,7 +52,7 @@ Exit status 2 means factcheck could not run. The causes include:
   files, being run outside a git checkout (`paths`, `symbol-refs`,
   `drift`, `lessons-index` and `skill-files`' date check report a
   REVIEW finding there instead);
-- a file a check reads as text that is not UTF-8 (`blocks`, `caps`,
+- a file a check reads as text that is not UTF-8 (`portals`, `caps`,
   `review-age`, `drift` and `lessons-index` read some files with
   undecodable bytes replaced, and `no-faces` skips such files);
 - a fixer given a file that does not exist or cannot be read or written;

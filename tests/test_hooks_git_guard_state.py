@@ -239,6 +239,34 @@ class GitGuardStateChecked(GuardCase):
         self.assertSilent(self.script, 'git rm -f tracked.txt', cwd=repo)
         self.assertDeny(self.script, 'git clean -f', 'scratch.txt', cwd=repo)
 
+    def test_shell_rm_is_not_git_rm(self):
+        # The first four are commands that agents ran in this repository,
+        # with shorter paths.
+        self.assertAllSilent(self.script, (
+            'rm -rf $S/base && mkdir $S/base && '
+            'git archive HEAD factcheck | tar -x -C $S/base',
+            'cd /tmp/x && rm -rf shallow && '
+            'git clone -q --depth 1 --branch docs/wiki "file:///repo" shallow',
+            'S=/tmp/x\nrm -rf $S/old; mkdir $S/old\ngit diff --stat',
+            'for name in a b; do rm -rf "$S/$name"; done; git status',
+            'rm -rf build', '(rm -f "$log")', 'if true; then rm -f "$x"; fi',
+            'rm -f "$log" & rm -f "$out"; rm -rf "$S"'), cwd=self.dirty_repo())
+
+    def test_git_rm_in_any_spelling_still_asks(self):
+        repo = self.dirty_repo()
+        self.assertAllAsk(self.script, (
+            'g=git; $g rm -f tracked.txt', 'alias g=git; g rm -f tracked.txt',
+            '"git" rm -f tracked.txt', '$g \\\nrm -f tracked.txt',
+            '$g -C a\\; rm -f tracked.txt',
+            'rm -rf "$S"; $g rm -f tracked.txt',
+            'rm -rf "$S" && $g reset --hard',
+            'rm -rf "$($g reset --hard)"', 'rm -rf `$g reset --hard`',
+            'rm -rf "$S"; $g checkout -f main',
+            'rm -rf "$S"; $g clean -fd', '($g clean -fd; rm -f a)',
+            '$g clean -fd; true', 'rm -rf "$($g clean -fd)"'), cwd=repo)
+        self.assertDeny(self.script, 'rm -rf "$S"; git rm -f tracked.txt',
+                        'tracked.txt', cwd=repo)
+
     def test_everyday_commands_untouched(self):
         # Even with a dirty tree these lose nothing and stay silent.
         repo = self.dirty_repo()

@@ -52,6 +52,19 @@ class Counts(Tree):
         # the output, so this test fixes the format.
         self.assertTrue(str(findings[0]).startswith('STALE    '))
 
+    def test_a_number_with_a_thousands_separator(self):
+        config = {'counts': {'counters': {'total': 1200, 'nixos': 1200}}}
+        self.write('docs/guide.md', 'All 1,200 hosts wipe /root, and so do '
+                   '1,100 of the 1,200 nixos hosts.\n')
+        self.assertEqual([finding.message for finding in self.findings(config)],
+                         [])
+        self.write('docs/guide.md', 'All 1,300 hosts wipe /root, and so do '
+                   '1,100 of the 1,300 nixos hosts.\n')
+        messages = [finding.message for finding in self.findings(config)]
+        self.assertEqual(len(messages), 2, messages)
+        for message in messages:
+            self.assertIn('1300', message)
+
     def test_class_scoped_claim(self):
         self.write('docs/guide.md',
                    'all two NixOS hosts and all one darwin hosts are here.\n')
@@ -59,6 +72,31 @@ class Counts(Tree):
         self.write('docs/guide.md', 'all three nixos hosts are here.\n')
         self.assertEqual([finding.tag for finding in self.findings()],
                          ['STALE'])
+
+    def test_class_and_counter_names_ignore_case(self):
+        counts.COUNTERS.clear()
+        for counter, settings in [('Web', {}), ('Frontend', {'Web-counter': 'frontend'})]:
+            with self.subTest(counter=counter):
+                data = {'counts': {
+                    'noun': 'services', 'classes': ['Web'], **settings,
+                    'counters': {'total': 3, counter: 1}}}
+                self.write('README.md', 'There are all two web services.')
+                findings = self.findings(data)
+                self.assertEqual([finding.tag for finding in findings], ['STALE'])
+                self.assertIn('says 2 web services', findings[0].message)
+                self.assertIn('defines 1', findings[0].message)
+                self.write('README.md', 'There are all one web services.')
+                self.assertEqual(self.findings(data), [])
+
+    def test_config_counter_wins_over_plugin_regardless_of_case(self):
+        self.write('docs/guide.md', 'all three NixOS hosts are up.')
+        self.assertEqual(self.findings({'counts': {
+            'classes': ['NixOS'], 'counters': {'NIXOS': 3}}}), [])
+
+    def test_last_counter_wins_when_names_differ_only_in_case(self):
+        self.write('docs/guide.md', 'all two web hosts are up.')
+        self.assertEqual(self.findings({'counts': {
+            'counters': {'total': 3, 'Web': 1, 'web': 2}}}), [])
 
     def test_of_the_shape(self):
         self.write('docs/guide.md', 'Two of the two NixOS hosts wipe.\n')

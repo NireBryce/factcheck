@@ -39,8 +39,8 @@ GUIDE = """# Writing style guide
 """
 
 MIRROR = {'id': 'write-plainly',
-          'source': {'file': 'AGENTS.md', 'block': 'write-plainly'},
-          'target': {'file': 'wiki/guide.md', 'block': 'write-plainly'}}
+          'source': {'file': 'AGENTS.md', 'portal': 'write-plainly'},
+          'target': {'file': 'wiki/guide.md', 'portal': 'write-plainly'}}
 
 
 class Mirrors(Tree):
@@ -90,12 +90,12 @@ class Mirrors(Tree):
         self.assertIn('updated  wiki/guide.md', out)
         guide = (self.root / 'wiki/guide.md').read_text()
         self.assertIn('in one short sentence.', guide)
-        # The marker lines and the text around the block are untouched.
+        # The marker lines and the text around the portal are untouched.
         self.assertIn('copied from AGENTS.md; edit it there -->', guide)
         self.assertTrue(guide.endswith('## Read-through\n'))
         self.assertEqual(self.check(), [])
 
-    def test_fix_fills_an_empty_target_block_with_blank_edges(self):
+    def test_fix_fills_an_empty_target_portal_with_blank_edges(self):
         self.write('wiki/guide.md',
                    '# G\n\n<!-- block:write-plainly -->\n'
                    '<!-- /block:write-plainly -->\n')
@@ -113,7 +113,7 @@ class Mirrors(Tree):
 
     def test_other_selectors_work_as_sides(self):
         mirror = {'id': 'conv',
-                  'source': {'file': 'AGENTS.md', 'block': 'write-plainly'},
+                  'source': {'file': 'AGENTS.md', 'portal': 'write-plainly'},
                   'target': {'file': 'wiki/guide.md',
                              'start': '**Write plainly.**',
                              'end': 'describing it.'}}
@@ -142,11 +142,11 @@ class Mirrors(Tree):
 
     def test_malformed_tables(self):
         cases = [
-            {'id': 'x', 'source': {'file': 'AGENTS.md', 'block': 'a'}},
+            {'id': 'x', 'source': {'file': 'AGENTS.md', 'portal': 'a'}},
             {'id': 'x', 'source': {'file': 'AGENTS.md'},
-             'target': {'file': 'wiki/guide.md', 'block': 'a'}},
-            {'id': 'all', 'source': {'file': 'AGENTS.md', 'block': 'a'},
-             'target': {'file': 'wiki/guide.md', 'block': 'a'}},
+             'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
+            {'id': 'all', 'source': {'file': 'AGENTS.md', 'portal': 'a'},
+             'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
             {'id': 'x', 'extra': 1},
         ]
         for entry in cases:

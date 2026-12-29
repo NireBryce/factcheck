@@ -88,8 +88,8 @@
 # not parse git's options. For the state-checked ops, a command that is not
 # plain cd and git segments gets an ask, because the hook can't tell which
 # repo it acts on (see the whitelist comment below). The patterns for the
-# asks do not follow shell variables or aliases and can miss an unusual
-# cluster of options. When you find a form they miss, add it to the
+# asks see git in a variable (`$g push -f`) but not behind an alias, and can
+# miss an unusual cluster of options. When you find a form they miss, add it to the
 # patterns. Fixture tests: tests/test_hooks.py and
 # tests/test_hooks_git_guard_*.py.
 #
@@ -108,6 +108,15 @@ input=$(cat)
 command=$(jq -r '.tool_input.command // empty' <<<"$input")
 cwd=$(jq -r '.cwd // empty' <<<"$input")
 [ -n "$cwd" ] || cwd="${CLAUDE_PROJECT_DIR:-$PWD}"
+
+# Leave out the here-documents that nothing runs, such as a commit message
+# (heredoc_text.py says which). When it fails, the guard reads all of the text.
+if [[ $command == *'<<'* ]]; then
+    if text=$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/heredoc_text.py" <<<"$command" 2>/dev/null) \
+        && [ -n "$text" ]; then
+        command=$text
+    fi
+fi
 
 
 # A short-option cluster or long flag carrying -f/--force (e.g. -f, -uf,
@@ -281,6 +290,21 @@ branch_reset() {
     done < <(sub_args "$1" branch)
 }
 
+# without_shell_rm <text>: <text> without each `rm` that is the command
+# itself, with its arguments: at the start of a line, or after an unescaped
+# ; & | ( or {, or after then, do or else. That one is the shell's rm, which
+# has nothing to do with git. An rm after any other word stays, because that
+# word can be git under another name (`$g rm -f x`). Lines joined by a
+# backslash are joined first, so that `git \` with `rm -f x` on the next line
+# stays too. Arguments end at a separator, parenthesis, redirect or backtick,
+# so a command substitution in them is still read.
+without_shell_rm() {
+    local text=${1//\\$'\n'/ }
+    sed -E ':again
+s/(^|^[;&|({]|[^\][;&|({]|(^|[[:space:];])(then|do|else)[[:space:]])[[:space:]]*rm([[:space:]][^;&|()<>`]*)?($|[;&|()<>`])/\1:\5/
+t again' <<<"$text"
+}
+
 # classify <segment> [loose]: which tier-1 operation this git segment is, if
 # any, keyed on git's subcommand position (sub_args).
 #   tracked   -- loses tracked changes (reset --hard, checkout ., forced
@@ -292,10 +316,10 @@ branch_reset() {
 # With `loose`, a tier-1 verb and its flag anywhere in the text also count
 # (as `loose`): that is the whole-command test that decides whether the
 # whitelist walk runs, so a git run through a variable or alias is still
-# never allowed with no message. The per-segment state check uses the
-# strict form only.
+# never allowed with no message. The shell's own rm does not count there
+# (without_shell_rm). The per-segment state check uses the strict form only.
 classify() {
-    local seg=$1 a
+    local seg=$1 a spaced
     while IFS= read -r a; do
         if [[ " $a " =~ [[:space:]]--ha(r|rd)?[[:space:]] ]]; then echo tracked; return; fi
     done < <(sub_args "$seg" reset)
@@ -322,18 +346,25 @@ classify() {
         if parse_rm "$a"; then echo rmpaths; return; fi
     done < <(sub_args "$seg" rm)
     [ "${2:-}" = loose ] || return 0
+    seg=$(without_shell_rm "$seg")
+    # force_flag_re wants a space after the flag; a separator, parenthesis or
+    # quote ends it too.
+    spaced=$(tr ';&|()"`'"'" ' ' <<<"$seg")
     if { grep -qE '\breset\b' <<<"$seg" && grep -qE -- '--ha(rd?)?\b' <<<"$seg"; } \
         || grep -qE '\bcheckout\b[[:space:]]+(--[[:space:]]+)?\.([[:space:]]|$)' <<<"$seg" \
         || { grep -qE '\b(checkout|switch|clean|rm)\b' <<<"$seg" \
-             && grep -qE -- "$force_flag_re|--discard-changes\b" <<<"$seg"; }; then
+             && grep -qE -- "$force_flag_re|--discard-changes\b" <<<"$spaced"; }; then
         echo loose
     fi
 }
 
 # Skip a command unless it runs git, in any spelling, or has a tier-1 verb,
-# which counts even when the word git is not there.
+# which counts even when the word git is not there. A variable in front of a
+# verb that tier 3 asks about can be git too (`$g push -f`).
 git_word_re='(^|[^[:alnum:]_-])git([[:space:]]|$)'
-if ! [[ $command =~ $git_word_re ]] && [ -z "$(classify "$command" loose)" ]; then
+git_variable_re='\$\{?[A-Za-z_][A-Za-z0-9_]*\}?"?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+(push|branch|stash|restore|worktree|filter-branch|filter-repo)([[:space:]]|$)'
+if ! [[ $command =~ $git_word_re || $command =~ $git_variable_re ]] \
+    && [ -z "$(classify "$command" loose)" ]; then
     exit 0
 fi
 
@@ -913,9 +944,13 @@ if [ -z "$reason" ]; then
     done < <(sub_args "$command" read-tree)
 fi
 
+# The -f of a shell rm on the same line is not a git flag, so the two
+# checks below that look for --force anywhere read the command without it.
+no_shell_rm=$(without_shell_rm "$command")
+
 # git push --force / -f
 if [ -z "$reason" ] && grep -qE '\bpush\b' <<<"$command" \
-    && grep -qE -- "$force_flag_re" <<<"$command" \
+    && grep -qE -- "$force_flag_re" <<<"$no_shell_rm" \
     && ! grep -qE -- "$safe_force_re" <<<"$command"; then
     reason="This looks like a force push (--force/-f, not --force-with-lease) -- it can overwrite remote history and silently discard someone else's commits. Confirm this is intended, or use --force-with-lease so it fails instead of overwriting unseen work."
 fi
@@ -979,7 +1014,7 @@ fi
 # to remove the throwaway check worktree.
 if [ -z "$reason" ] && grep -qE '\bworktree([[:space:]]|$)' <<<"$command" \
     && grep -qE '\bremove([[:space:]]|$)' <<<"$command" \
-    && grep -qE -- "$force_flag_re" <<<"$command"; then
+    && grep -qE -- "$force_flag_re" <<<"$no_shell_rm"; then
     reason="'git worktree remove --force' deletes a worktree even when it holds uncommitted or unpushed changes -- plain 'remove' refuses those. Confirm the worktree has nothing unsaved (skill ship's step 1 uses it on its throwaway check worktree, so it is expected there)."
 fi
 

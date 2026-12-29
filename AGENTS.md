@@ -65,6 +65,12 @@ hold the others.
   a list of tasks does not count. A filing here can still notify another
   project through GitHub's automatic links (text shaped like
   `owner/repo#123`), so search a draft for that pattern before filing.
+- **Ask the user before requesting a change from a contributor.** When you
+  can make the change yourself, don't request it in a review or a comment.
+  List the changes, and ask the user whether you or the contributor should
+  make each one (skill `handling-contributions`). A request makes the
+  contributor do work that may not be needed from them, and a commit on top
+  of theirs keeps their credit.
 - **Public text says what a check enforces and how that was verified.**
   Public text means PR bodies, commit messages, code comments, test
   names and the README. Don't describe which inputs an older version let
@@ -213,8 +219,9 @@ rest, because `set -e` has no effect in Claude Code's Bash tool: on
 `git -C <path>` instead of a `cd <path> &&` prefix, and write each path in
 full. `git-guard-pretooluse.sh` asks the user about a command that can
 discard work when the path is in a variable, or when a line such as
-`set -e` or a heredoc comes with it, because it cannot tell which
-repository the command acts on. Make unrelated steps separate calls.
+`set -e` comes with it, because it cannot tell which repository the
+command acts on. It does not read a heredoc that nothing runs, such as a
+commit message, when the word that ends it is quoted (`<<'EOF'`). Make unrelated steps separate calls.
 
 **Read upstream behaviour instead of guessing it.** GitHub's heading
 anchors and CommonMark's code-fence rules were worked out by testing the
@@ -365,7 +372,7 @@ Every wiki page and every book chapter opens with a one-line notice
 that an LLM wrote it, and the README opens with a longer one. The text
 of both is in `.agents/blocks/`. `wiki/meta/styleguide.md`, under "The
 LLM notice", says how to add the notice to a new page or chapter and how
-to change its wording; the `required-blocks` and `blocks` checks fail a
+to change its wording; the `required-portals` and `portals` checks fail a
 page whose notice is missing or out of date.
 
 A change that makes a wiki page stale corrects it in the same change

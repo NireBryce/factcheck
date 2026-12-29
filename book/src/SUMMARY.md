@@ -14,5 +14,5 @@
 - [The checks](checks.md)
 - [Bundled plugins](bundled-plugins.md)
 - [Findings and exit statuses](findings.md)
-- [Blocks, mirrors and pins](blocks-mirrors-pins.md)
+- [Text portals, mirrors and pins](blocks-mirrors-pins.md)
 - [Plugin API](plugin-api.md)

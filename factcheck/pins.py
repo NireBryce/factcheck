@@ -7,9 +7,9 @@ A pin is one entry of the `[[pins]]` array in the config file: an `id`,
 a repo-relative `file`, and exactly one selector -- a 1-based `line`; a
 `start` (and optional `end`) pair of literal substrings matched per
 line; a `heading`, optionally disambiguated by `level`, naming the
-section to resolve; or a `block`, naming a region between two marker
+section to resolve; or a `portal`, naming a region between two marker
 comments (factcheck/markers.py), which resolves to the lines between the
-markers. An optional `contains` is a substring the resolved
+markers. `block` is the old name of that selector, and still works. An optional `contains` is a substring the resolved
 region must hold, so a selector that now resolves to different text is
 reported instead of passing.
 
@@ -30,7 +30,7 @@ from .mdcore import fences
 from .mdcore.headings import HEADING
 from .textfile import NotText, read_text, split_lines
 
-SELECTOR_KEYS = ('line', 'start', 'heading', 'block')
+SELECTOR_KEYS = ('line', 'start', 'heading', 'portal', 'block')
 PIN_KEYS = {'id', 'file', 'contains', 'level', 'end', *SELECTOR_KEYS}
 
 
@@ -38,7 +38,7 @@ class PinError(ValueError):
     """A pin that cannot be interpreted or resolved. `tag` is the finding
     the pins check reports: BAD PIN for a malformed `[[pins]]` table,
     UNKNOWN PIN FILE for a file that cannot be opened, AMBIGUOUS PIN for a
-    selector or block name that matches more than one place, and
+    selector or portal name that matches more than one place, and
     UNRESOLVED PIN for anything else, such as a selector that matches
     nothing. The CLI pin tools exit 2 on it."""
 
@@ -64,7 +64,7 @@ def parse_pin(pin, where):
     where = f"pin {pin['id']!r}"
     present = [selector for selector in SELECTOR_KEYS if selector in pin]
     if len(present) != 1:
-        raise PinError(f"{where}: exactly one of line/start/heading/block "
+        raise PinError(f"{where}: exactly one of line/start/heading/portal "
                        f"is required (got {present or 'none'})", 'BAD PIN')
     if 'end' in pin and 'start' not in pin:
         raise PinError(f"{where}: end needs start", 'BAD PIN')
@@ -75,7 +75,7 @@ def parse_pin(pin, where):
         is_integer = isinstance(value, int) and not isinstance(value, bool)
         if key in pin and not is_integer:
             raise PinError(f"{where}: {key} must be an integer", 'BAD PIN')
-    for key in ('start', 'end', 'contains', 'block'):
+    for key in ('start', 'end', 'contains', 'portal', 'block'):
         if key in pin and (not isinstance(pin[key], str) or not pin[key]):
             raise PinError(f"{where}: {key} must be a non-empty string",
                            'BAD PIN')
@@ -102,7 +102,7 @@ def parse(pins):
 def resolve(root, pin):
     """(lo, hi, lines) for the pin's selector: its first and last line,
     1-based and inclusive, and the file's lines. Raises PinError saying why
-    the selector doesn't resolve. For an empty `block`, lo is hi + 1. Lines
+    the selector doesn't resolve. For an empty `portal`, lo is hi + 1. Lines
     inside fenced code are not headings, so a `# comment` in a ```sh block
     does not match a `heading` selector."""
     path = root / pin['file']
@@ -116,8 +116,8 @@ def resolve(root, pin):
     lines = split_lines(text)
     if 'line' in pin:
         lo, hi = _line_span(pin, lines)
-    elif 'block' in pin:
-        lo, hi = _block_span(pin, text, markers.is_markdown(path))
+    elif 'portal' in pin or 'block' in pin:
+        lo, hi = _portal_span(pin, text, markers.is_markdown(path))
     elif 'start' in pin:
         lo, hi = _start_span(pin, lines)
     else:
@@ -135,15 +135,16 @@ def _line_span(pin, lines):
     return pin['line'], pin['line']
 
 
-def _block_span(pin, text, markdown):
+def _portal_span(pin, text, markdown):
+    name = pin['portal'] if 'portal' in pin else pin['block']
     try:
         found = markers.scan(text, markdown)
     except markers.MarkerError as error:
         raise PinError(f"{pin['file']}: {error}", f"{error.tag} PIN")
-    if pin['block'] not in found:
-        raise PinError(f"{pin['file']}: no block {pin['block']!r} "
-                       f"(no `block:{pin['block']}` marker line)")
-    return found[pin['block']]
+    if name not in found:
+        raise PinError(f"{pin['file']}: no portal {name!r} "
+                       f"(no `block:{name}` marker line)")
+    return found[name]
 
 
 def _start_span(pin, lines):

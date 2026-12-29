@@ -1,6 +1,6 @@
 # Keeping copies in step
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -12,26 +12,26 @@ This page helps choose among factcheck's four ways of keeping text in
 several places consistent: three keep copies identical, and pins keep
 a reference to a region valid. It also covers what the book leaves
 out: details of generated regions that the book's chapter on them skips,
-blocks in code files, and the mistakes each mechanism invites. The book's chapter
+portals in code files, and the mistakes each mechanism invites. The book's chapter
 [Keeping copies in step](../../book/src/keeping-copies-in-step.md) runs
-a block library, a mirror and a pin on a small repository; read it
+a portal library, a mirror and a pin on a small repository; read it
 first. The book's reference chapter
-[Blocks, mirrors and pins](../../book/src/blocks-mirrors-pins.md) lists every
+[Text portals, mirrors and pins](../../book/src/blocks-mirrors-pins.md) lists every
 setting.
 
 ## Contents
 
 - [Quick facts](#quick-facts)
 - [Choosing a mechanism](#choosing-a-mechanism)
-- [Working with a block library](#working-with-a-block-library)
+- [Working with a portal library](#working-with-a-portal-library)
 - [Writing a generated region](#writing-a-generated-region)
-- [Blocks in code files](#blocks-in-code-files)
+- [Portals in code files](#portals-in-code-files)
 - [Mistakes the checks report](#mistakes-the-checks-report)
 - [How this repository uses them](#how-this-repository-uses-them)
 ## Quick facts
 
-- Many copies of one passage: block library (`[blocks] dir`, check
-  `blocks`, fixer `fix-blocks <files>`).
+- Many copies of one passage: portal library (`[portals] dir`, check
+  `portals`, fixer `fix-portals <files>`).
 - One original region and one copy: mirror (`[[mirrors]]`, check
   `mirrors`, fixer `fix-mirrors <id|all>`).
 - Text derived from the repository: generated region (a plugin calls
@@ -39,41 +39,41 @@ setting.
   `fix-generated <pages>`).
 - A region something outside the docs refers to: pin (`[[pins]]`,
   check `pins`, tools `pin-gen`, `pin-show`).
-- The `blocks` check compares only copies that exist; it does not require
-  a page to have one. To require a block on every page of a scope, use a
-  plugin check, such as this repository's `plugins/required_blocks.py`,
+- The `portals` check compares only copies that exist; it does not require
+  a page to have one. To require a portal on every page of a scope, use a
+  plugin check, such as this repository's `plugins/required_portals.py`,
   copied into your repository and listed under `[plugins] load`.
-- `restatement` skips marked blocks and generated regions, because the
+- `restatement` skips text portals and generated regions, because the
   checks above own them.
-- The `blocks` check only reads, and nothing runs `fix-blocks` for you.
+- The `portals` check only reads, and nothing runs `fix-portals` for you.
   A stale copy fails `factcheck check` until you run it.
-- `fix-blocks` rewrites the lines between the markers and keeps the
-  markers. Two empty markers are enough to add a library block to a page.
+- `fix-portals` rewrites the lines between the markers and keeps the
+  markers. Two empty markers are enough to add a portal to a page.
 
 ## Choosing a mechanism
 
 | You have | Use | Edit | Then run |
 |---|---|---|---|
-| a passage repeated in many files | block library | the library file | `factcheck fix-blocks <files>` |
+| a passage repeated in many files | portal library | the library file | `factcheck fix-portals <files>` |
 | a passage with one natural home and one copy | mirror | the source region | `factcheck fix-mirrors <id>` |
 | text derived from the repository, such as a list of files | generated region | the source the plugin reads | `factcheck fix-generated <pages>` |
 | a region a test or script refers to | pin | nothing; fix the pin when it breaks | `factcheck check` (`pin-show` prints where each pin resolves) |
 
-A block library and a mirror both compare marked blocks, and they differ
-in where the original lives. A library file holds no markers and appears
-on no page, so every page carries an equal copy. A mirror's source is a
+A portal library and a mirror both compare text portals, and they differ
+in where the original lives. A library file does not mark its own text
+and appears on no page, so every page carries an equal copy. A mirror's source is a
 region of a real page, which suits a passage written for that page and
 quoted once elsewhere. Each mirror compares one pair, so a third copy
 needs a second mirror with the same source. Once a passage has more than
 one copy, a library file is usually simpler: move the passage there.
 
-## Working with a block library
+## Working with a portal library
 
-The book's reference says how `blocks` and `fix-blocks` work, in
-[Marked blocks and mirrors](../../book/src/blocks-mirrors-pins.md#marked-blocks-and-mirrors).
+The book's reference says how `portals` and `fix-portals` work, in
+[Text portals and mirrors](../../book/src/blocks-mirrors-pins.md#text-portals-and-mirrors).
 These points help when a library is in daily use:
 
-- **To add a block to a page**, write its two markers with nothing between
+- **To add a portal to a page**, write its two markers with nothing between
   them and run the fixer. These two lines give a new wiki page the LLM
   notice:
 
@@ -85,24 +85,25 @@ These points help when a library is in daily use:
   In a markdown file, the fixer leaves a blank line on each side of the
   text it fills in.
 
-- **To change a block's text**, edit the library file, then rewrite
+- **To change a portal's text**, edit the library file, then rewrite
   every page that carries it:
 
   ```sh
-  git grep -l 'block:llm-notice' -- '*.md' | xargs factcheck fix-blocks
+  git grep -l 'block:llm-notice' -- '*.md' | xargs factcheck fix-portals
   ```
 
   It prints an `updated` line for each page it rewrote. Each
-  `BLOCK DRIFT` finding from `factcheck check` also names a stale page,
-  with the `fix-blocks` command for it.
-- **To add a new library block**, put its text in a new file under the
-  library directory (`.agents/blocks/` here). The block's name is the
+  `PORTAL DRIFT` finding from `factcheck check` also names a stale page,
+  with the `fix-portals` command for it.
+- **To add a new portal**, put its text in a new file under the
+  library directory (`.agents/blocks/` here). The portal's name is the
   filename without its extension. Until a page marks it, the check
-  reports an `UNUSED BLOCK` REVIEW finding.
-- **Whitespace and names.** Blank lines at a block's edges and trailing
-  whitespace are ignored when comparing. A block name may use letters,
-  digits, `_`, `.` and `-`; two library files with the same name and
-  different extensions are a `BAD BLOCKS` finding.
+  reports an `UNUSED PORTAL` REVIEW finding.
+- **Whitespace and names.** Blank lines at a portal's edges and trailing
+  whitespace are ignored when comparing. A portal name may use ASCII
+  letters, digits, `_`, `.` and `-`, and each part between dots starts
+  and ends with a letter, a digit or `_`; two library files with the same name and
+  different extensions are a `BAD PORTALS` finding.
 
 ## Writing a generated region
 
@@ -132,30 +133,30 @@ cover these points:
   modules, so its signatures may change without notice.
   `Block`, in the same module, renders a region that is not a table.
 
-## Blocks in code files
+## Portals in code files
 
-A marked block works in any text file. The book's
-[Marked blocks and mirrors](../../book/src/blocks-mirrors-pins.md#marked-blocks-and-mirrors)
+A text portal works in any text file. The book's
+[Text portals and mirrors](../../book/src/blocks-mirrors-pins.md#text-portals-and-mirrors)
 section
 gives the marker syntax for each comment leader, and says that a
-library file for a block in code must carry the comment leader on
+library file for a portal in code must carry the comment leader on
 every line. Two more points apply to code files:
 
-- Add code files to the `blocks` scope (`[scopes] blocks`). Setting it
+- Add code files to the `portals` scope (`[scopes] portals`). Setting it
   replaces the default, `**/*.md`, so list the markdown globs too, for
-  example `blocks = ["**/*.md", "scripts/**/*.py"]`.
-- In a code file, `fix-blocks` and `fix-mirrors` add no blank lines
+  example `portals = ["**/*.md", "scripts/**/*.py"]`.
+- In a code file, `fix-portals` and `fix-mirrors` add no blank lines
   around the text they fill in.
 
 ## Mistakes the checks report
 
-- **A block name used twice in one file.** Names are unique per file;
-  the second start marker is an `AMBIGUOUS BLOCK` finding.
+- **A portal name used twice in one file.** Names are unique per file;
+  the second start marker is an `AMBIGUOUS PORTAL` finding.
 - **A heading selector in a mirror.** A heading or `start`/`end`
   selector includes its boundary lines, so the source's heading must
-  match the target's too. Use `block` on both sides.
-- **A library file no page marks.** The `blocks` check reports an
-  `UNUSED BLOCK` REVIEW finding; delete the file or mark the passage.
+  match the target's too. Use `portal` on both sides.
+- **A library file no page marks.** The `portals` check reports an
+  `UNUSED PORTAL` REVIEW finding; delete the file or mark the passage.
 - **A pin whose selector matches two places.** The `pins` check reports
   `AMBIGUOUS PIN` instead of using the first match. For a heading, add
   `level`; for `start` or `end`, choose text that appears once.
@@ -164,8 +165,8 @@ every line. Two more points apply to code files:
   the spelling.
 - **A `|` in a hand-written cell.** Write it as `\|`; an unescaped one
   adds a column, and the check reports `GEN ERROR`.
-- **A start marker without its end.** The checks report `BROKEN BLOCK`
-  for a block and `BROKEN REGION` for a generated region.
+- **A start marker without its end.** The checks report `BROKEN PORTAL`
+  for a portal and `BROKEN REGION` for a generated region.
 - **A copy edited in place.** The next fixer run overwrites it. Edit the
   library file, the mirror's source or the generated region's source.
   A generated region's hand-written cells are the exception: you edit
@@ -174,9 +175,9 @@ every line. Two more points apply to code files:
 ## How this repository uses them
 
 - The one-line LLM notice at the top of every wiki page and book
-  chapter is the library block `.agents/blocks/llm-notice.md`; the
+  chapter is the portal `.agents/blocks/llm-notice.md`; the
   README carries the full notice, `.agents/blocks/llm-notice-full.md`.
-  `plugins/required_blocks.py` fails a page that lacks its notice.
+  `plugins/required_portals.py` fails a page that lacks its notice.
 - The book's checks tables, the wiki's skills index and its
   recent-pages tables are generated regions, rendered by the plugins
   under `plugins/`.

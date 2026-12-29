@@ -1,6 +1,6 @@
 # Wiki style guide
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -108,13 +108,13 @@ _Last modified: 2026-12-08_
 - **The LLM notice** comes next: the one-line `llm-notice` block from
   `.agents/blocks/llm-notice.md`. To add it, write the block's two
   markers with nothing between them and run
-  `python3 -m factcheck fix-blocks <page>`, which fills in the text. It tells
+  `python3 -m factcheck fix-portals <page>`, which fills in the text. It tells
   a reader that an LLM wrote the page before they rely on it; the
   README's longer notice says how the text is checked. The
-  `required-blocks` check fails a page without it or with text above
-  it, and the `blocks` check fails a copy that differs from the library
+  `required-portals` check fails a page without it or with text above
+  it, and the `portals` check fails a copy that differs from the library
   file. Change the wording only in the library file, then run
-  `python3 -m factcheck fix-blocks` on the pages that carry it.
+  `python3 -m factcheck fix-portals` on the pages that carry it.
 - **`## Contents`** contains one link per `##` heading, placed after
   the introduction and the condensed-version pointer. Generate it with
   `python3 -m factcheck fix-contents <page>` rather than by hand:

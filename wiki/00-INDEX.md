@@ -1,6 +1,6 @@
 # factcheck wiki
 
-_Last modified: 2026-12-24_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -34,6 +34,7 @@ point to.
 | Find passages that two docs both explain | [guides/finding-retold-passages.md](guides/finding-retold-passages.md) |
 | Move a plugin of yours into factcheck | [guides/moving-a-plugin-into-factcheck.md](guides/moving-a-plugin-into-factcheck.md) |
 | Make a change, open a PR, release, or fix a failing check | [internals/working-in-this-repo.md](internals/working-in-this-repo.md) |
+| Merge a PR that somebody else wrote | [internals/merging-a-contribution.md](internals/merging-a-contribution.md) |
 | Find the code for a step of a run | [internals/how-a-run-works.md](internals/how-a-run-works.md) |
 | Add a check to factcheck | [internals/adding-a-check.md](internals/adding-a-check.md) |
 | See which mistakes were made before, and the rule each one led to | [internals/lessons-learned.md](internals/lessons-learned.md) |

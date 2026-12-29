@@ -31,8 +31,8 @@ Generating a table chapter.
 - [A walk-through](walkthrough.md) takes factcheck from installing it to
   running it from a git hook, on a repository you build as you read.
 - [Keeping copies in step](keeping-copies-in-step.md) shows how to keep
-  text that appears in several files the same, with marked blocks copied from a
-  block library and with mirrors that copy one region of a file over
+  text that appears in several files the same, with text portals filled from a
+  portal library and with mirrors that copy one region of a file over
   another. It also covers pins, which name a region of a file so a test
   or script can refer to it without line numbers.
 - [Generating a table](generating-a-table.md) writes a plugin that
@@ -50,7 +50,7 @@ The chapters after those are the reference, to look things up in:
 - [The checks](checks.md) and [Bundled plugins](bundled-plugins.md) list
   every check, what it tests and the settings it reads.
 - [Findings and exit statuses](findings.md) explains a run's output.
-- [Blocks, mirrors and pins](blocks-mirrors-pins.md) lists every selector
+- [Text portals, mirrors and pins](blocks-mirrors-pins.md) lists every selector
   and setting for keeping copies the same.
 - [Plugin API](plugin-api.md) is for writing a check of your own.
 

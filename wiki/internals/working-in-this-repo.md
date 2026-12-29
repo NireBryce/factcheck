@@ -1,6 +1,6 @@
 # Working in this repo
 
-_Last modified: 2026-12-25_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -275,8 +275,8 @@ these steps.
 
 ## Edit the docs
 
-<!-- retells: wiki-sync#when-it-is-needed skill=042d8809 here=e83ddad1 -->
-<!-- retells: wiki-sync#procedure skill=8e8f3e99 here=e83ddad1 -->
+<!-- retells: wiki-sync#when-it-is-needed skill=042d8809 here=a31184f8 -->
+<!-- retells: wiki-sync#procedure skill=8e8f3e99 here=a31184f8 -->
 
 Keep each fact in one place and link to it from the others.
 
@@ -313,7 +313,7 @@ These commands rewrite the text that no one edits by hand:
 | Text | Edit | Then run |
 |---|---|---|
 | Between `generated:` markers | the source the marker names | `python3 -m factcheck fix-generated <page>` |
-| Between `block:` markers | the file in `.agents/blocks/` | `python3 -m factcheck fix-blocks <pages>` |
+| Between `block:` markers | the file in `.agents/blocks/` | `python3 -m factcheck fix-portals <pages>` |
 | References to a file you moved | nothing: move it with `git mv` | `python3 -m factcheck fix-refs dry-run`, then `apply` |
 
 Write for a contributor who hasn't seen the repository's history. Lead
@@ -335,7 +335,7 @@ change is most likely to cause:
 | `STALE CONTENTS` or `MISSING CONTENTS` | Run `python3 -m factcheck fix-contents <page>`. |
 | `STALE SIBLING` | Edit the `-for-agents` page too, then update its date. Changing only the date hides the missing edit. |
 | `STALE RETELLING` | Compare the page's section with the skill it names, correct either one, then run `python3 -m factcheck fix-retells <page>`. |
-| `BLOCK DRIFT` | Make the edit in `.agents/blocks/`, then run `python3 -m factcheck fix-blocks <page>`. |
+| `PORTAL DRIFT` | Make the edit in `.agents/blocks/`, then run `python3 -m factcheck fix-portals <page>`. |
 | `BROKEN LINK` or `BROKEN ANCHOR` | Correct the link, or restore the heading it points to. |
 | `CONCEPTS` | Follow the table of findings in skill `wiki-concepts`. |
 | A one-character variable name | Rename it to say what it holds. |

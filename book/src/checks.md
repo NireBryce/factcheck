@@ -35,9 +35,9 @@ them on, have their own chapter, [Bundled plugins](bundled-plugins.md).
 | [`anchors`](#anchors) | Checks that every `#fragment` on a link resolves to a real heading. | scope `docs` |
 | [`paths`](#paths) | Reports backticked filenames that name no git-tracked file. | scope `docs`, `[paths] enable, exts, ignore` |
 | [`symbol-refs`](#symbol-refs) | Checks that a name given beside a backticked path occurs in that file. | scope `docs`, `[symbol-refs] enable, quoted`, `[paths] exts` |
-| [`pins`](blocks-mirrors-pins.md#pins) | Checks that every `[[pins]]` entry resolves to exactly one region of its file. | config `[[pins]]` tables: `id`, `file`, one of `line` / `start` (optional `end`) / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
-| [`mirrors`](#mirrors) | Checks that each mirror's target region holds the same text as its source. | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start` with optional `end`, `heading` with optional `level`, or `block`); fixer `fix-mirrors` |
-| [`blocks`](#blocks) | Checks that every marked block holds the text of its block library file. | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
+| [`pins`](blocks-mirrors-pins.md#pins) | Checks that every `[[pins]]` entry resolves to exactly one region of its file. | config `[[pins]]` tables: `id`, `file`, one of `line` / `start` (optional `end`) / `heading` / `portal`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
+| [`mirrors`](#mirrors) | Checks that each mirror's target region holds the same text as its source. | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start` with optional `end`, `heading` with optional `level`, or `portal`); fixer `fix-mirrors` |
+| [`portals`](#portals) | Checks that every text portal holds the text of its portal library file. | config `[portals] dir`; scope `portals` (default `**/*.md`); fixer `fix-portals` |
 | [`counts`](#counts) | Checks count claims in prose, such as "all five hosts" or "all twelve services", against actual counts. | scope `docs`, `[counts] noun, classes, source, counters, total-counter, <class>-counter`, counters from plugins |
 | [`generated`](#generated) | Checks that every generated region matches what its source produces now. | scope `pages`; regions registered by plugins |
 | [`caps`](#caps) | Checks that each page a glob names stays within its word limit. | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
@@ -48,10 +48,10 @@ them on, have their own chapter, [Bundled plugins](bundled-plugins.md).
 | [`docrefs`](#docrefs) | Checks cross-references the narrower checks miss, and bare counts. | scope `docs` + skills, scope `pages`, `[skills] dirs`, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
 | [`issue-refs`](#issue-refs) | Reports a closed issue cited in a sentence that still reads as pending. | scope `docs`, `[issue-refs] enable, repo, all, foreign` |
 | [`restatement`](#restatement) | Reports prose, fenced code or sections stated twice across the docs. | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs, code, code-min-lines, code-ratio, paraphrase, paraphrase-min` |
-| [`fix-blocks`](#fix-blocks) | This fixer rewrites marked blocks from the block library. | config `[blocks] dir` |
 | [`fix-contents`](#fix-contents) | This fixer rewrites or inserts a page's Contents block. | `[dates] line` (to skip the date line when inserting) |
 | [`fix-generated`](#fix-generated) | This fixer rewrites generated regions from their sources. | regions registered by plugins |
 | [`fix-mirrors`](#fix-mirrors) | This fixer copies a mirror's source region over its target. | config `[[mirrors]]` |
+| [`fix-portals`](#fix-portals) | This fixer rewrites text portals from the portal library. | config `[portals] dir` |
 | [`fix-refs`](#fix-refs) | This fixer rewrites references to paths that `git mv` moved. | `[fix-refs] exclude`; a mode, `apply` or `dry-run`, then extra moves as `OLD=NEW` arguments |
 
 <!-- /generated -->
@@ -208,16 +208,16 @@ The check runs only with `enable = true`, and skips a line with
 Checks that each configured mirror's target region holds the same text
 as its source region, ignoring blank lines at either end and trailing
 whitespace. A side that does not resolve, or a malformed `[[mirrors]]`
-table, is a finding of its own. [Blocks, mirrors and
-pins](blocks-mirrors-pins.md#marked-blocks-and-mirrors) shows the syntax.
+table, is a finding of its own. [Text portals, mirrors and
+pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 
-## `blocks`
+## `portals`
 
-Checks that every marked block named after a file in the block library
+Checks that every text portal named after a file in the portal library
 holds that file's text, ignoring blank lines at either end and trailing
 whitespace. Broken markers are a finding, and a library file that no
-document marks is a REVIEW. [Blocks, mirrors and
-pins](blocks-mirrors-pins.md#marked-blocks-and-mirrors) shows the syntax.
+document marks is a REVIEW. [Text portals, mirrors and
+pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 
 ## `counts`
 
@@ -255,6 +255,10 @@ STALE    README.md:3: 'all five services' says 5 services but services/ defines 
 Every counter except `total` is a class. To choose the classes yourself,
 list them in `classes`; one that has no counter is a `NO COUNTER`
 finding. `noun` is `hosts` unless you set it.
+
+The check ignores case in class and counter names, so the class `Web`
+uses the counter `web`. When two counters under `[counts.counters]`
+differ only in case, the check uses the last one.
 
 Each counter comes from the first of these that exists: a fixed value
 under `[counts.counters]` (`total = 5`), a glob count there
@@ -350,7 +354,7 @@ Checks cross-references that the narrower checks miss. It reports:
 - a backticked `just agent <helper>` that names no recipe in the
   justfile that `agent-module` names (default
   `.agents/scripts/agent.just`; without that file, none are checked);
-- a `<skills-dir>/<name>` path, or an unquoted hyphenated skill mention,
+- a local `<skills-dir>/<name>` path or an unquoted hyphenated skill mention
   that names no skill directory under any `[skills] dirs` entry (with
   `dirs = []`, none are checked);
 - backticked paths under directories that moved, listed in a config
@@ -392,7 +396,7 @@ Reports prose stated twice. It takes the word 8-grams that two docs
 share, merges them into spans, and reports the pair once the spans
 cover `min-words` words. Fences, H1 lines, Contents blocks, marked
 blocks and generated regions are not counted as prose, because the
-`blocks`, `mirrors` and `generated` checks own those copies.
+`portals`, `mirrors` and `generated` checks own those copies.
 `<page>` / `<page>-for-agents` sibling pairs are skipped, because they
 overlap by design.
 
@@ -438,9 +442,9 @@ Findings are REVIEW only, most-overlapping first, except a malformed
 `exempt-pairs`, which is a hard BAD CONFIG finding. The check runs only
 with `enable = true`.
 
-## `fix-blocks`
+## `fix-portals`
 
-This fixer rewrites the named files' library blocks from the block
+This fixer rewrites the named files' text portals from the portal
 library and prints each file it rewrote. It exits 1 on a file with
 broken markers or one that is not UTF-8, and 2 on a bad config or a
 missing file.

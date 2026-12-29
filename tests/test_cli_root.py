@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from factcheck import cli, registry
+from factcheck.configtypes import SETTINGS
 
 
 def run(*argv):
@@ -58,6 +59,41 @@ class CheckRoot(unittest.TestCase):
         rc, out = run('--root', str(self.root), 'check')
         self.assertEqual(rc, 2)
         self.assertIn('factcheck.toml: not valid TOML', out)
+
+    def test_a_section_that_is_not_a_table_is_a_usage_error(self):
+        config = self.root / 'factcheck.toml'
+        for section in SETTINGS:
+            shown = f'[[{section}]]' if section in ('mirrors', 'pins') \
+                else f'[{section}]'
+            for value in ('3', '0', '"x"', 'true'):
+                config.write_text(f'{section} = {value}\n')
+                rc, out = run('--root', str(self.root), 'check')
+                self.assertEqual(rc, 2, out)
+                self.assertIn('factcheck.toml: ', out)
+                self.assertIn(f'under a {shown} line', out)
+
+    def test_an_array_of_tables_where_a_table_belongs_is_a_usage_error(self):
+        config = self.root / 'factcheck.toml'
+        config.write_text('[[counts]]\nnoun = "hosts"\n')
+        rc, out = run('--root', str(self.root), 'check')
+        self.assertEqual(rc, 2)
+        self.assertIn('counts is not a table; write its settings under a '
+                      '[counts] line', out)
+
+    def test_a_wrong_section_is_named_as_the_config_may_have_it(self):
+        (self.root / 'factcheck.toml').write_text('blocks = 3\n')
+        for args in (('check',), ('fix-portals', 'a.md'), ('pin-show',),
+                     ('no-such-command',), ('no-such-command', '--help')):
+            rc, out = run('--root', str(self.root), *args)
+            self.assertEqual(rc, 2, args)
+            self.assertIn('portals (once called blocks) is not a table', out)
+
+    def test_a_section_that_no_builtin_reads_can_hold_anything(self):
+        (self.root / 'factcheck.toml').write_text(
+            'title = "x"\n[[mine]]\nname = "y"\n')
+        rc, out = run('--root', str(self.root), 'config-keys')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('[title] is not a section', out)
 
     def test_a_page_that_is_not_utf8_names_the_file_and_fails(self):
         (self.root / 'latin1.md').write_bytes('caf\xe9\n'.encode('latin-1'))

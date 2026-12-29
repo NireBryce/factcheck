@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-26_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -19,6 +19,21 @@ describes the entry format, the checks, and the Haiku relevance pass.
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Text portal
+_Introduced: 2026-12-29 · Checked: 2026-12-29_
+
+A text portal is a region of a file between two marker comments,
+`<!-- block:name -->` and `<!-- /block:name -->`, that shows a text kept
+elsewhere, its portal source. In code, the same words follow `#`, `//` or
+another comment leader. The format has a versioned specification in the
+`text-portal` repository, so other programs can read it too. Before
+2026-12-29 it was called a marked block. The keyword in a marker is still
+`block:`, and the old names of the check, the fixer and the settings still
+work.
+
+Where: `factcheck/markers.py`, `tests/test_text_portal.py`
+Anchor: `block:write-plainly`
 
 ### Lesson number
 _Introduced: 2026-12-26 · Checked: 2026-12-26_
@@ -108,17 +123,17 @@ The `mirrors` check reports MIRROR DRIFT when the copy differs, and
 Where: `factcheck/checks/mirrors.py`, `wiki/guides/keeping-copies-in-step.md`
 Anchor: `MIRROR DRIFT`
 
-### Required block
+### Required portal
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
 
-A required block is a library block that every file of a scope must
+A required portal is a text portal that every file of a scope must
 carry near its top, under its title and date line. This repository uses
-one for the notice that an LLM wrote the page. The `required-blocks`
-check reports a page without the block or with text above it; the
-`blocks` check keeps each copy identical to the library file.
+one for the notice that an LLM wrote the page. The `required-portals`
+check reports a page without the portal or with text above it; the
+`portals` check keeps each copy identical to the library file.
 
-Where: `plugins/required_blocks.py`, `.agents/factcheck`
-Anchor: `BLOCK POSITION`
+Where: `plugins/required_portals.py`, `.agents/factcheck`
+Anchor: `PORTAL POSITION`
 
 ### Executable walk-through
 _Introduced: 2026-12-21 · Checked: 2026-12-21_
@@ -142,25 +157,13 @@ and prints no warning. The `book-summary` check reports it.
 Where: `plugins/book_summary.py`
 Anchor: `BOOK UNLISTED`
 
-### Block library
+### Portal library
 _Introduced: 2026-12-20 · Checked: 2026-12-20_
 
-A block library is a directory, named by `[blocks] dir`, in which each
+A portal library is a directory, named by `[portals] dir`, in which each
 file is one passage, named by its filename without the extension. A
-document includes a passage by marking a block with that name, and the
-`blocks` check fails when the marked text differs from the library file.
+document includes a passage by marking a portal with that name, and the
+`portals` check fails when the marked text differs from the library file.
 
-Where: `factcheck/checks/blocks.py`
+Where: `factcheck/checks/portals.py`
 Anchor: `LibraryError`
-
-### Marked block
-_Introduced: 2026-12-20 · Checked: 2026-12-20_
-
-A marked block is a region of a file between two marker comments,
-`<!-- block:name -->` and `<!-- /block:name -->` in markdown, or the same
-words after `#`, `//` or another comment leader in code. A pin's `block`
-selector resolves to it, and a mirror compares two of them, so a section
-copied between files can be checked against its original.
-
-Where: `factcheck/markers.py`, `factcheck/checks/mirrors.py`
-Anchor: `MARKER`

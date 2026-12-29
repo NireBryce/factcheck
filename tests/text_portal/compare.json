@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "same text", "first": "a\nb\n", "second": "a\nb\n", "equal": true},
+    {"name": "blank lines at the edges", "first": "\n \t\na\nb\n\n", "second": "a\nb", "equal": true},
+    {"name": "spaces at the end of a line", "first": "a \t\nb\n", "second": "a\nb  \n", "equal": true},
+    {"name": "carriage returns", "first": "a\r\nb\r\n", "second": "a\nb\n", "equal": true},
+    {"name": "two empty texts", "first": "", "second": "\n\n", "equal": true},
+    {"name": "blank line in the middle", "first": "a\n\nb\n", "second": "a\nb\n", "equal": false},
+    {"name": "indentation", "first": " a\n", "second": "a\n", "equal": false},
+    {"name": "case", "first": "A\n", "second": "a\n", "equal": false},
+    {"name": "no-break space at the end of a line", "first": "a \n", "second": "a\n", "equal": false}
+  ]
+}
