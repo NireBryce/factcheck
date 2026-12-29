@@ -42,6 +42,7 @@ import os
 import tomllib
 from pathlib import Path, PurePosixPath
 
+from . import oldnames
 from .globs import glob_regex
 from .textfile import NotText, read_text
 
@@ -64,22 +65,42 @@ class Config:
     repository root (a Path), `data` the parsed TOML as a dict, and
     `source` the file it was read from, or None when there was none.
     Checks read their settings with `section(name)` and their files with
-    `scope(name)`."""
+    `scope(name)`. A name that a section or scope had before
+    (oldnames.py) is read as its new one, in the config and in a call."""
     def __init__(self, root, data=None, source=None):
         self.root = root
-        self.data = data or {}
+        self.data = self._with_new_names(data or {}, source)
         # Where the data was parsed from, when it came from a file.
         self.source = source
+
+    @staticmethod
+    def _with_new_names(data, source):
+        """`data` with the old names of sections and scopes replaced.
+        Raises ConfigError when it has both names of one, because either
+        could be the one that is meant."""
+        data, both = oldnames.renamed(data, oldnames.OLD)
+        problems = [f"[{old}] is the old name of [{new}]"
+                    for old, new in both]
+        if isinstance(data.get('scopes'), dict):
+            scopes, both = oldnames.renamed(data['scopes'], oldnames.SCOPES)
+            data['scopes'] = scopes
+            problems += [f"[scopes] {old} is the old name of {new}"
+                         for old, new in both]
+        if problems:
+            raise ConfigError(f"{source or 'config'}: {'; '.join(problems)}, "
+                              f"and the config has both; keep one")
+        return data
 
     def section(self, name):
         """The `[name]` table, or {} when the config has none. Every
         setting is optional, so checks give a default for each key they
         read."""
-        return self.data.get(name) or {}
+        return self.data.get(oldnames.current(name)) or {}
 
     def scope(self, name):
         """The files scope `name` resolves to: sorted, deduplicated, no
         symlinks, nothing under .git, nothing an exclude claims."""
+        name = oldnames.SCOPES.get(name, name)
         scopes = self.data.get('scopes', {})
         includes = [glob_regex(pattern)
                     for pattern in scopes.get(name, DEFAULT_SCOPE)]

@@ -372,7 +372,7 @@ Every wiki page and every book chapter opens with a one-line notice
 that an LLM wrote it, and the README opens with a longer one. The text
 of both is in `.agents/blocks/`. `wiki/meta/styleguide.md`, under "The
 LLM notice", says how to add the notice to a new page or chapter and how
-to change its wording; the `required-blocks` and `blocks` checks fail a
+to change its wording; the `required-portals` and `portals` checks fail a
 page whose notice is missing or out of date.
 
 A change that makes a wiki page stale corrects it in the same change

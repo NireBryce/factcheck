@@ -14,11 +14,11 @@ a reader can say which copy should go. The comparison leaves out fenced
 code (commands repeat in many docs), H1 lines (index entries repeat
 titles), `## Contents` blocks (they repeat headings), and copies kept on
 purpose. Those copies are text portals (`<!-- block:name -->` to
-`<!-- /block:name -->`, see factcheck/markers.py), which the `blocks` or
+`<!-- /block:name -->`, see factcheck/markers.py), which the `portals` or
 `mirrors` check compares with their source, and generated regions
 (factcheck/genregions.py), which the `generated` check compares with
-theirs. In a page whose block markers are malformed, the blocks are
-compared too; the `blocks` check reports the markers.
+theirs. In a page whose markers are malformed, the portals are
+compared too; the `portals` check reports the markers.
 
 A `<page>.md` / `<page><suffix>.md` sibling pair (the `siblings` check's
 convention) states the same facts by design, so the check does not report
@@ -101,7 +101,7 @@ PARA_FLOOR = 15
 
 def copy_lines(text):
     """Line numbers inside text portals and generated regions, their
-    marker lines included. Malformed block markers count no block lines."""
+    marker lines included. Malformed markers count no portal lines."""
     try:
         blocks = scan(text)
     except MarkerError:
@@ -202,8 +202,8 @@ def overlaps(files, min_words):
 
 
 def fenced_blocks(text):
-    """[(first body lineno, [line])] for each fenced block outside marked
-    blocks and generated regions: its lines stripped, blank ones
+    """[(first body lineno, [line])] for each fenced block outside text
+    portals and generated regions: its lines stripped, blank ones
     dropped."""
     in_copy = copy_lines(text)
     blocks = []

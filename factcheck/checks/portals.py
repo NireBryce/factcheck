@@ -1,20 +1,24 @@
-"""blocks: every text portal whose name is a file in the block library
+"""portals: every text portal whose name is a file in the portal library
 holds that file's text, so documents can repeat a passage from the library
 and a copy that no longer matches it is reported.
 
-The library is the directory `[blocks] dir`; each file in it (not in
-subdirectories) is one block, named by its filename without the
-extension: `docs/blocks/write-plainly.md` is block `write-plainly`. A
-document includes it by marking a region with `<!-- block:write-plainly -->`
-and `<!-- /block:write-plainly -->` (factcheck/markers.py). The check
-reads the files in the `blocks` scope (default `**/*.md`, set under
-`[scopes]`), skipping the library itself. Blocks are compared with blank
-edge lines and trailing whitespace ignored. The check ignores a block whose
-name is not in the library, because a mirror (checks/mirrors.py) may use
-it. A library file that no document includes is a REVIEW finding. A library
-file that is not UTF-8 text is a BAD BLOCKS finding; a document that is not
-UTF-8 is checked but never rewritten. `factcheck fix-blocks <file...>`
-rewrites the named files' blocks from the library; the check never writes.
+The library is the directory `[portals] dir`; each file in it (not in
+subdirectories) is the source of one portal, named by its filename without
+the extension: `docs/portals/write-plainly.md` is the source of portal
+`write-plainly`. A document shows it by marking a region with
+`<!-- block:write-plainly -->` and `<!-- /block:write-plainly -->`
+(factcheck/markers.py). The check reads the files in the `portals` scope
+(default `**/*.md`, set under `[scopes]`), skipping the library itself.
+Texts are compared with blank edge lines and trailing whitespace ignored.
+The check ignores a portal whose name is not in the library, because a
+mirror (checks/mirrors.py) may use it. A library file that no document shows
+is a REVIEW finding. A library file that is not UTF-8 text is a BAD PORTALS
+finding; a document that is not UTF-8 is checked but never rewritten.
+`factcheck fix-portals <file...>` fills the named files' portals from the
+library; the check never writes.
+
+This check was called `blocks`, and its settings and fixer had that word
+too. factcheck/oldnames.py keeps the old names working.
 """
 from pathlib import Path, PurePosixPath
 
@@ -27,35 +31,35 @@ from ..textfile import read_text, split_lines
 
 
 class LibraryError(ValueError):
-    """The `[blocks]` settings cannot be used; reported as BAD BLOCKS."""
+    """The `[portals]` settings cannot be used; reported as BAD PORTALS."""
 
 
 def library(root, cfg):
     """(library dir relative to root, {name: text}), or (None, {}) when no
     library is configured."""
-    section = cfg.section('blocks')
+    section = cfg.section('portals')
     directory = section.get('dir')
     if directory is None:
         return None, {}
     if not isinstance(directory, str) or not directory:
-        raise LibraryError("[blocks] dir must be a non-empty string")
+        raise LibraryError("[portals] dir must be a non-empty string")
     path = root / directory
     if not path.is_dir():
-        raise LibraryError(f"[blocks] dir {directory!r} is not a directory")
+        raise LibraryError(f"[portals] dir {directory!r} is not a directory")
     texts, sources = {}, {}
     for file in sorted(path.iterdir()):
         if not file.is_file() or file.name.startswith('.'):
             continue
         name = file.stem
         if name in texts:
-            raise LibraryError(f"block {name!r} is defined twice in the "
+            raise LibraryError(f"portal {name!r} has two sources in the "
                                f"library: {sources[name]} and {file.name}")
         try:
             lines = split_lines(read_text(file))
         except UnicodeDecodeError:
-            raise LibraryError(f"block library file {file.name} is not "
+            raise LibraryError(f"portal library file {file.name} is not "
                                f"UTF-8 text; the library holds only "
-                               f"text blocks") from None
+                               f"text") from None
         lo, hi = trimmed(lines, 1, len(lines))
         texts[name] = body(lines, lo, hi)
         sources[name] = file.name
@@ -68,14 +72,14 @@ def _in_library(rel, library_dir):
 
 def _drift(rel, text, texts):
     """(findings, stale, names) for one document. `names` is the set of
-    library block names the document marks, which check_blocks uses to
+    names of library files that the document shows, which check_portals uses to
     find unused library files. `stale` is [(name, lo, hi)] of
-    library blocks whose text differs, in the trimmed line range the fixer
+    portals whose text differs from their source, in the trimmed line range the fixer
     rewrites."""
     try:
         found = scan(text, is_markdown(rel))
     except MarkerError as error:
-        tag = 'AMBIGUOUS BLOCK' if error.tag == 'AMBIGUOUS' else 'BROKEN BLOCK'
+        tag = 'AMBIGUOUS PORTAL' if error.tag == 'AMBIGUOUS' else 'BROKEN PORTAL'
         return [Finding(tag, rel, str(error))], [], set()
     lines = split_lines(text)
     findings, stale = [], []
@@ -88,48 +92,48 @@ def _drift(rel, text, texts):
             offset, column, library_line, copy_line = first_difference(
                 texts[name], copy)
             findings.append(Finding(
-                'BLOCK DRIFT', rel,
-                f"block {name!r} (lines {lo}-{hi}) differs from the library "
-                f"file, first at block line {offset} column {column} "
+                'PORTAL DRIFT', rel,
+                f"portal {name!r} (lines {lo}-{hi}) differs from its library "
+                f"file, first at portal line {offset} column {column} "
                 f"(library {around(library_line, column)!r}, here "
                 f"{around(copy_line, column)!r}); edit the library file, "
-                f"then run `factcheck fix-blocks {rel}`"))
+                f"then run `factcheck fix-portals {rel}`"))
             stale.append((name, lo, hi))
     return findings, stale, set(found) & set(texts)
 
 
-@check('blocks', order=107,
-       reads={'blocks': ('dir',)})
-def check_blocks(root, cfg):
-    """Reports nothing when `[blocks] dir` is not set."""
+@check('portals', order=107,
+       reads={'portals': ('dir',)})
+def check_portals(root, cfg):
+    """Reports nothing when `[portals] dir` is not set."""
     try:
         library_dir, texts = library(root, cfg)
     except LibraryError as error:
-        return [Finding('BAD BLOCKS', str(cfg.source or 'config'),
+        return [Finding('BAD PORTALS', str(cfg.source or 'config'),
                         str(error))]
     if library_dir is None:
         return []
     findings, used = [], set()
-    for path in cfg.scope('blocks'):
+    for path in cfg.scope('portals'):
         rel = path.relative_to(root).as_posix()
         if _in_library(rel, library_dir):
             continue
         # Markers are ASCII, so a document that is not UTF-8 is still
-        # scanned; fix-blocks refuses to write such a file.
+        # scanned; fix-portals refuses to write such a file.
         doc_findings, _stale, names = _drift(
             rel, path.read_text(encoding='utf-8', errors='replace'), texts)
         findings += doc_findings
         used |= names
     for name in sorted(set(texts) - used):
         findings.append(Finding(
-            'UNUSED BLOCK', library_dir,
-            f"library block {name!r} is not marked in any file of the "
-            f"blocks scope", review=True))
+            'UNUSED PORTAL', library_dir,
+            f"library file {name!r} is not shown in any file of the "
+            f"portals scope", review=True))
     return findings
 
 
 def _outermost(stale):
-    """The stale blocks that are not inside another stale one, in the order
+    """The stale portals that are not inside another stale one, in the order
     of the document."""
     chosen, end = [], 0
     for name, lo, hi in sorted(stale, key=lambda item: item[1]):
@@ -140,22 +144,22 @@ def _outermost(stale):
 
 
 def _rewritten(rel, text, texts):
-    """(text, written, problems): the document with its stale blocks
-    rewritten, the names of those blocks, and why it must not be written.
-    `problems` is empty when every block now matches the library.
+    """(text, written, problems): the document with its stale portals
+    rewritten, the names of those portals, and why it must not be written.
+    `problems` is empty when every portal now matches the library.
 
-    It writes the outermost stale blocks together and reads the document
-    again, because writing a block changes the lines of a block around it,
-    and can write or remove a block inside it. Together, because a nested
-    block that moved from one to another is on the page twice in between."""
+    It writes the outermost stale portals together and reads the document
+    again, because writing a portal changes the lines of a portal around it,
+    and can write or remove a portal inside it. Together, because a nested
+    portal that moved from one to another is on the page twice in between."""
     written, last = [], []
     while True:
         findings, stale, _names = _drift(rel, text, texts)
         broken = [finding for finding in findings
-                  if finding.tag != 'BLOCK DRIFT']
+                  if finding.tag != 'PORTAL DRIFT']
         if broken and written:
             return text, written, [
-                f"fix-blocks: {rel}: not rewriting the file, because the "
+                f"fix-portals: {rel}: not rewriting the file, because the "
                 f"library text of {', '.join(map(repr, last))} would break "
                 f"its markers: {broken[0].message}"]
         if broken:
@@ -163,12 +167,12 @@ def _rewritten(rel, text, texts):
         chosen = _outermost(stale)
         again = [name for name, _lo, _hi in chosen if name in written]
         if again:
-            # Writing a block that is nested with this one changed it back.
+            # Writing a portal that is nested with this one changed it back.
             return text, written, [
-                f"fix-blocks: {rel}: not rewriting the file, because the "
+                f"fix-portals: {rel}: not rewriting the file, because the "
                 f"library file of {again[0]!r} does not agree with that of "
                 f"{_nested_with(again[0], last, text, rel)!r}, and one of "
-                f"these blocks is inside the other. Give the inner one the "
+                f"these portals is inside the other. Give the inner one the "
                 f"same text in both library files"]
         if not chosen:
             return text, written, []
@@ -183,7 +187,7 @@ def _rewritten(rel, text, texts):
 
 
 def _nested_with(name, others, text, rel):
-    """The first of `others` that is inside block `name` or around it."""
+    """The first of `others` that is inside portal `name` or around it."""
     found = scan(text, is_markdown(rel))
     lo, hi = found[name]
     return next(other for other in others if other in found
@@ -191,20 +195,20 @@ def _nested_with(name, others, text, rel):
                      <= found[other][1]))
 
 
-@fixer('fix-blocks')
-def fix_blocks(root, cfg, files):
-    """Rewrites the named files' library blocks from the block library; the
-    `blocks` check only reports them. Prints each file it rewrote. Returns
-    1 when a file has broken markers, is not UTF-8 text, or has blocks that
+@fixer('fix-portals')
+def fix_portals(root, cfg, files):
+    """Rewrites the named files' portals from the portal library; the
+    `portals` check only reports them. Prints each file it rewrote. Returns
+    1 when a file has broken markers, is not UTF-8 text, or has portals that
     cannot all match the library, and still rewrites the other files;
     returns 2 at once on a bad config or a missing file."""
     try:
         library_dir, texts = library(root, cfg)
     except LibraryError as error:
-        print(f"fix-blocks: {error}")
+        print(f"fix-portals: {error}")
         return 2
     if library_dir is None:
-        print("fix-blocks: no [blocks] dir configured")
+        print("fix-portals: no [portals] dir configured")
         return 2
     root = Path(root).resolve()
     status = 0
@@ -212,13 +216,13 @@ def fix_blocks(root, cfg, files):
         path = (Path(name) if Path(name).is_absolute()
                 else Path.cwd() / name).resolve()
         if not path.is_file() or not path.is_relative_to(root):
-            print(f"fix-blocks: {name} is not a file under {root}")
+            print(f"fix-portals: {name} is not a file under {root}")
             return 2
         rel = path.relative_to(root).as_posix()
         try:
             text = read_text(path)
         except UnicodeDecodeError:
-            print(f"fix-blocks: {rel} is not UTF-8 text; not rewriting it")
+            print(f"fix-portals: {rel} is not UTF-8 text; not rewriting it")
             status = 1
             continue
         text, written, problems = _rewritten(rel, text, texts)

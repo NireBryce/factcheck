@@ -1,6 +1,6 @@
 # Claude language examples
 
-_Last modified: 2026-12-26_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -224,7 +224,7 @@ that tool, and concludes that the tool is broken.
 
 To fix one, name what stays silent (git, the renderer, another program) or
 give the condition ("in a repository without factcheck"), then say what
-the tool does. Keep a sentence such as "nothing runs `fix-blocks` for you"
+the tool does. Keep a sentence such as "nothing runs `fix-portals` for you"
 when it describes something the tool really does not do.
 
 **The silent tool is not named.** Each "before" stands next to a sentence

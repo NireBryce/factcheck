@@ -125,9 +125,9 @@ The paraphrase comparison matches words, not meaning. It misses the same
 facts told in other words and sections with fewer than 15 distinct words,
 and it may report nothing in a very small set of docs.
 
-`blocks`, `mirrors`, `pins` and `caps` check nothing until you configure
-them. Block markers alone are not enough: `blocks` also needs
-`[blocks] dir`. `skill-files` and `rules` check nothing when your skills
+`portals`, `mirrors`, `pins` and `caps` check nothing until you configure
+them. Markers alone are not enough: `portals` also needs
+`[portals] dir`. `skill-files` and `rules` check nothing when your skills
 and rules are not in `.agents/skills` and `.agents/rules`, unless
 `[skills] dirs` and `[rules] dir` name the folders. `summaries` works on
 any kind of file: set `[summaries] dir` to the folder, `suffix` to the
@@ -176,7 +176,7 @@ also needs `[history] enable = true`.
 - `fix-refs` reads moves that `git mv` staged, so run it before you commit
   the move. Afterwards, `fix-refs apply OLD=NEW` rewrites paths written
   from the repository root, but not a relative link such as `[x](x.md)`.
-- `check` never runs a fixer. After you edit a block, a mirror's source or
+- `check` never runs a fixer. After you edit a library file, a mirror's source or
   the source of a generated table, run the fixer yourself.
 - Without a config, factcheck reads every markdown file under the root,
   including `node_modules` and files git ignores. Use `[scopes] exclude`.
@@ -208,7 +208,7 @@ what makes a run fail, and how to leave a check out.
 
 ### Text portals and mirrors
 
-[Blocks, mirrors and pins](book/src/blocks-mirrors-pins.md) describes how
+[Text portals, mirrors and pins](book/src/blocks-mirrors-pins.md) describes how
 to keep text that appears in several files the same. The
 [text portal specification](https://github.com/NireBryce/text-portal/blob/main/SPEC.md) defines the
 markers for other programs that read or write them.

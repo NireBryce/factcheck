@@ -1,4 +1,4 @@
-# Blocks, mirrors and pins
+# Text portals, mirrors and pins
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -18,15 +18,14 @@ Text portals and mirrors keep a passage that appears in more than one
 file identical: factcheck reports a copy that differs, and a fixer
 rewrites it. The copy is a text portal: the lines between two comments
 called markers. The original is its portal source, which is a file in a
-block library or the source region of a mirror.
+portal library or the source region of a mirror.
 The markers render as nothing in markdown and do nothing in code. Their
-keyword is `block`, and so is the word in config keys, check names and
-messages:
+keyword is `block`:
 
 ```md
 <!-- block:write-plainly -- from AGENTS.md; edit it there -->
 
-The block's text.
+The portal's text.
 
 <!-- /block:write-plainly -->
 ```
@@ -37,7 +36,7 @@ C and SQL: `# block:name` and `# /block:name` in a shell script. In a
 markdown file only the `<!--` form counts, because `# block:name` there is
 a heading. In a markdown file, a marker inside a fenced code block is not
 read as a marker, so the example above is not a real portal. A pin's
-`block = "name"` selector resolves to the lines between the markers.
+`portal = "name"` selector resolves to the lines between the markers.
 
 A name is made of ASCII letters, digits, `_`, `-` and `.`, and appears
 once per file. Each part between dots starts and ends with a letter, a
@@ -61,8 +60,8 @@ pin selector:
 ```toml
 [[mirrors]]
 id = "write-plainly"
-source = { file = "AGENTS.md", block = "write-plainly" }
-target = { file = "wiki/style-guide.md", block = "write-plainly" }
+source = { file = "AGENTS.md", portal = "write-plainly" }
+target = { file = "wiki/style-guide.md", portal = "write-plainly" }
 ```
 
 The `mirrors` check compares the two regions, ignoring blank lines at
@@ -74,58 +73,76 @@ over the target:
 factcheck fix-mirrors write-plainly   # or `all`
 ```
 
-Use `block` selectors on both sides where you can. A heading or a
+Use `portal` selectors on both sides where you can. A heading or a
 `start`/`end` pair includes its own boundary lines, so the source's
 heading would have to match the target's too.
 
-A block library is a directory that holds one shared passage per file,
-and the `blocks` check compares every marked copy with its file. Name
+A portal library is a directory that holds one shared passage per file,
+and the `portals` check compares every marked copy with its file. Name
 the directory, and mark the passage wherever it should
 appear:
 
 ```toml
-[blocks]
-dir = "docs/blocks"          # docs/blocks/write-plainly.md is block write-plainly
+[portals]
+dir = "docs/blocks"          # docs/blocks/write-plainly.md is portal write-plainly
 ```
 
-The `blocks` check reads the files in the `blocks` scope (default
-`**/*.md`; set `[scopes] blocks` to include code files) and reports
-`BLOCK DRIFT` for each block whose name is a library file and whose text
-differs from it. Blocks with other names are left to mirrors. A library
-file that no document marks is a REVIEW finding (`library block 'name'
-is not marked in any file of the blocks scope`). Edit the library
+The `portals` check reads the files in the `portals` scope (default
+`**/*.md`; set `[scopes] portals` to include code files) and reports
+`PORTAL DRIFT` for each portal whose name is a library file and whose text
+differs from it. Portals with other names are left to mirrors. A library
+file that no document marks is a REVIEW finding (`library file 'name'
+is not shown in any file of the portals scope`). Edit the library
 file, then rewrite the copies:
 
 ```sh
-factcheck fix-blocks AGENTS.md wiki/style-guide.md
+factcheck fix-portals AGENTS.md wiki/style-guide.md
 ```
 
-`fix-blocks` replaces only the lines between the markers and keeps the
+`fix-portals` replaces only the lines between the markers and keeps the
 markers, including any note on the opening one, so there is no need to
-delete the old text first. To add a library block to a new page, write
-the two markers with nothing between them and run `fix-blocks` on the
+delete the old text first. To add a portal to a new page, write
+the two markers with nothing between them and run `fix-portals` on the
 page; it fills in the text. A file whose copies already match is left
-unchanged. The `blocks` check never writes, and nothing runs
-`fix-blocks` for you: a stale copy fails `factcheck check` until you
+unchanged. The `portals` check never writes, and nothing runs
+`fix-portals` for you: a stale copy fails `factcheck check` until you
 run the fixer.
 
-A block can be inside another one, but two blocks cannot overlap: that is
-a `BROKEN BLOCK` finding. To name one rule of a passage, put the rule in a
-block inside the passage's block, and give it the outer name, a `.` and a
+A portal can be inside another one, but two portals cannot overlap: that is
+a `BROKEN PORTAL` finding. To name one rule of a passage, put the rule in a
+portal inside the passage's portal, and give it the outer name, a `.` and a
 name for the rule, such as `write-plainly.lead-with-the-fact`. When a
-library file contains the markers of another library block, its text
-between them has to match that block's own library file. If the two
+library file contains the markers of another portal, its text
+between them has to match that portal's own library file. If the two
 differ, or if new text would leave a marker without its partner,
-`fix-blocks` says so, leaves the file as it was and exits 1.
+`fix-portals` says so, leaves the file as it was and exits 1.
 
-The library text is copied as written, so a block inside a code file
+The library text is copied as written, so a portal inside a code file
 needs a library file whose lines already carry that language's comment
 leader.
 
 Every file directly in the library whose name does not start with `.`
 must be UTF-8 text; any other file there,
-such as an image, is a `BAD BLOCKS` finding. A document in the scope
-that is not UTF-8 is still checked, but `fix-blocks` will not rewrite it.
+such as an image, is a `BAD PORTALS` finding. A document in the scope
+that is not UTF-8 is still checked, but `fix-portals` will not rewrite it.
+
+### Names from older versions
+
+The `portals` check and everything around it had the word "block" before.
+The old names still work, so a config, a hook or a CI job needs no change:
+
+| old name | name now |
+| --- | --- |
+| check `blocks` | `portals` |
+| fixer `fix-blocks` | `fix-portals` |
+| `[blocks]` | `[portals]` |
+| `[scopes] blocks` and `blocks-exclude` | `portals` and `portals-exclude` |
+| pin selector `block = "name"` | `portal = "name"` |
+
+A config with both names of a section or a scope is an error. The tags of
+findings have only the new names, such as `PORTAL DRIFT` for `BLOCK DRIFT`,
+so change a script that searches the output for a tag. The `block:` in a
+marker is not an old name. Markers stay as they are.
 
 
 ## Pins
@@ -145,7 +162,7 @@ contains = "pipx install"   # optional: this text must be inside the region
 ```
 
 A pin takes exactly one selector: `line = N` (one line), `start` with
-an optional `end`, `heading` with an optional `level`, or `block`.
+an optional `end`, `heading` with an optional `level`, or `portal`.
 `start` and `end` match any line that contains the text; each must match
 exactly one line (`end` is searched after `start`), and the region
 includes both lines. `heading` (with an optional `level`) selects a

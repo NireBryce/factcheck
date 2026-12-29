@@ -5,7 +5,7 @@ its original.
 
 A mirror names two regions with pin selectors (factcheck/pins.py): a
 `source`, which is the original, and a `target`, which must match it.
-Usually both are text portals (factcheck/markers.py), because a block's
+Usually both are text portals (factcheck/markers.py), because a portal's
 boundaries are explicit and survive edits around it. The regions are
 compared with blank lines at their edges dropped and trailing whitespace
 ignored. `factcheck fix-mirrors <id|all>...` copies each named source over
@@ -180,7 +180,7 @@ def fix_mirrors(root, cfg, ids):
         target_path = root / mirror['target']['file']
         target_lines, target_lo, target_hi = _region(root, mirror['target'])
         if target_lo > target_hi and is_markdown(target_path):
-            # An empty target block: keep a blank line on each side so the
+            # An empty target portal: keep a blank line on each side so the
             # copied markdown does not run into the marker lines.
             new_body = f"\n{new_body}\n"
         text = read_text(target_path)

@@ -1,6 +1,6 @@
-"""blocks: a document's copy of a library block that differs from the
-library file is a hard finding, `fix-blocks` rewrites it, an unused
-library block is a REVIEW, and broken markers and bad bindings are
+"""portals: a document's portal that differs from its
+library file is a hard finding, `fix-portals` rewrites it, an unused
+library file is a REVIEW, and broken markers and bad bindings are
 findings of their own. The fixtures are based on a real use of the check:
 one rule passage shared by AGENTS.md and a wiki page."""
 import contextlib
@@ -8,7 +8,7 @@ import io
 
 from .helpers import Tree
 
-from factcheck.checks import blocks as blocks_check
+from factcheck.checks import portals as portals_check
 
 RULE = """**Write plainly.** This applies to everything you write here.
 - Lead with the instruction or fact, then give the reason in one sentence.
@@ -36,14 +36,14 @@ GUIDE = """# Writing style guide
 <!-- /block:write-plainly -->
 
 <!-- block:local-only -->
-Not a library block, so not this check's.
+Not in the library, so not this check's.
 <!-- /block:local-only -->
 """
 
-CONFIG = {'blocks': {'dir': 'docs/blocks'}}
+CONFIG = {'portals': {'dir': 'docs/blocks'}}
 
 
-class BlocksCase(Tree):
+class PortalsCase(Tree):
     def setUp(self):
         super().setUp()
         self.write('docs/blocks/write-plainly.md', RULE)
@@ -51,18 +51,18 @@ class BlocksCase(Tree):
         self.write('wiki/guide.md', GUIDE)
 
     def check(self, config=CONFIG):
-        return blocks_check.check_blocks(self.root, self.cfg(config))
+        return portals_check.check_portals(self.root, self.cfg(config))
 
     def fix(self, *files):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            status = blocks_check.fix_blocks(
+            status = portals_check.fix_portals(
                 self.root, self.cfg(CONFIG),
                 [str(self.root / name) for name in files])
         return status, out.getvalue()
 
 
-class Blocks(BlocksCase):
+class Portals(PortalsCase):
     def test_vacuous_without_a_library(self):
         self.assertEqual(self.check(config={}), [])
 
@@ -75,12 +75,12 @@ class Blocks(BlocksCase):
         findings = self.check()
         self.assertEqual(sorted((finding.tag, finding.path)
                                 for finding in findings),
-                         [('BLOCK DRIFT', 'AGENTS.md'),
-                          ('BLOCK DRIFT', 'wiki/guide.md')])
+                         [('PORTAL DRIFT', 'AGENTS.md'),
+                          ('PORTAL DRIFT', 'wiki/guide.md')])
         message = [finding.message for finding in findings
                    if finding.path == 'wiki/guide.md'][0]
-        self.assertIn('fix-blocks wiki/guide.md', message)
-        self.assertIn('block line 2 column 67', message)
+        self.assertIn('fix-portals wiki/guide.md', message)
+        self.assertIn('portal line 2 column 67', message)
 
     def test_fix_rewrites_the_named_files_only(self):
         self.write('docs/blocks/write-plainly.md',
@@ -90,11 +90,11 @@ class Blocks(BlocksCase):
         self.assertIn('updated  wiki/guide.md (write-plainly)', out)
         guide = (self.root / 'wiki/guide.md').read_text()
         self.assertIn('one short sentence', guide)
-        self.assertIn('Not a library block', guide)
+        self.assertIn('Not in the library', guide)
         self.assertEqual([finding.path for finding in self.check()],
                          ['AGENTS.md'])
 
-    def test_fix_fills_an_empty_block(self):
+    def test_fix_fills_an_empty_portal(self):
         self.write('wiki/guide.md', '# G\n\n<!-- block:write-plainly -->\n'
                    '<!-- /block:write-plainly -->\n')
         status, _ = self.fix('wiki/guide.md')
@@ -103,47 +103,47 @@ class Blocks(BlocksCase):
                       (self.root / 'wiki/guide.md').read_text())
         self.assertEqual(self.check(), [])
 
-    def test_unused_library_block_is_review(self):
+    def test_unused_library_file_is_review(self):
         self.write('docs/blocks/orphan.md', 'nobody includes this\n')
         findings = self.check()
         self.assertEqual([(finding.tag, finding.review)
                           for finding in findings],
-                         [('UNUSED BLOCK', True)])
+                         [('UNUSED PORTAL', True)])
 
     def test_broken_markers_are_a_finding(self):
         self.write('wiki/guide.md', GUIDE.replace(
             '<!-- /block:write-plainly -->\n', ''))
         findings = self.check()
         self.assertEqual([finding.tag for finding in findings],
-                         ['BROKEN BLOCK'])
+                         ['BROKEN PORTAL'])
         status, _ = self.fix('wiki/guide.md')
         self.assertEqual(status, 1)
 
     def test_bad_bindings(self):
-        for config in ({'blocks': {'dir': 'missing'}},
-                       {'blocks': {'dir': ''}}):
+        for config in ({'portals': {'dir': 'missing'}},
+                       {'portals': {'dir': ''}}):
             with self.subTest(config=config):
                 self.assertEqual([finding.tag for finding in
-                                  self.check(config)], ['BAD BLOCKS'])
+                                  self.check(config)], ['BAD PORTALS'])
         self.write('docs/blocks/write-plainly.txt', RULE)
         self.assertEqual([finding.tag for finding in self.check()],
-                         ['BAD BLOCKS'])
+                         ['BAD PORTALS'])
 
     def test_scope_reaches_code_comments(self):
         self.write('scripts/tool.sh', '#!/bin/sh\n# block:write-plainly\n'
                    '# stale\n# /block:write-plainly\n')
-        config = {'blocks': {'dir': 'docs/blocks'},
-                  'scopes': {'blocks': ['**/*.md', 'scripts/*.sh']}}
+        config = {'portals': {'dir': 'docs/blocks'},
+                  'scopes': {'portals': ['**/*.md', 'scripts/*.sh']}}
         self.assertEqual([(finding.tag, finding.path)
                           for finding in self.check(config)],
-                         [('BLOCK DRIFT', 'scripts/tool.sh')])
+                         [('PORTAL DRIFT', 'scripts/tool.sh')])
 
     def test_library_file_that_is_not_text_is_bad_blocks(self):
         (self.root / 'docs/blocks/diagram.png').write_bytes(
             b'\x89PNG\r\n\x1a\n\xff\xfe')
         findings = self.check()
         self.assertEqual([finding.tag for finding in findings],
-                         ['BAD BLOCKS'])
+                         ['BAD PORTALS'])
         self.assertIn('diagram.png is not UTF-8 text', findings[0].message)
         status, out = self.fix('wiki/guide.md')
         self.assertEqual(status, 2)
@@ -155,15 +155,15 @@ class Blocks(BlocksCase):
         (self.root / 'AGENTS.md').write_bytes(raw)
         self.assertEqual([(finding.tag, finding.path)
                           for finding in self.check()],
-                         [('BLOCK DRIFT', 'AGENTS.md')])
+                         [('PORTAL DRIFT', 'AGENTS.md')])
         status, out = self.fix('AGENTS.md')
         self.assertEqual(status, 1)
         self.assertIn('AGENTS.md is not UTF-8 text', out)
         self.assertEqual((self.root / 'AGENTS.md').read_bytes(), raw)
 
 
-class NestedBlocks(BlocksCase):
-    """A block inside another one. Writing the inner one can change how many
+class NestedPortals(PortalsCase):
+    """A portal inside another one. Writing the inner one can change how many
     lines the outer one has, so its range has to be read again."""
 
     OUTER = ('Before you push:\n<!-- block:run-tests -->\nRun the tests.\n'
@@ -179,7 +179,7 @@ class NestedBlocks(BlocksCase):
                    'Run the tests.\nRead their output.\n')
         self.write('nested.md', self.PAGE)
 
-    def test_both_blocks_are_written_and_nothing_else_changes(self):
+    def test_both_portals_are_written_and_nothing_else_changes(self):
         status, out = self.fix('nested.md')
         self.assertEqual(status, 0, out)
         self.assertEqual(
@@ -188,7 +188,7 @@ class NestedBlocks(BlocksCase):
             + '<!-- /block:before-push -->\n\nafter 1\nafter 2\n')
         self.assertEqual(self.check(), [])
 
-    def test_only_the_inner_block_is_stale(self):
+    def test_only_the_inner_portal_is_stale(self):
         self.write('docs/blocks/before-push.md', 'No longer used.\n')
         self.write('nested.md', self.PAGE.replace('before-push', 'own-text'))
         status, out = self.fix('nested.md')
@@ -213,7 +213,7 @@ class NestedBlocks(BlocksCase):
                 self.assertNotIn('updated', out)
                 self.assertEqual((self.root / 'nested.md').read_text(), page)
 
-    def test_a_nested_block_can_move_to_another_block(self):
+    def test_a_nested_portal_can_move_to_another_portal(self):
         # Both library files changed: `run-tests` is now inside `after-push`.
         self.write('docs/blocks/before-push.md', 'Push.\n')
         self.write('docs/blocks/after-push.md', self.OUTER)
@@ -237,7 +237,7 @@ class NestedBlocks(BlocksCase):
         self.assertIn("'run-tests' starts a second time", out)
         self.assertEqual((self.root / 'nested.md').read_text(), page)
 
-    def test_overlapping_blocks_change_nothing(self):
+    def test_overlapping_portals_change_nothing(self):
         page = ('<!-- block:before-push -->\na\n<!-- block:run-tests -->\nb\n'
                 '<!-- /block:before-push -->\nc\n<!-- /block:run-tests -->\n')
         self.write('nested.md', page)
@@ -246,7 +246,7 @@ class NestedBlocks(BlocksCase):
         self.assertNotIn('updated', out)
         self.assertEqual((self.root / 'nested.md').read_text(), page)
 
-    def test_blocks_side_by_side_that_change_length(self):
+    def test_portals_side_by_side_that_change_length(self):
         self.write('docs/blocks/before-push.md', 'one\ntwo\nthree\n')
         self.write('nested.md', '<!-- block:run-tests -->\nx\n'
                    '<!-- /block:run-tests -->\nbetween\n'

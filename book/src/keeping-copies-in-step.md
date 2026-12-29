@@ -15,7 +15,7 @@ differs from its source, and its fixers rewrite the copy from the source
 when you run them.
 
 This chapter builds a small repository and keeps copies identical in
-two ways, with a block library and with a mirror. It also adds a pin,
+two ways, with a portal library and with a mirror. It also adds a pin,
 which lets a script find a region without line numbers. A third way of
 keeping copies identical, a generated region, is a table rendered by a
 plugin; the next chapter,
@@ -28,14 +28,13 @@ so the output shown is what factcheck prints.
 A text portal is a region of a file between two HTML comments that
 name it, `<!-- block:NAME -->` and `<!-- /block:NAME -->`. The comments
 render as nothing, so a reader sees only the text between them. The
-original of that text is the portal source. factcheck's messages and
-config call a portal a block, after the word in its comments. A block
+original of that text is the portal source. A portal
 library works only on text portals. A mirror or a pin can also name a
 text portal, which is the most reliable way for them to find a
 region.
 
 Create a repository with a README and a contributing guide. Both explain
-how to report a bug, in a block named `bug-reports`:
+how to report a bug, in a portal named `bug-reports`:
 
 <!-- walkthrough: run -->
 ```console
@@ -82,10 +81,10 @@ Report a bug by email.
 The two copies already differ. Nothing reports it yet, because no
 config says which text is the original.
 
-## A block library
+## A portal library
 
-A block library is a directory with one file per shared passage. The
-file `bug-reports.md` in it is the original text of every block named <!-- path-ok: a file of the chapter's demo repository -->
+A portal library is a directory with one file per shared passage. The
+file `bug-reports.md` in it is the original text of every portal named <!-- path-ok: a file of the chapter's demo repository -->
 `bug-reports`. Write the library file, and name the directory in the
 config:
 
@@ -97,7 +96,7 @@ everything it printed.
 
 <!-- walkthrough: file .agents/factcheck -->
 ```toml
-[blocks]
+[portals]
 dir = ".agents/blocks"
 ```
 
@@ -106,30 +105,30 @@ dir = ".agents/blocks"
 $ git add -A
 $ git commit -qm "docs: README and contributing guide"
 $ factcheck check
-BLOCK DRIFT  docs/contributing.md: block 'bug-reports' (lines 12-12) differs from the library file, first at block line 1 column 17 (library '...eport a bug by opening an issue. Paste the command...', here '...eport a bug by email.'); edit the library file, then run `factcheck fix-blocks docs/contributing.md`
+PORTAL DRIFT  docs/contributing.md: portal 'bug-reports' (lines 12-12) differs from its library file, first at portal line 1 column 17 (library '...eport a bug by opening an issue. Paste the command...', here '...eport a bug by email.'); edit the library file, then run `factcheck fix-portals docs/contributing.md`
 $ echo $?
 1
 ```
 
-The `blocks` check compares every block named after a library file with
+The `portals` check compares every portal named after a library file with
 that file, and reports the first difference. The README's copy matches,
-so only the contributing guide is reported. `fix-blocks` rewrites the
-blocks in the files you name from the library:
+so only the contributing guide is reported. `fix-portals` rewrites the
+portals in the files you name from the library:
 
 <!-- walkthrough: run -->
 ```console
-$ factcheck fix-blocks docs/contributing.md
+$ factcheck fix-portals docs/contributing.md
 updated  docs/contributing.md (bug-reports)
 $ factcheck check
 check: no findings
 ```
 
-`fix-blocks` replaces only the lines between the two markers. The
+`fix-portals` replaces only the lines between the two markers. The
 markers stay as they are, including any note written on the opening
 one, so there is no need to delete the old text first.
 
 To add the passage to another file, write the two markers with nothing
-between them, and `fix-blocks` fills in the text:
+between them, and `fix-portals` fills in the text:
 
 <!-- walkthrough: file docs/faq.md -->
 ```md
@@ -143,7 +142,7 @@ between them, and `fix-blocks` fills in the text:
 
 <!-- walkthrough: run -->
 ```console
-$ factcheck fix-blocks docs/faq.md
+$ factcheck fix-portals docs/faq.md
 updated  docs/faq.md (bug-reports)
 $ cat docs/faq.md
 # FAQ
@@ -161,11 +160,11 @@ $ factcheck check
 check: no findings
 ```
 
-The `blocks` check only reads files, and factcheck never runs
-`fix-blocks` by itself. A hook or a CI job that runs `factcheck check`
+The `portals` check only reads files, and factcheck never runs
+`fix-portals` by itself. A hook or a CI job that runs `factcheck check`
 fails on a stale copy, and you run the fixer. To change the policy
 later, edit the library file, run `factcheck check` to list each file
-whose copy is now stale, and run `fix-blocks` on those files. A library
+whose copy is now stale, and run `fix-portals` on those files. A library
 suits a passage that appears in many files, because each copy is
 compared with one file.
 
@@ -174,18 +173,18 @@ compared with one file.
 A mirror makes one region of a file the original and another region the
 copy, with no library file. It suits a passage that lives naturally in
 one document, such as install steps that belong in the README. Both
-files above mark the install steps as a block named `install`. Add a
-mirror to the config that names the README's block as the source:
+files above mark the install steps as a portal named `install`. Add a
+mirror to the config that names the README's portal as the source:
 
 <!-- walkthrough: file .agents/factcheck -->
 ```toml
-[blocks]
+[portals]
 dir = ".agents/blocks"
 
 [[mirrors]]
 id = "install"
-source = { file = "README.md", block = "install" }
-target = { file = "docs/contributing.md", block = "install" }
+source = { file = "README.md", portal = "install" }
+target = { file = "docs/contributing.md", portal = "install" }
 ```
 
 Change the install command in the README only:
@@ -221,7 +220,7 @@ check: no findings
 `fix-mirrors all` copies every mirror's source over its target. A
 mirror's source and target can also be a heading's section, a single
 `line`, or the lines from one matching text to another (`start` and
-`end`). A block on both sides is the safest selector, because a heading
+`end`). A portal on both sides is the safest selector, because a heading
 or `start`/`end` selector includes its boundary lines, so those
 lines would have to match on both sides too.
 
@@ -238,13 +237,13 @@ hand here:
 
 <!-- walkthrough: file .agents/factcheck -->
 ```toml
-[blocks]
+[portals]
 dir = ".agents/blocks"
 
 [[mirrors]]
 id = "install"
-source = { file = "README.md", block = "install" }
-target = { file = "docs/contributing.md", block = "install" }
+source = { file = "README.md", portal = "install" }
+target = { file = "docs/contributing.md", portal = "install" }
 
 [[pins]]
 id = "bugs"
@@ -281,12 +280,12 @@ heading back.
 
 ## Which to use
 
-- Use a **block library** for a passage repeated in many files.
+- Use a **portal library** for a passage repeated in many files.
 - Use a **mirror** for a passage with one natural home and one copy.
 - Use a **pin** when something outside the docs needs to find a region.
 - Use a **generated region** for text derived from the repository, such
   as a table of every check; it needs a plugin
   ([Generating a table](generating-a-table.md)).
 
-[Blocks, mirrors and pins](blocks-mirrors-pins.md) lists every selector
+[Text portals, mirrors and pins](blocks-mirrors-pins.md) lists every selector
 and setting.

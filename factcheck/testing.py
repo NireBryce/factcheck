@@ -30,7 +30,7 @@ import tempfile
 import unittest
 
 from . import checks  # noqa: F401  (registers the built-in checks)
-from . import plugins, registry
+from . import oldnames, plugins, registry
 from .config import Config
 
 # What `git rev-parse --local-env-vars` prints (git 2.43): the variables
@@ -98,6 +98,7 @@ def run_check(name, root, config=None):
     root = pathlib.Path(root)
     cfg = config if isinstance(config, Config) else make_config(root, config)
     plugins.load(cfg)
+    name = oldnames.current(name, registry.CHECKS)
     if name not in registry.CHECKS:
         raise KeyError(f'no check named {name!r}; registered: '
                        + ', '.join(registry.names()))

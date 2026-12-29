@@ -7,15 +7,15 @@
 https://github.com/NireBryce/text-portal defines the format, and this
 module follows version 1 of it. That repository has test cases for any
 program that reads or fills portals; tests/test_text_portal.py runs a copy
-of them against this module and the `fix-blocks` fixer. A change here that
+of them against this module and the `fix-portals` fixer. A change here that
 makes one of them fail breaks the format for other programs, so it needs a
 new version of the specification.
 
-The keyword in a marker is `block`, and so is the word in config keys,
-check names and messages.
+The keyword in a marker is `block`. The specification has it, so that the
+markers from before the name "text portal" stay valid.
 
 `read` gives everything the markers say. `scan` gives only the line ranges,
-which is all that the `block` pin selector (factcheck/pins.py), the
+which is all that the `portal` pin selector (factcheck/pins.py), the
 `mirrors` check (factcheck/checks/mirrors.py) and most plugins need.
 """
 import re
@@ -94,7 +94,7 @@ def _marker(lineno, line, markdown):
         return None
     if not NAME.fullmatch(name):
         raise _error(lineno, 'bad-name',
-                     f"{name!r} is not a valid block name; a name is ASCII "
+                     f"{name!r} is not a valid portal name; a name is ASCII "
                      f"letters, digits, `_`, `-` and `.`, and each part "
                      f"between dots starts and ends with a letter, a digit "
                      f"or `_`")
@@ -108,19 +108,19 @@ def _source(lineno, name, rest):
         key = match.group('key')
         if key in fields:
             raise _error(lineno, 'bad-field',
-                         f"block {name!r} has the field {key!r} twice")
+                         f"portal {name!r} has the field {key!r} twice")
         fields[key] = match.group('value')
         rest = rest[match.end():].lstrip(' \t')
     if rest.startswith('source=') or fields.get('source') == '':
         raise _error(lineno, 'bad-field',
-                     f"block {name!r}: write the source as "
+                     f"portal {name!r}: write the source as "
                      f"source=\"path/to/file\"")
     note = SOURCE_NOTE.match(rest)
     noted = note.group('path') if note else None
     source = fields.get('source', noted)
     if noted and source != noted:
         raise _error(lineno, 'conflicting-source',
-                     f"block {name!r} names two sources, {source!r} and "
+                     f"portal {name!r} names two sources, {source!r} and "
                      f"{noted!r}")
     return source
 
@@ -137,7 +137,7 @@ def read(text, markdown=True):
         if not is_end:
             if name in open_at or name in found:
                 raise _error(lineno, 'duplicate-name',
-                             f"block {name!r} starts a second time; a name "
+                             f"portal {name!r} starts a second time; a name "
                              f"appears once per file", 'AMBIGUOUS')
             # The parent is settled at the end marker: a portal that is open
             # here and ends before this one overlaps it.
@@ -145,13 +145,13 @@ def read(text, markdown=True):
             continue
         if name not in open_at:
             raise _error(lineno, 'end-without-start',
-                         f"end marker for block {name!r} has no start "
+                         f"end marker for portal {name!r} has no start "
                          f"marker before it")
         start, source = open_at.pop(name)
         for other in found.values():
             if other.lo - 1 < start <= other.hi + 1:
                 raise _error(lineno, 'overlap',
-                             f"block {name!r} starts inside block "
+                             f"portal {name!r} starts inside portal "
                              f"{other.name!r} and ends after it; put one "
                              f"inside the other, or one after the other")
         around = [outer for outer, (line_of, _) in open_at.items()
@@ -160,7 +160,7 @@ def read(text, markdown=True):
                              around[-1] if around else None, source)
     for name, (lineno, _) in open_at.items():
         raise _error(lineno, 'start-without-end',
-                     f"block {name!r} has no end marker (/block:{name})")
+                     f"portal {name!r} has no end marker (/block:{name})")
     return found
 
 
@@ -174,7 +174,7 @@ def scan(text, markdown=True):
 
 def trimmed(lines, lo, hi):
     """(lo, hi) with blank lines at either edge dropped, so the blank line
-    that separates a block from its markers or a section from the next
+    that separates a portal from its markers or a section from the next
     heading does not count as content. May return lo == hi + 1."""
     while lo <= hi and not lines[lo - 1].strip(' \t'):
         lo += 1
@@ -192,7 +192,7 @@ def body(lines, lo, hi):
 def splice(text, lo, hi, new_body):
     """`text` with lines lo..hi replaced by `new_body`. lo == hi + 1
     inserts before line lo. The file's final newline is kept. Every range
-    that ends after line lo is out of date afterwards, also that of a block
+    that ends after line lo is out of date afterwards, also that of a portal
     around this one, so read it again with `scan`."""
     lines = split_lines(text)
     new_lines = new_body.split('\n') if new_body else []
