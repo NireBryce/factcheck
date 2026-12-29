@@ -207,9 +207,14 @@ cited page or issue is there because the code depends on what it says.
 
 **Shape a Bash call to be read in a permission prompt**, which shows the
 command string verbatim and wrapped. Put one step on each line instead of
-an `&&` chain, with `set -e` first if a failure should stop the rest. Use
-`git -C <path>` and absolute paths instead of a `cd <path> &&` prefix.
-Make unrelated steps separate calls.
+an `&&` chain. End a step with `|| exit 1` if a failure should stop the
+rest, because `set -e` has no effect in Claude Code's Bash tool: on
+2026-12-28 the line after `set -e` and `false` still ran. Use
+`git -C <path>` instead of a `cd <path> &&` prefix, and write each path in
+full. `git-guard-pretooluse.sh` asks the user about a command that can
+discard work when the path is in a variable, or when a line such as
+`set -e` or a heredoc comes with it, because it cannot tell which
+repository the command acts on. Make unrelated steps separate calls.
 
 **Read upstream behaviour instead of guessing it.** GitHub's heading
 anchors and CommonMark's code-fence rules were worked out by testing the
