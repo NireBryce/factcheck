@@ -23,7 +23,7 @@ This table compares the files, as of 2026-12-29:
 
 | | here | elsewhere |
 | --- | --- | --- |
-| words in `AGENTS.md` | about 4,250 | median 335 for `AGENTS.md`, and 485 for `CLAUDE.md` |
+| words in `AGENTS.md` | about 4,250 | median 335.5 for `AGENTS.md`, and 485 for `CLAUDE.md` |
 | lines in `AGENTS.md` | about 450 | Claude Code's documentation recommends under 200 |
 
 The medians are from
