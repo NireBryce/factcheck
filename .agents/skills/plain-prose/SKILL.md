@@ -123,8 +123,8 @@ another repository on 2026-10-23:
 
 ## If something fails
 
-- `scripts/check` reports `GEN ERROR`, `BLOCK DRIFT` or `MIRROR DRIFT`:
-  an edit landed inside a generated region, block or mirror target.
+- `scripts/check` reports `GEN ERROR`, `PORTAL DRIFT` or `MIRROR DRIFT`:
+  an edit landed inside a generated region, text portal or mirror target.
   Undo it there and make it in the source (step 2).
 - A book walk-through test fails: an edit changed a command or the
   output a chapter quotes. Restore the quoted text (step 2).

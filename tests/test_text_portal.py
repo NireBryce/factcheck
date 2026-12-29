@@ -1,7 +1,7 @@
 """Runs the test cases of the text portal specification against factcheck:
 `read` cases against markers.read, `compare` cases against the comparison
-the `blocks` and `mirrors` checks use, and `fill` cases against the
-`fix-blocks` fixer.
+the `portals` and `mirrors` checks use, and `fill` cases against the
+`fix-portals` fixer.
 
 The specification is https://github.com/NireBryce/text-portal, and
 tests/text_portal/ holds a copy of its `cases/`, so that the tests need no
@@ -17,7 +17,7 @@ import unittest
 
 from .helpers import Tree
 
-from factcheck.checks import blocks
+from factcheck.checks import portals
 from factcheck.markers import MarkerError, body, read, trimmed
 from factcheck.textfile import split_lines
 
@@ -72,9 +72,9 @@ class Fill(Tree):
                 page = self.root / f'{number}/page.{suffix}'
                 for name, text in case['sources'].items():
                     self.write(f'{number}/library/{name}.{suffix}', text)
-                config = self.cfg({'blocks': {'dir': f'{number}/library'}})
+                config = self.cfg({'portals': {'dir': f'{number}/library'}})
                 with contextlib.redirect_stdout(io.StringIO()) as printed:
-                    status = blocks.fix_blocks(self.root, config, [str(page)])
+                    status = portals.fix_portals(self.root, config, [str(page)])
                 self.assertEqual(status, 1 if 'error' in case else 0,
                                  printed.getvalue())
                 self.assertEqual(page.read_text(encoding='utf-8'),

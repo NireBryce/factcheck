@@ -25,7 +25,7 @@ This chapter lists where each topic the book touched is covered in full.
 - The [checks table](checks.md) and
   [bundled plugins table](bundled-plugins.md) list every check, what it tests and the settings it reads.
 - `factcheck <check-name> --help` prints one check's usage and summary.
-- [Blocks, mirrors and pins](blocks-mirrors-pins.md) is the reference for
+- [Text portals, mirrors and pins](blocks-mirrors-pins.md) is the reference for
   the checks the
   [Keeping copies in step](keeping-copies-in-step.md) chapter uses.
   The docstring of `factcheck/genregions.py` describes generated

@@ -247,7 +247,7 @@ class Tools(Tree):
 
 
 class BlockSelector(Tree):
-    """The `block` selector resolves to the lines between two marker
+    """The `portal` selector resolves to the lines between two marker
     comments (factcheck/markers.py), markers excluded."""
 
     def setUp(self):
@@ -255,25 +255,25 @@ class BlockSelector(Tree):
         self.write('docs/b.md', '# P\n\n<!-- block:steps -->\n'
                    'step one\nstep two\n<!-- /block:steps -->\n')
 
-    def test_block_resolves_between_its_markers(self):
+    def test_portal_resolves_between_its_markers(self):
         lo, hi, lines = resolve(self.root, {'file': 'docs/b.md',
-                                            'block': 'steps'})
+                                            'portal': 'steps'})
         self.assertEqual((lo, hi), (4, 5))
         self.assertEqual(span_text(lines, lo, hi), 'step one\nstep two')
 
-    def test_missing_and_ambiguous_blocks(self):
+    def test_missing_and_ambiguous_portals(self):
         with self.assertRaises(PinError) as missing:
-            resolve(self.root, {'file': 'docs/b.md', 'block': 'nope'})
+            resolve(self.root, {'file': 'docs/b.md', 'portal': 'nope'})
         self.assertEqual(missing.exception.tag, 'UNRESOLVED PIN')
         self.write('docs/two.md', '<!-- block:a -->\n<!-- /block:a -->\n'
                    '<!-- block:a -->\n<!-- /block:a -->\n')
         with self.assertRaises(PinError) as twice:
-            resolve(self.root, {'file': 'docs/two.md', 'block': 'a'})
+            resolve(self.root, {'file': 'docs/two.md', 'portal': 'a'})
         self.assertEqual(twice.exception.tag, 'AMBIGUOUS PIN')
 
-    def test_block_is_exclusive_with_other_selectors(self):
+    def test_portal_is_exclusive_with_other_selectors(self):
         with self.assertRaises(PinError) as ctx:
-            parse([{'id': 'x', 'file': 'docs/b.md', 'block': 'steps',
+            parse([{'id': 'x', 'file': 'docs/b.md', 'portal': 'steps',
                     'line': 1}])
         self.assertEqual(ctx.exception.tag, 'BAD PIN')
 

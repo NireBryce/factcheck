@@ -42,7 +42,7 @@ need them.
    ```
 
    Then write a short introduction, then `## Contents`. Fill in the
-   notice with `python3 -m factcheck fix-blocks <page>`, which copies
+   notice with `python3 -m factcheck fix-portals <page>`, which copies
    the text from `.agents/blocks/llm-notice.md`, and generate the
    Contents block with `python3 -m factcheck fix-contents <page>`
    rather than writing it by hand. Pass both fixers only the page you

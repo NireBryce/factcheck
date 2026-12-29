@@ -1,6 +1,6 @@
 # Concepts glossary
 
-_Last modified: 2026-12-26_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -72,7 +72,7 @@ Anchor: `Consuming repositories pin`
 _Introduced: 2026-10-30 · Checked: 2026-12-21_
 
 A fixer is a factcheck command that rewrites files instead of reporting
-findings, such as `fix-generated`, `fix-blocks` or `fix-refs`. `check`
+findings, such as `fix-generated`, `fix-portals` or `fix-refs`. `check`
 never runs a fixer; you run one by name. Fixers register with `@fixer`,
 in a table separate from the checks.
 
@@ -106,7 +106,7 @@ _Introduced: 2026-11-05 · Checked: 2026-12-21_
 
 A pin is a `[[pins]]` config entry that names one region of a file by its
 structure: a `line`, a `start` text with an optional `end`, a `heading`,
-or a marked `block`. Tests and tools refer to the region by the pin's id
+or a text portal. Tests and tools refer to the region by the pin's id
 instead of by line numbers, and the `pins` check fails when a pin no
 longer resolves to exactly one region.
 
@@ -164,7 +164,7 @@ _Introduced: 2026-10-30 · Checked: 2026-12-08_
 A scope is a named set of files that a check reads, set in `[scopes]`.
 The built-in names are `docs`, read by the checks that test claims in
 prose, and `pages`, read by the checks of page layout (dates, Contents,
-siblings); a config may define more, such as `blocks`. A scope the config
+siblings); a config may define more, such as `portals`. A scope the config
 does not define is every non-symlink markdown file.
 
 Where: `factcheck/config.py`

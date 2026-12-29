@@ -21,7 +21,7 @@ chapter explains the same steps from the user's side.
 - [Registration](#registration)
 - [Reading markdown](#reading-markdown)
 - [Reading the repository](#reading-the-repository)
-- [Generated regions, pins and blocks](#generated-regions-pins-and-blocks)
+- [Generated regions, pins and portals](#generated-regions-pins-and-portals)
 - [Where the tests are](#where-the-tests-are)
 
 ## The order of a run
@@ -117,16 +117,16 @@ several definitions of a fence that disagreed.
 - `factcheck/globs.py` is the one glob translation, used by scopes,
   rule files and every check that matches a path glob.
 
-## Generated regions, pins and blocks
+## Generated regions, pins and portals
 
 - `factcheck/genregions.py` registers generated regions and renders
   them. The `generated` check compares each region with its rendering,
   and the `fix-generated` fixer rewrites it.
 - `factcheck/pins.py` resolves a pin selector (a line, a `start`/`end`
-  pair, a heading or a block) to a region of a file. The `pins` and
+  pair, a heading or a portal) to a region of a file. The `pins` and
   `mirrors` checks use it.
 - `factcheck/markers.py` parses text portals (`block:name` marker comments) for pins,
-  mirrors and the block library.
+  mirrors and the portal library.
   Its docstring links the specification.
 
 ## Where the tests are

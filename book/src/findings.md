@@ -49,7 +49,7 @@ Exit status 2 means factcheck could not run. The causes include:
   files, being run outside a git checkout (`paths`, `symbol-refs`,
   `drift`, `lessons-index` and `skill-files`' date check report a
   REVIEW finding there instead);
-- a file a check reads as text that is not UTF-8 (`blocks`, `caps`,
+- a file a check reads as text that is not UTF-8 (`portals`, `caps`,
   `review-age`, `drift` and `lessons-index` read some files with
   undecodable bytes replaced, and `no-faces` skips such files);
 - a fixer given a file that does not exist or cannot be read or written;

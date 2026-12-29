@@ -121,7 +121,7 @@ a fixer. You run one by name, with the arguments the
 - `fix-contents` rewrites a page's `## Contents` list from its headings.
 - `fix-generated` rewrites generated regions, such as a table rendered
   from a registry.
-- `fix-mirrors` and `fix-blocks` copy a passage kept in one place over
+- `fix-mirrors` and `fix-portals` copy a passage kept in one place over
   its copies.
 
 ## Plugins
