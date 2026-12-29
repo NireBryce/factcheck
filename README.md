@@ -226,7 +226,15 @@ the step-by-step guide.
 
 ## Development
 
+**Warning: a coding agent uses many tokens in this repository.** Its
+`AGENTS.md` is about ten times as long as is usual, and an agent reads it in
+every session, together with the descriptions of the skills in
+`.agents/skills/`. [CONTRIBUTING.md](CONTRIBUTING.md#a-coding-agent-uses-many-tokens-here)
+has the numbers, and ways to use fewer tokens. Using factcheck on your own
+repository does not load these files.
+
 Coding agents start at [AGENTS.md](AGENTS.md), and people at
+[CONTRIBUTING.md](CONTRIBUTING.md) and
 [Working in this repo](wiki/internals/working-in-this-repo.md).
 `scripts/check` runs the tests and the self-check.
 [Developing factcheck](wiki/internals/developing.md) says what CI and the
