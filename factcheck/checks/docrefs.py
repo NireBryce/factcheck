@@ -78,7 +78,7 @@ QUOTED = re.compile(r'"[^"\n]*"|\u201c[^\u201d\n]*\u201d|`[^`\n]*`')
 
 
 def _count_value(tok):
-    tok = tok.lower()
+    tok = tok.lower().replace(',', '')
     return int(tok) if tok.isdigit() else COUNT_WORDS.index(tok) + 2
 
 
@@ -106,8 +106,12 @@ def _offset_before_joining(original, joined, offset):
 
 
 def _bare_count_rx(nouns):
+    # The digits after a comma or a point are part of the number before it:
+    # `2,303 files` is one count, and `Python 3.11 files` is none.
     return re.compile(
-        r'(?<!\bof )\b(?P<n>[3-9]|[1-9]\d+|' + '|'.join(COUNT_WORDS[1:]) + r')'
+        r'(?<!\bof )(?<!\d[.,])\b'
+        r'(?P<n>[1-9]\d{0,2}(?:,\d{3})+|[3-9]|[1-9]\d+|'
+        + '|'.join(COUNT_WORDS[1:]) + r')'
         r'(?:\s+[A-Za-z][\w-]*)?\s+(?:' + '|'.join(map(re.escape, nouns))
         + r')\b', re.I)
 

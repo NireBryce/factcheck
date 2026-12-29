@@ -20,7 +20,8 @@ from ..findings import Finding, at_line
 from ..registry import check
 from ..textfile import read_text
 
-NUM = r'(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)'
+NUM = (r'(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|'
+       r'\d{1,3}(?:,\d{3})+|\d+)')
 NUMWORD = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6,
            'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11,
            'twelve': 12}
@@ -55,14 +56,14 @@ def _claim_patterns(noun, classes):
         # "Two of the three web services" -> N is compared with that class's
         # counter. M is only required not to exceed N, because no counter
         # says what M counts.
-        (re.compile(rf'\b({NUM}) of the ({NUM}) ({cls}) {quoted(noun)}\b',
+        (re.compile(rf'(?<!\d[.,])\b({NUM}) of the ({NUM}) ({cls}) {quoted(noun)}\b',
                     re.I),
          'of-class'),
     ]
 
 
 def _num(word):
-    return NUMWORD.get(word.lower()) or int(word)
+    return NUMWORD.get(word.lower()) or int(word.replace(',', ''))
 
 
 def _class_counters(settings, total_counter, names):
