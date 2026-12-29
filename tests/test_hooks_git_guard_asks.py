@@ -35,6 +35,16 @@ class GitGuardAsks(GuardCase):
                        'rm -f a; git worktree remove --force /tmp/wt-x',
                        'worktree remove --force')
 
+    def test_git_in_a_variable_asks(self):
+        self.assertAllAsk(self.script, (
+            '$g push -f origin x', 'g=git; $g push --force origin x',
+            '"$g" push -f origin x', '${g} -C /tmp/x push -f origin x',
+            '$g push origin --delete x', '$g stash drop', '$g branch -D x',
+            '$g worktree remove --force /tmp/x', '$g restore .'))
+        self.assertAllSilent(self.script, (
+            '$g push origin x', '$g stash', '$g branch -d x',
+            'dotnet restore .', 'docker push -q x; tail -f log'))
+
     def test_force_with_lease_passes(self):
         self.assertPass(self.script, 'git push --force-with-lease origin x')
         self.assertPass(self.script, 'git push --force-if-includes origin x')

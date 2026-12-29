@@ -219,8 +219,9 @@ rest, because `set -e` has no effect in Claude Code's Bash tool: on
 `git -C <path>` instead of a `cd <path> &&` prefix, and write each path in
 full. `git-guard-pretooluse.sh` asks the user about a command that can
 discard work when the path is in a variable, or when a line such as
-`set -e` or a heredoc comes with it, because it cannot tell which
-repository the command acts on. Make unrelated steps separate calls.
+`set -e` comes with it, because it cannot tell which repository the
+command acts on. It does not read a heredoc that nothing runs, such as a
+commit message, when the word that ends it is quoted (`<<'EOF'`). Make unrelated steps separate calls.
 
 **Read upstream behaviour instead of guessing it.** GitHub's heading
 anchors and CommonMark's code-fence rules were worked out by testing the
