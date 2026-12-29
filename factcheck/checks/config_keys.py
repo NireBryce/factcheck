@@ -57,6 +57,17 @@ def declared():
     return known, open_names
 
 
+def builtin_sections():
+    """The sections that factcheck itself, its checks or its fixers read,
+    without those that only a plugin of the repository reads."""
+    package = __name__.partition('.')[0] + '.'
+    reads = [entry.reads for _, entry in registry.registered()
+             if entry.fn.__module__.startswith(package)]
+    reads += [fixers.READS.get(name) for name, fn in fixers.FIXERS.items()
+              if fn.__module__.startswith(package)]
+    return set(CORE).union(*(sections for sections in reads if sections))
+
+
 def cap_references(caps):
     """(section, key) pairs that `[caps]` values name as `section.key`."""
     if not isinstance(caps, dict):
