@@ -31,7 +31,7 @@ Generating a table chapter.
 - [A walk-through](walkthrough.md) takes factcheck from installing it to
   running it from a git hook, on a repository you build as you read.
 - [Keeping copies in step](keeping-copies-in-step.md) shows how to keep
-  text that appears in several files the same, with marked blocks copied from a
+  text that appears in several files the same, with text portals filled from a
   block library and with mirrors that copy one region of a file over
   another. It also covers pins, which name a region of a file so a test
   or script can refer to it without line numbers.

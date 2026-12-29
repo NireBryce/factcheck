@@ -9,19 +9,22 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 This chapter is the reference for the three features the
 [Keeping copies in step](keeping-copies-in-step.md) chapter teaches.
 
-## Marked blocks and mirrors
+## Text portals and mirrors
 
 The wiki's [guide](../../wiki/guides/keeping-copies-in-step.md) says when
 to use which.
 
-Marked blocks and mirrors keep a passage that appears in more than one
+Text portals and mirrors keep a passage that appears in more than one
 file identical: factcheck reports a copy that differs, and a fixer
-rewrites it. A marked block is a region of a file between two marker
-comments. The markers render as nothing in markdown and do nothing in
-code:
+rewrites it. The copy is a text portal: the lines between two comments
+called markers. The original is its portal source, which is a file in a
+block library or the source region of a mirror.
+The markers render as nothing in markdown and do nothing in code. Their
+keyword is `block`, and so is the word in config keys, check names and
+messages:
 
 ```md
-<!-- block:write-plainly -- copied from AGENTS.md; edit it there -->
+<!-- block:write-plainly -- from AGENTS.md; edit it there -->
 
 The block's text.
 
@@ -32,10 +35,22 @@ A marker line starts with a comment leader (`<!--`, `#`, `//`, `/*`, `;`
 or `--`), so the same syntax works in markdown, Python, shell, TOML, Nix,
 C and SQL: `# block:name` and `# /block:name` in a shell script. In a
 markdown file only the `<!--` form counts, because `# block:name` there is
-a heading. Text after the name is a note for readers. A name appears once
-per file. In a markdown file, a marker inside a fenced code block is not read as
-a marker, so the example above is not a real block. A pin's
+a heading. In a markdown file, a marker inside a fenced code block is not
+read as a marker, so the example above is not a real portal. A pin's
 `block = "name"` selector resolves to the lines between the markers.
+
+A name is made of ASCII letters, digits, `_`, `-` and `.`, and appears
+once per file. Each part between dots starts and ends with a letter, a
+digit or `_`. Any other name is an error.
+
+The text after the name can say which file to edit, as `-- from PATH` or
+as `source="PATH"`. Any other text there is a note for readers. A
+`source=` without a quoted path, or two different paths, is an error.
+factcheck does not check that the path exists.
+
+The [text portal specification](../../spec/text-portals/README.md)
+defines the format in full, for programs other than factcheck that read
+or fill portals. It comes with test cases that such a program can run.
 
 A mirror declares that one region of a file is a copy of another, and
 the `mirrors` check reports the copy when it differs from the original. Each
@@ -93,7 +108,10 @@ unchanged. The `blocks` check never writes, and nothing runs
 `fix-blocks` for you: a stale copy fails `factcheck check` until you
 run the fixer.
 
-A block can be inside another one, but two blocks cannot overlap. When a
+A block can be inside another one, but two blocks cannot overlap: that is
+a `BROKEN BLOCK` finding. To name one rule of a passage, put the rule in a
+block inside the passage's block, and give it the outer name, a `.` and a
+name for the rule, such as `write-plainly.lead-with-the-fact`. When a
 library file contains the markers of another library block, its text
 between them has to match that block's own library file. If the two
 differ, or if new text would leave a marker without its partner,
@@ -132,8 +150,8 @@ exactly one line (`end` is searched after `start`), and the region
 includes both lines. `heading` (with an optional `level`) selects a
 section the same way a markdown renderer nests headings; a heading
 inside a fenced code block is never matched. `block` selects the lines
-between two marker comments, described under [Marked blocks and
-mirrors](#marked-blocks-and-mirrors). The `pins` check reports a hard
+between two marker comments, described under [Text portals and
+mirrors](#text-portals-and-mirrors). The `pins` check reports a hard
 finding when a pin no longer resolves, when it matches more than one
 place (AMBIGUOUS PIN; it never uses the first match), or when its
 `contains` text is gone, so a pin whose region was moved or rewritten

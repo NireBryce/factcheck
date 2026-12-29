@@ -5,7 +5,7 @@ its original.
 
 A mirror names two regions with pin selectors (factcheck/pins.py): a
 `source`, which is the original, and a `target`, which must match it.
-Usually both are marked blocks (factcheck/markers.py), because a block's
+Usually both are text portals (factcheck/markers.py), because a block's
 boundaries are explicit and survive edits around it. The regions are
 compared with blank lines at their edges dropped and trailing whitespace
 ignored. `factcheck fix-mirrors <id|all>...` copies each named source over

@@ -1,6 +1,6 @@
 # Keeping copies in step
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -43,7 +43,7 @@ setting.
   a page to have one. To require a block on every page of a scope, use a
   plugin check, such as this repository's `plugins/required_blocks.py`,
   copied into your repository and listed under `[plugins] load`.
-- `restatement` skips marked blocks and generated regions, because the
+- `restatement` skips text portals and generated regions, because the
   checks above own them.
 - The `blocks` check only reads, and nothing runs `fix-blocks` for you.
   A stale copy fails `factcheck check` until you run it.
@@ -59,7 +59,7 @@ setting.
 | text derived from the repository, such as a list of files | generated region | the source the plugin reads | `factcheck fix-generated <pages>` |
 | a region a test or script refers to | pin | nothing; fix the pin when it breaks | `factcheck check` (`pin-show` prints where each pin resolves) |
 
-A block library and a mirror both compare marked blocks, and they differ
+A block library and a mirror both compare text portals, and they differ
 in where the original lives. A library file does not mark its own text
 and appears on no page, so every page carries an equal copy. A mirror's source is a
 region of a real page, which suits a passage written for that page and
@@ -70,7 +70,7 @@ one copy, a library file is usually simpler: move the passage there.
 ## Working with a block library
 
 The book's reference says how `blocks` and `fix-blocks` work, in
-[Marked blocks and mirrors](../../book/src/blocks-mirrors-pins.md#marked-blocks-and-mirrors).
+[Text portals and mirrors](../../book/src/blocks-mirrors-pins.md#text-portals-and-mirrors).
 These points help when a library is in daily use:
 
 - **To add a block to a page**, write its two markers with nothing between
@@ -100,8 +100,9 @@ These points help when a library is in daily use:
   filename without its extension. Until a page marks it, the check
   reports an `UNUSED BLOCK` REVIEW finding.
 - **Whitespace and names.** Blank lines at a block's edges and trailing
-  whitespace are ignored when comparing. A block name may use letters,
-  digits, `_`, `.` and `-`; two library files with the same name and
+  whitespace are ignored when comparing. A block name may use ASCII
+  letters, digits, `_`, `.` and `-`, and each part between dots starts
+  and ends with a letter, a digit or `_`; two library files with the same name and
   different extensions are a `BAD BLOCKS` finding.
 
 ## Writing a generated region
@@ -134,8 +135,8 @@ cover these points:
 
 ## Blocks in code files
 
-A marked block works in any text file. The book's
-[Marked blocks and mirrors](../../book/src/blocks-mirrors-pins.md#marked-blocks-and-mirrors)
+A text portal works in any text file. The book's
+[Text portals and mirrors](../../book/src/blocks-mirrors-pins.md#text-portals-and-mirrors)
 section
 gives the marker syntax for each comment leader, and says that a
 library file for a block in code must carry the comment leader on

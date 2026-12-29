@@ -63,7 +63,7 @@ writer's own story ("I found").
 - Code, strings and messages. In a code file, edit comments only. A
   finding message or CLI output that a test, the book or the README
   quotes changes only together with those quotes.
-- Anything a check pins: generated table cells, marked blocks and mirror
+- Anything a check pins: generated table cells, text portals and mirror
   targets (edit the source and run the fixer instead), and lines a pin's
   `contains` names. Skill `trim-docs`, "What the self-check depends on",
   lists them.

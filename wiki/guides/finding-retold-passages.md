@@ -1,6 +1,6 @@
 # Finding retold passages
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -91,7 +91,7 @@ The finding gives the heading and line of both sections, and their score.
    unless the `[scopes]` table in the config says otherwise) into sections.
    A section is the text under one `##` to `######` heading, up to the next
    heading of any level, so a subsection is compared on its own. Fenced
-   code, the Contents list, marked blocks and generated regions are left
+   code, the Contents list, text portals and generated regions are left
    out.
 2. It reduces each section to a list of words. It lowercases them, drops
    backticked text and common words such as "the", and trims the endings

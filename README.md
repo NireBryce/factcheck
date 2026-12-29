@@ -206,10 +206,12 @@ are off until your config names them.
 [Findings and exit statuses](book/src/findings.md) explains the output,
 what makes a run fail, and how to leave a check out.
 
-### Marked blocks and mirrors
+### Text portals and mirrors
 
 [Blocks, mirrors and pins](book/src/blocks-mirrors-pins.md) describes how
-to keep text that appears in several files the same.
+to keep text that appears in several files the same. The
+[text portal specification](spec/text-portals/README.md) defines the
+markers for other programs that read or write them.
 
 ### Pins
 

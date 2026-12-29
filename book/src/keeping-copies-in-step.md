@@ -23,13 +23,15 @@ plugin; the next chapter,
 [walk-through](walkthrough.md), this chapter is run by the test suite,
 so the output shown is what factcheck prints.
 
-## A marked block
+## A text portal
 
-A marked block is a region of a file between two HTML comments that
+A text portal is a region of a file between two HTML comments that
 name it, `<!-- block:NAME -->` and `<!-- /block:NAME -->`. The comments
-render as nothing, so a reader sees only the text between them. A block
-library works only on marked blocks. A mirror or a pin can also name a
-marked block, which is the most reliable way for them to find a
+render as nothing, so a reader sees only the text between them. The
+original of that text is the portal source. factcheck's messages and
+config call a portal a block, after the word in its comments. A block
+library works only on text portals. A mirror or a pin can also name a
+text portal, which is the most reliable way for them to find a
 region.
 
 Create a repository with a README and a contributing guide. Both explain

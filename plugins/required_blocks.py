@@ -1,4 +1,4 @@
-"""required-blocks: every file of a scope carries a named marked block,
+"""required-blocks: every file of a scope carries a named text portal,
 near its top.
 
 The `blocks` check keeps each copy of a library block identical to the

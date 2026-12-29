@@ -37,7 +37,7 @@ them on, have their own chapter, [Bundled plugins](bundled-plugins.md).
 | [`symbol-refs`](#symbol-refs) | Checks that a name given beside a backticked path occurs in that file. | scope `docs`, `[symbol-refs] enable, quoted`, `[paths] exts` |
 | [`pins`](blocks-mirrors-pins.md#pins) | Checks that every `[[pins]]` entry resolves to exactly one region of its file. | config `[[pins]]` tables: `id`, `file`, one of `line` / `start` (optional `end`) / `heading` / `block`, optional `level`, `contains`; tools `pin-gen`, `pin-show` |
 | [`mirrors`](#mirrors) | Checks that each mirror's target region holds the same text as its source. | config `[[mirrors]]` tables: `id`, `source` and `target`, each a `file` plus one pin selector (`line`, `start` with optional `end`, `heading` with optional `level`, or `block`); fixer `fix-mirrors` |
-| [`blocks`](#blocks) | Checks that every marked block holds the text of its block library file. | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
+| [`blocks`](#blocks) | Checks that every text portal holds the text of its block library file. | config `[blocks] dir`; scope `blocks` (default `**/*.md`); fixer `fix-blocks` |
 | [`counts`](#counts) | Checks count claims in prose, such as "all five hosts" or "all twelve services", against actual counts. | scope `docs`, `[counts] noun, classes, source, counters, total-counter, <class>-counter`, counters from plugins |
 | [`generated`](#generated) | Checks that every generated region matches what its source produces now. | scope `pages`; regions registered by plugins |
 | [`caps`](#caps) | Checks that each page a glob names stays within its word limit. | scope `pages`, `[caps] "<glob>" = <words> \| "<section.key>" \| { words, fix }` |
@@ -48,7 +48,7 @@ them on, have their own chapter, [Bundled plugins](bundled-plugins.md).
 | [`docrefs`](#docrefs) | Checks cross-references the narrower checks miss, and bare counts. | scope `docs` + skills, scope `pages`, `[skills] dirs`, `[docrefs] agent-module, moved-dirs, count-nouns, exempt` |
 | [`issue-refs`](#issue-refs) | Reports a closed issue cited in a sentence that still reads as pending. | scope `docs`, `[issue-refs] enable, repo, all, foreign` |
 | [`restatement`](#restatement) | Reports prose, fenced code or sections stated twice across the docs. | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs, code, code-min-lines, code-ratio, paraphrase, paraphrase-min` |
-| [`fix-blocks`](#fix-blocks) | This fixer rewrites marked blocks from the block library. | config `[blocks] dir` |
+| [`fix-blocks`](#fix-blocks) | This fixer rewrites text portals from the block library. | config `[blocks] dir` |
 | [`fix-contents`](#fix-contents) | This fixer rewrites or inserts a page's Contents block. | `[dates] line` (to skip the date line when inserting) |
 | [`fix-generated`](#fix-generated) | This fixer rewrites generated regions from their sources. | regions registered by plugins |
 | [`fix-mirrors`](#fix-mirrors) | This fixer copies a mirror's source region over its target. | config `[[mirrors]]` |
@@ -209,15 +209,15 @@ Checks that each configured mirror's target region holds the same text
 as its source region, ignoring blank lines at either end and trailing
 whitespace. A side that does not resolve, or a malformed `[[mirrors]]`
 table, is a finding of its own. [Blocks, mirrors and
-pins](blocks-mirrors-pins.md#marked-blocks-and-mirrors) shows the syntax.
+pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 
 ## `blocks`
 
-Checks that every marked block named after a file in the block library
+Checks that every text portal named after a file in the block library
 holds that file's text, ignoring blank lines at either end and trailing
 whitespace. Broken markers are a finding, and a library file that no
 document marks is a REVIEW. [Blocks, mirrors and
-pins](blocks-mirrors-pins.md#marked-blocks-and-mirrors) shows the syntax.
+pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 
 ## `counts`
 
