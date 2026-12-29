@@ -4,9 +4,9 @@
     ...the portal's text...
     <!-- /block:write-plainly -->
 
-https://github.com/NireBryce/text-portals defines the format, and this
+https://github.com/NireBryce/text-portal defines the format, and this
 module follows version 1 of it. That repository has test cases for any
-program that reads or fills portals; tests/test_text_portals.py runs a copy
+program that reads or fills portals; tests/test_text_portal.py runs a copy
 of them against this module and the `fix-blocks` fixer. A change here that
 makes one of them fail breaks the format for other programs, so it needs a
 new version of the specification.

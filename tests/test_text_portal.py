@@ -3,8 +3,8 @@
 the `blocks` and `mirrors` checks use, and `fill` cases against the
 `fix-blocks` fixer.
 
-The specification is https://github.com/NireBryce/text-portals, and
-tests/text_portals/ holds a copy of its `cases/`, so that the tests need no
+The specification is https://github.com/NireBryce/text-portal, and
+tests/text_portal/ holds a copy of its `cases/`, so that the tests need no
 network. source.json there names the commit that the copy is from, and the
 hash of each file. To update the copy, take the files from a newer commit,
 and write that commit and the new hashes (`sha256sum`) to source.json."""
@@ -21,7 +21,7 @@ from factcheck.checks import blocks
 from factcheck.markers import MarkerError, body, read, trimmed
 from factcheck.textfile import split_lines
 
-CASES = pathlib.Path(__file__).resolve().parent / 'text_portals'
+CASES = pathlib.Path(__file__).resolve().parent / 'text_portal'
 
 
 def cases(name):
@@ -87,7 +87,7 @@ class Copies(unittest.TestCase):
         found = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                  for path in CASES.glob('*.json') if path.name != 'source.json'}
         self.assertEqual(found, source['sha256'],
-                         'change a case in the text-portals repository, and '
+                         'change a case in the text-portal repository, and '
                          'copy the files again')
 
 

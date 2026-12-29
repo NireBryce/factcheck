@@ -48,7 +48,7 @@ as `source="PATH"`. Any other text there is a note for readers. A
 `source=` without a quoted path, or two different paths, is an error.
 factcheck does not check that the path exists.
 
-The [text portal specification](https://github.com/NireBryce/text-portals/blob/main/SPEC.md)
+The [text portal specification](https://github.com/NireBryce/text-portal/blob/main/SPEC.md)
 defines the format in full, for programs other than factcheck that read
 or fill portals. It is a repository of its own, with test cases that such
 a program can run.
