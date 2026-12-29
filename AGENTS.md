@@ -65,6 +65,12 @@ hold the others.
   a list of tasks does not count. A filing here can still notify another
   project through GitHub's automatic links (text shaped like
   `owner/repo#123`), so search a draft for that pattern before filing.
+- **Ask the user before requesting a change from a contributor.** When you
+  can make the change yourself, don't request it in a review or a comment.
+  List the changes, and ask the user whether you or the contributor should
+  make each one (skill `handling-contributions`). A request makes the
+  contributor do work that may not be needed from them, and a commit on top
+  of theirs keeps their credit.
 - **Public text says what a check enforces and how that was verified.**
   Public text means PR bodies, commit messages, code comments, test
   names and the README. Don't describe which inputs an older version let

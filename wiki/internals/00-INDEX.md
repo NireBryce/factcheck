@@ -1,6 +1,6 @@
 # factcheck internals
 
-_Last modified: 2026-12-24_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -22,6 +22,8 @@ common changes.
 - [working-in-this-repo.md](working-in-this-repo.md) gives a person the
   procedures for making a change, landing it, releasing, reporting a bug
   and editing the docs.
+- [merging-a-contribution.md](merging-a-contribution.md) explains how to
+  land somebody else's PR, with fixes added, and keep their credit.
 - [how-a-run-works.md](how-a-run-works.md) follows one
   `factcheck check` through the modules that run it.
 - [adding-a-check.md](adding-a-check.md) gives the steps for adding a

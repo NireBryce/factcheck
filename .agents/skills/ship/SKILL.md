@@ -26,6 +26,7 @@ Other git requests ask for less:
 | a different branch named explicitly | Push directly to that branch, unless it is `main` or `experimental`: those move only by PR. |
 | "promote" or "promote to main" | See "Promoting to `main`" below. |
 | a fork, or a remote other than `origin` | An ordinary push. |
+| review or merge a PR that somebody else wrote | Skill `handling-contributions`. |
 
 If you are not sure whether a request means landing on `experimental`, ask.
 Assuming it doesn't is the mistake this skill exists to prevent.

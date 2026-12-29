@@ -1,6 +1,6 @@
 # Skills index
 
-_Last modified: 2026-12-28_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -34,6 +34,7 @@ skills.
 | [`explain-tricky-code`](../../.agents/skills/explain-tricky-code/SKILL.md) | Writes comments for a module or function whose design isn't obvious, covering what it does, why it's shaped that way, and what breaks if it changes. | Asked to explain code like a talk, make comments clearer for newcomers, or redo a comment rewrite that is still confusing. |
 | [`fact-hygiene`](../../.agents/skills/fact-hygiene/SKILL.md) | Keeps facts, dated status, cross-references and copied counts, versions or config values from going stale when you write them. | Writing a claim about a consumer repo or an external system, a status as of a date, a comment stating something about other code as current fact, or a count, version or config value copied from another file. |
 | [`git-archaeology`](../../.agents/skills/git-archaeology/SKILL.md) | Finds the commit that added, changed or removed something when the file has since been renamed or moved. | Asked when something was removed, git log on a file's current path comes back empty, or about to conclude no commit ever touched something. |
+| [`handling-contributions`](../../.agents/skills/handling-contributions/SKILL.md) | Reviews a pull request from somebody else, adds the maintainer's own fixes on top of it, and merges it so that the contributor stays the author of their commits. | Somebody else opened a PR, a PR comes from a fork, or the user asks to review, fix up or merge a contributor's PR, to check it for anything malicious, or to give a contributor credit. |
 | [`handoff`](../../.agents/skills/handoff/SKILL.md) | Hands work to a fresh session by committing it to a branch and opening a PR whose body is the handoff note. | Asked for a handoff, to end or wrap up the session, or to continue in a fresh session, or after a task finishes and the next one is unrelated. |
 | [`investigate-bug`](../../.agents/skills/investigate-bug/SKILL.md) | Checks whether a reported bug or symptom is already a tracked thread before you investigate it. | Someone reports a false finding, a missed finding, a crash or odd output, before reproducing or diagnosing it. |
 | [`new-skill`](../../.agents/skills/new-skill/SKILL.md) | Writes a new SKILL.md, or fixes the frontmatter of an existing skill. | Creating a SKILL.md, or editing any skill's description or when_to_use. |
@@ -84,4 +85,5 @@ skill of that name in dirs-as-categories, another of the user's
 repositories, with nixos-configs' writing rules added. `security-release`
 is adapted from the skill of that name in
 [helen](https://github.com/NireBryce/helen), the user's repository of
-shared skills.
+shared skills. `handling-contributions` was written for both repositories
+at the same time.
