@@ -52,6 +52,19 @@ class Counts(Tree):
         # the output, so this test fixes the format.
         self.assertTrue(str(findings[0]).startswith('STALE    '))
 
+    def test_a_number_with_a_thousands_separator(self):
+        config = {'counts': {'counters': {'total': 1200, 'nixos': 1200}}}
+        self.write('docs/guide.md', 'All 1,200 hosts wipe /root, and so do '
+                   '1,100 of the 1,200 nixos hosts.\n')
+        self.assertEqual([finding.message for finding in self.findings(config)],
+                         [])
+        self.write('docs/guide.md', 'All 1,300 hosts wipe /root, and so do '
+                   '1,100 of the 1,300 nixos hosts.\n')
+        messages = [finding.message for finding in self.findings(config)]
+        self.assertEqual(len(messages), 2, messages)
+        for message in messages:
+            self.assertIn('1300', message)
+
     def test_class_scoped_claim(self):
         self.write('docs/guide.md',
                    'all two NixOS hosts and all one darwin hosts are here.\n')

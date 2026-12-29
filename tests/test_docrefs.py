@@ -137,6 +137,20 @@ class DocRefs(Tree):
             self.write('docs/guide.md', text)
             self.assertEqual(self.findings(), [], text)
 
+    def test_bare_count_with_a_thousands_separator(self):
+        for count in ('2,303', '1,200,000'):
+            self.write('docs/guide.md', f'We read {count} such files.\n')
+            findings = self.findings()
+            self.assertEqual([finding.tag for finding in findings],
+                             ['BARE COUNT'], count)
+            self.assertIn(f"'{count} ...'", findings[0].message)
+
+    def test_the_end_of_a_number_is_not_a_bare_count(self):
+        for text in ('It reads Python 3.11 files.', 'All of 2,303 files.',
+                     'It has 2.5 files on average.'):
+            self.write('docs/guide.md', f'{text}\n')
+            self.assertEqual(self.findings(), [], text)
+
     def test_bare_count_accompanied_by_named_items(self):
         self.write('docs/guide.md',
                    'Three scripts exist: `a.sh`, `b.sh`, `c.sh`.\n')
