@@ -256,6 +256,10 @@ Every counter except `total` is a class. To choose the classes yourself,
 list them in `classes`; one that has no counter is a `NO COUNTER`
 finding. `noun` is `hosts` unless you set it.
 
+The check ignores case in class and counter names, so the class `Web`
+uses the counter `web`. When two counters under `[counts.counters]`
+differ only in case, the check uses the last one.
+
 Each counter comes from the first of these that exists: a fixed value
 under `[counts.counters]` (`total = 5`), a glob count there
 (`total = { glob = "units/*.md" }`), or a function a plugin registers
