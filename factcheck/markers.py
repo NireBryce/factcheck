@@ -109,7 +109,9 @@ def body(lines, lo, hi):
 
 def splice(text, lo, hi, new_body):
     """`text` with lines lo..hi replaced by `new_body`. lo == hi + 1
-    inserts before line lo. The file's final newline is kept."""
+    inserts before line lo. The file's final newline is kept. Every range
+    that ends after line lo is out of date afterwards, also that of a block
+    around this one, so read it again with `scan`."""
     lines = split_lines(text)
     new_lines = new_body.split('\n') if new_body else []
     out = lines[:lo - 1] + new_lines + lines[hi:]

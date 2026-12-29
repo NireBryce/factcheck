@@ -128,13 +128,76 @@ def check_blocks(root, cfg):
     return findings
 
 
+def _outermost(stale):
+    """The stale blocks that are not inside another stale one, in the order
+    of the document."""
+    chosen, end = [], 0
+    for name, lo, hi in sorted(stale, key=lambda item: item[1]):
+        if lo > end:
+            chosen.append((name, lo, hi))
+            end = max(hi, lo)
+    return chosen
+
+
+def _rewritten(rel, text, texts):
+    """(text, written, problems): the document with its stale blocks
+    rewritten, the names of those blocks, and why it must not be written.
+    `problems` is empty when every block now matches the library.
+
+    It writes the outermost stale blocks together and reads the document
+    again, because writing a block changes the lines of a block around it,
+    and can write or remove a block inside it. Together, because a nested
+    block that moved from one to another is on the page twice in between."""
+    written, last = [], []
+    while True:
+        findings, stale, _names = _drift(rel, text, texts)
+        broken = [finding for finding in findings
+                  if finding.tag != 'BLOCK DRIFT']
+        if broken and written:
+            return text, written, [
+                f"fix-blocks: {rel}: not rewriting the file, because the "
+                f"library text of {', '.join(map(repr, last))} would break "
+                f"its markers: {broken[0].message}"]
+        if broken:
+            return text, written, broken
+        chosen = _outermost(stale)
+        again = [name for name, _lo, _hi in chosen if name in written]
+        if again:
+            # Writing a block that is nested with this one changed it back.
+            return text, written, [
+                f"fix-blocks: {rel}: not rewriting the file, because the "
+                f"library file of {again[0]!r} does not agree with that of "
+                f"{_nested_with(again[0], last, text, rel)!r}, and one of "
+                f"these blocks is inside the other. Give the inner one the "
+                f"same text in both library files"]
+        if not chosen:
+            return text, written, []
+        # From the bottom up, so that the lines of the others stay correct.
+        for name, lo, hi in reversed(chosen):
+            new_body = texts[name]
+            if lo > hi and is_markdown(rel):
+                new_body = f"\n{new_body}\n"
+            text = splice(text, lo, hi, new_body)
+        last = [name for name, _lo, _hi in chosen]
+        written += last
+
+
+def _nested_with(name, others, text, rel):
+    """The first of `others` that is inside block `name` or around it."""
+    found = scan(text, is_markdown(rel))
+    lo, hi = found[name]
+    return next(other for other in others if other in found
+                and (lo <= found[other][0] <= hi or found[other][0] <= lo
+                     <= found[other][1]))
+
+
 @fixer('fix-blocks')
 def fix_blocks(root, cfg, files):
     """Rewrites the named files' library blocks from the block library; the
     `blocks` check only reports them. Prints each file it rewrote. Returns
-    1 when a file has broken markers or is not UTF-8 text, and still
-    rewrites the other files; returns 2 at once on a bad config or a
-    missing file."""
+    1 when a file has broken markers, is not UTF-8 text, or has blocks that
+    cannot all match the library, and still rewrites the other files;
+    returns 2 at once on a bad config or a missing file."""
     try:
         library_dir, texts = library(root, cfg)
     except LibraryError as error:
@@ -158,22 +221,13 @@ def fix_blocks(root, cfg, files):
             print(f"fix-blocks: {rel} is not UTF-8 text; not rewriting it")
             status = 1
             continue
-        findings, stale, _names = _drift(rel, text, texts)
-        broken = [finding for finding in findings
-                  if finding.tag != 'BLOCK DRIFT']
-        if broken:
-            for finding in broken:
-                print(finding)
+        text, written, problems = _rewritten(rel, text, texts)
+        if problems:
+            for problem in problems:
+                print(problem)
             status = 1
             continue
-        # Rewrite from the bottom up, so the line numbers of the blocks
-        # still to be rewritten stay correct.
-        for block_name, lo, hi in sorted(stale, key=lambda item: -item[1]):
-            new_body = texts[block_name]
-            if lo > hi and is_markdown(rel):
-                new_body = f"\n{new_body}\n"
-            text = splice(text, lo, hi, new_body)
-        if stale:
+        if written:
             path.write_text(text, encoding='utf-8')
-            print(f"updated  {rel} ({', '.join(block for block, _, _ in stale)})")
+            print(f"updated  {rel} ({', '.join(written)})")
     return status

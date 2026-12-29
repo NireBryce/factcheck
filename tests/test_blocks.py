@@ -43,7 +43,7 @@ Not a library block, so not this check's.
 CONFIG = {'blocks': {'dir': 'docs/blocks'}}
 
 
-class Blocks(Tree):
+class BlocksCase(Tree):
     def setUp(self):
         super().setUp()
         self.write('docs/blocks/write-plainly.md', RULE)
@@ -61,6 +61,8 @@ class Blocks(Tree):
                 [str(self.root / name) for name in files])
         return status, out.getvalue()
 
+
+class Blocks(BlocksCase):
     def test_vacuous_without_a_library(self):
         self.assertEqual(self.check(config={}), [])
 
@@ -158,3 +160,103 @@ class Blocks(Tree):
         self.assertEqual(status, 1)
         self.assertIn('AGENTS.md is not UTF-8 text', out)
         self.assertEqual((self.root / 'AGENTS.md').read_bytes(), raw)
+
+
+class NestedBlocks(BlocksCase):
+    """A block inside another one. Writing the inner one can change how many
+    lines the outer one has, so its range has to be read again."""
+
+    OUTER = ('Before you push:\n<!-- block:run-tests -->\nRun the tests.\n'
+             'Read their output.\n<!-- /block:run-tests -->\nThen push.\n')
+    PAGE = ('# Guide\n\n<!-- block:before-push -->\nold start\n'
+            '<!-- block:run-tests -->\nold step\n<!-- /block:run-tests -->\n'
+            'old end\n<!-- /block:before-push -->\n\nafter 1\nafter 2\n')
+
+    def setUp(self):
+        super().setUp()
+        self.write('docs/blocks/before-push.md', self.OUTER)
+        self.write('docs/blocks/run-tests.md',
+                   'Run the tests.\nRead their output.\n')
+        self.write('nested.md', self.PAGE)
+
+    def test_both_blocks_are_written_and_nothing_else_changes(self):
+        status, out = self.fix('nested.md')
+        self.assertEqual(status, 0, out)
+        self.assertEqual(
+            (self.root / 'nested.md').read_text(),
+            '# Guide\n\n<!-- block:before-push -->\n' + self.OUTER
+            + '<!-- /block:before-push -->\n\nafter 1\nafter 2\n')
+        self.assertEqual(self.check(), [])
+
+    def test_only_the_inner_block_is_stale(self):
+        self.write('docs/blocks/before-push.md', 'No longer used.\n')
+        self.write('nested.md', self.PAGE.replace('before-push', 'own-text'))
+        status, out = self.fix('nested.md')
+        self.assertEqual((status, out), (0, 'updated  nested.md (run-tests)\n'))
+        self.assertEqual(
+            (self.root / 'nested.md').read_text(),
+            self.PAGE.replace('before-push', 'own-text').replace(
+                'old step', 'Run the tests.\nRead their output.'))
+
+    def test_library_files_that_disagree_change_nothing(self):
+        self.write('docs/blocks/run-tests.md', 'Run them twice.\n')
+        outer_is_current = ('<!-- block:before-push -->\n' + self.OUTER
+                            + '<!-- /block:before-push -->\n')
+        for page in (self.PAGE, outer_is_current):
+            with self.subTest(page=page):
+                self.write('nested.md', page)
+                status, out = self.fix('nested.md')
+                self.assertEqual(status, 1)
+                self.assertIn('nested.md', out)
+                self.assertIn("'before-push'", out)
+                self.assertIn("'run-tests'", out)
+                self.assertNotIn('updated', out)
+                self.assertEqual((self.root / 'nested.md').read_text(), page)
+
+    def test_a_nested_block_can_move_to_another_block(self):
+        # Both library files changed: `run-tests` is now inside `after-push`.
+        self.write('docs/blocks/before-push.md', 'Push.\n')
+        self.write('docs/blocks/after-push.md', self.OUTER)
+        for first, second in (('after-push', 'before-push'),
+                              ('before-push', 'after-push')):
+            with self.subTest(first=first):
+                old = {'before-push': self.OUTER, 'after-push': 'Wait.\n'}
+                self.write('nested.md', ''.join(
+                    f'<!-- block:{name} -->\n{old[name]}<!-- /block:{name} -->\n'
+                    for name in (first, second)))
+                status, out = self.fix('nested.md')
+                self.assertEqual(status, 0, out)
+                self.assertEqual(self.check(), [])
+
+    def test_a_library_file_with_a_name_that_the_page_has_already(self):
+        page = (self.PAGE.replace('run-tests', 'own-text')
+                + '<!-- block:run-tests -->\nx\n<!-- /block:run-tests -->\n')
+        self.write('nested.md', page)
+        status, out = self.fix('nested.md')
+        self.assertEqual(status, 1)
+        self.assertIn("'run-tests' starts a second time", out)
+        self.assertEqual((self.root / 'nested.md').read_text(), page)
+
+    def test_overlapping_blocks_change_nothing(self):
+        page = ('<!-- block:before-push -->\na\n<!-- block:run-tests -->\nb\n'
+                '<!-- /block:before-push -->\nc\n<!-- /block:run-tests -->\n')
+        self.write('nested.md', page)
+        status, out = self.fix('nested.md')
+        self.assertEqual(status, 1)
+        self.assertNotIn('updated', out)
+        self.assertEqual((self.root / 'nested.md').read_text(), page)
+
+    def test_blocks_side_by_side_that_change_length(self):
+        self.write('docs/blocks/before-push.md', 'one\ntwo\nthree\n')
+        self.write('nested.md', '<!-- block:run-tests -->\nx\n'
+                   '<!-- /block:run-tests -->\nbetween\n'
+                   '<!-- block:before-push -->\n<!-- /block:before-push -->\n'
+                   'after\n')
+        status, out = self.fix('nested.md')
+        self.assertEqual(
+            (status, out), (0, 'updated  nested.md (run-tests, before-push)\n'))
+        self.assertEqual(
+            (self.root / 'nested.md').read_text(),
+            '<!-- block:run-tests -->\nRun the tests.\nRead their output.\n'
+            '<!-- /block:run-tests -->\nbetween\n<!-- block:before-push -->\n'
+            '\none\ntwo\nthree\n\n<!-- /block:before-push -->\nafter\n')

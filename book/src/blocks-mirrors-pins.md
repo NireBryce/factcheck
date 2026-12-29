@@ -93,6 +93,12 @@ unchanged. The `blocks` check never writes, and nothing runs
 `fix-blocks` for you: a stale copy fails `factcheck check` until you
 run the fixer.
 
+A block can be inside another one, but two blocks cannot overlap. When a
+library file contains the markers of another library block, its text
+between them has to match that block's own library file. If the two
+differ, or if new text would leave a marker without its partner,
+`fix-blocks` says so, leaves the file as it was and exits 1.
+
 The library text is copied as written, so a block inside a code file
 needs a library file whose lines already carry that language's comment
 leader.
