@@ -26,11 +26,11 @@ _Introduced: 2026-12-29 · Checked: 2026-12-29_
 A text portal is a region of a file between two marker comments,
 `<!-- block:name -->` and `<!-- /block:name -->`, that shows a text kept
 elsewhere, its portal source. In code, the same words follow `#`, `//` or
-another comment leader. The format has a versioned specification, so other
-programs can read it too. Before 2026-12-29 the docs called this a marked
+another comment leader. The format has a versioned specification in the
+`text-portals` repository, so other programs can read it too. Before 2026-12-29 the docs called this a marked
 block, and config keys and messages still say block.
 
-Where: `spec/text-portals/README.md`, `factcheck/markers.py`
+Where: `factcheck/markers.py`, `tests/test_text_portals.py`
 Anchor: `block:write-plainly`
 
 ### Lesson number

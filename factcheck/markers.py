@@ -4,10 +4,10 @@
     ...the portal's text...
     <!-- /block:write-plainly -->
 
-spec/text-portals/README.md defines the format, and this module follows
-version 1 of it. The files in spec/text-portals/cases/ are test inputs for
-any program that reads or fills portals; tests/test_text_portals.py runs
-them against this module and the `fix-blocks` fixer. A change here that
+https://github.com/NireBryce/text-portals defines the format, and this
+module follows version 1 of it. That repository has test cases for any
+program that reads or fills portals; tests/test_text_portals.py runs a copy
+of them against this module and the `fix-blocks` fixer. A change here that
 makes one of them fail breaks the format for other programs, so it needs a
 new version of the specification.
 
