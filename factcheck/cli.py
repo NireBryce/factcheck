@@ -21,9 +21,8 @@ import os
 import sys
 from pathlib import Path
 
-from . import (capabilities, checks, config, fixers, gitfiles, oldnames,
-               pintool, plugins, registry, report)
-from .checks.config_keys import builtin_sections
+from . import (capabilities, checks, config, configtypes, fixers, gitfiles,
+               oldnames, pintool, plugins, registry, report)
 from .findings import Finding
 from .textfile import NotText
 
@@ -317,33 +316,13 @@ def _command(name):
     return oldnames.current(name, {**registry.CHECKS, **fixers.FIXERS})
 
 
-# The sections that are written as `[[name]]`, once for each entry.
-_ARRAY_SECTIONS = ('mirrors', 'pins')
-
-
 def _load_config(root, path):
-    """The config of `root`, after checking that each built-in section is a
-    table, or an array of tables where it has to be one. Every check reads
-    its section as such, so a line such as `portals = 3` would end the run
-    with a traceback. A plugin's section can hold anything. Raises
-    ConfigError."""
+    """The config of `root`, after checking the kind of each value that a
+    built-in check reads (configtypes.py). Raises ConfigError."""
     cfg = config.load(root, path)
-    problems = []
-    for name in sorted(builtin_sections() & set(cfg.data)):
-        value = cfg.data[name]
-        if name in _ARRAY_SECTIONS:
-            # Their checks report what is wrong inside an array or a table.
-            wanted, valid = f'[[{name}]]', isinstance(value, (list, dict))
-        else:
-            wanted, valid = f'[{name}]', isinstance(value, dict)
-        if not valid:
-            old = next((old for old, new in oldnames.OLD.items()
-                        if new == name), None)
-            also = f" (once called {old})" if old else ''
-            problems.append(f"{name}{also} is not a table; write its settings "
-                            f"under a {wanted} line")
-    if problems:
-        raise config.ConfigError(f"{cfg.source}: {'; '.join(problems)}")
+    if found := configtypes.problems(cfg.data):
+        raise config.ConfigError('\n'.join(f"{cfg.source}: {problem}"
+                                           for problem in found))
     return cfg
 
 

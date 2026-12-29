@@ -41,7 +41,9 @@ Exit status 2 means factcheck could not run. The causes include:
   cannot use, or a root that is not a directory;
 - a config file that cannot be used: a `--config` path that names no
   file, text that is not valid TOML, a section that is not a table, such
-  as `portals = 3`, a `[plugins] load` entry that is
+  as `portals = 3`, a setting with the wrong kind of value, such as
+  `docs = "README.md"` where `[scopes]` needs a list, a `[plugins] load`
+  entry that is
   not a file, a `[plugins] paths` entry that is not a directory, or a
   name in `[checks] disabled` that matches no check;
 - a check run by name while `--skip` or `[checks] disabled` switches it

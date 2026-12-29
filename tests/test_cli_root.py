@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from factcheck import cli, registry
-from factcheck.checks.config_keys import builtin_sections
+from factcheck.configtypes import SETTINGS
 
 
 def run(*argv):
@@ -62,10 +62,7 @@ class CheckRoot(unittest.TestCase):
 
     def test_a_section_that_is_not_a_table_is_a_usage_error(self):
         config = self.root / 'factcheck.toml'
-        sections = builtin_sections()
-        self.assertLessEqual({'scopes', 'plugins', 'checks', 'portals',
-                              'fix-refs', 'lessons', 'pins'}, sections)
-        for section in sorted(sections):
+        for section in SETTINGS:
             shown = f'[[{section}]]' if section in ('mirrors', 'pins') \
                 else f'[{section}]'
             for value in ('3', '0', '"x"', 'true'):
