@@ -12,6 +12,11 @@ missing, so a new setting needs a line here. A section that is not in the
 table belongs to a plugin of the repository and can hold anything, and so
 can a key that no check reads, which the `config-keys` check reports.
 
+A Kind accepts each value that its check can use, also one that the book does
+not show, such as `max-lines = false` for no limit. Before you refuse a value
+in the config here, run each form that the book documents and that a check
+can use, on the version before your change.
+
 CHECKED is for a setting whose check looks at the value and says what is
 wrong with it.
 """
@@ -67,6 +72,8 @@ def _is_command_tree(value):
 CHECKED = Kind('any value', lambda value: True)
 FLAG = Kind('true or false', lambda value: isinstance(value, bool))
 WHOLE = Kind('a whole number', _is_whole)
+WHOLE_OR_OFF = Kind('a whole number, or false',
+                    lambda value: value is False or _is_whole(value))
 NUMBER = Kind('a number', lambda value: _is_whole(value)
               or isinstance(value, float))
 TEXT = Kind('a string', _is_text)
@@ -104,7 +111,9 @@ SETTINGS = {
                    'repo': TEXT},
     'lesson-refs': {'exclude': TEXTS, 'extensions': TEXT, 'home-cites': TEXT},
     'lessons': {
-        'articles': TEXT, 'check-home': FLAG, 'columns': TEXTS, 'dir': TEXT,
+        'articles': TEXT, 'check-home': FLAG, 'columns': TEXTS,
+        'dir': Kind('the name of a directory in the repository',
+                    lambda value: _is_text(value) and value.strip('/') != ''),
         'exempt': TEXTS, 'fields': TEXTS, 'home-column': TEXT, 'marker': TEXT,
         'min-overlap': WHOLE, 'page': TEXT, 'rule-column': TEXT,
         'shape': TEXT},
@@ -133,7 +142,8 @@ SETTINGS = {
     'skill-files': {
         'allowed-keys': TEXTS, 'banned-keys': TEXTS, 'desc-max-words': WHOLE,
         'frontmatter-keys': TEXTS, 'last-modified': FLAG,
-        'listing-cap': WHOLE, 'max-lines': WHOLE, 'max-tokens': WHOLE,
+        'listing-cap': WHOLE, 'max-lines': WHOLE_OR_OFF,
+        'max-tokens': WHOLE_OR_OFF,
         'needs-cue': Kind('a valid regular expression, or false',
                           lambda value: value is False or _is_regex(value)),
         'needs-cue-tag': TEXT, 'needs-tags': TEXTS, 'rooted-prefixes': TEXTS,

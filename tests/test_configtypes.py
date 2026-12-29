@@ -92,6 +92,7 @@ class Run(Tree):
                 ('[paths]\nenable = "false"\n', 'must be true or false'),
                 ('[contents]\nexempt = ["("]\n', 'valid regular'),
                 ('[dates]\nline = "Date:"\n', 'contains {date}'),
+                ('[lessons]\ndir = "/"\n', 'the name of a directory'),
                 ('[commands]\ntree = { file = "x" }\n', '[commands] tree'),
                 ('[skill-files]\nmax-lines = true\n', 'a whole number'),
                 ('[blocks]\ndir = "x"\n[scopes]\nblocks = "x"\n',
@@ -113,6 +114,15 @@ class Run(Tree):
         self.assertNotIn('is not a table', out)
         self.assertIn('[review-age] line',
                       self.run_cli('review-age = 3\n')[1])
+
+    def test_false_where_it_switches_something_off(self):
+        for section, key in (('skill-files', 'max-lines'),
+                             ('skill-files', 'max-tokens'),
+                             ('skill-files', 'needs-cue'),
+                             ('docrefs', 'agent-module'),
+                             ('no-faces', 'allow-marker')):
+            self.assertEqual(
+                configtypes.problems({section: {key: False}}), [], key)
 
     def test_what_no_builtin_reads_can_hold_anything(self):
         config = {'mine': 3, 'counts': {'nuon': 3}, 'also': [1]}
