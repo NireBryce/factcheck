@@ -52,6 +52,33 @@ class DocRefs(Tree):
         self.assertEqual([(finding.tag, finding.path) for finding in self.findings()],
                          [('UNKNOWN SKILL', 'docs/guide.md:3')])
 
+    def test_skill_paths_in_other_forms_of_url(self):
+        for url in ('https://example.com/a_(b)/.agents/skills/thing/',
+                    'https://example.com/a,b/.agents/skills/thing/',
+                    'github.com/example/other/tree/main/.agents/skills/thing/',
+                    'www.example.com/.agents/skills/thing/'):
+            for line in (url, f'See [the skill]({url}).'):
+                with self.subTest(line=line):
+                    self.write('docs/guide.md', line + '\n')
+                    self.assertEqual(self.findings(), [])
+
+    def test_local_path_with_a_directory_before_it(self):
+        for path in ('../.agents/skills/thing/', './.agents/skills/thing/',
+                     'vendor/github.com/.agents/skills/thing/'):
+            with self.subTest(path=path):
+                self.write('docs/guide.md', f'See `{path}`.\n')
+                self.assertEqual([finding.tag for finding in self.findings()],
+                                 ['UNKNOWN SKILL'])
+
+    def test_local_skill_path_straight_after_a_url(self):
+        for line in ('|https://example.com/a|.agents/skills/thing/|',
+                     'https://example.com/a,.agents/skills/thing/',
+                     '**https://example.com/a**.agents/skills/thing/'):
+            with self.subTest(line=line):
+                self.write('docs/guide.md', line + '\n')
+                self.assertEqual([finding.tag for finding in self.findings()],
+                                 ['UNKNOWN SKILL'])
+
     def test_skill_file_in_the_docs_scope_is_read_once(self):
         # The default docs scope, **/*.md, covers .agents/skills too.
         self.write('.agents/skills/real/SKILL.md',

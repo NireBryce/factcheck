@@ -34,7 +34,15 @@ from ..textfile import read_text
 SEE = ("a reference the repo stopped agreeing with: fix the doc or find "
        "where the thing went")
 
-URL = re.compile(r'\b[a-z][a-z0-9+.-]*://[^\s<>"`)]+', re.I)
+# A URL, or a `github.com/` or `www.` address written without its scheme.
+# Parentheses that close belong to the URL; a lone `)` ends a markdown link.
+# The URL also ends where a local path can start straight after it: at `|`,
+# the next cell of a table row, at `**`, and at a comma before a dot.
+# The limit on the scheme's length keeps a long dotted word from taking
+# quadratic time.
+URL = re.compile(r'''
+    (?: \b[a-z][a-z0-9+.-]{0,20}:// | (?<![\w./-])(?:www\.|github\.com/) )
+    (?: \([^\s<>"`()|]*\) | (?!\*\*|,\.)[^\s<>"`)|] )+''', re.I | re.X)
 
 # "skill wiki-sync" with no backticks. The name must have a hyphen, because
 # "skill set" is ordinary prose.
