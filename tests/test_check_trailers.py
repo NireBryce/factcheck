@@ -148,8 +148,10 @@ class WiringTest(unittest.TestCase):
                 for hook in group['hooks']:
                     cmd = hook['command'].replace('"', '')
                     named.add(cmd.replace('$CLAUDE_PROJECT_DIR/', ''))
+        # heredoc_text.py is not a hook: git-guard-pretooluse.sh starts it.
         on_disk = {f'.agents/hooks/{script.name}'
-                   for script in (ROOT / '.agents' / 'hooks').iterdir()}
+                   for script in (ROOT / '.agents' / 'hooks').iterdir()
+                   if script.name != 'heredoc_text.py'}
         self.assertEqual(named, on_disk)
         for rel in named | {'.githooks/commit-msg', '.githooks/pre-push',
                             '.githooks/pre-commit',

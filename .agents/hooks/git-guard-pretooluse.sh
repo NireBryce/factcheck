@@ -88,8 +88,8 @@
 # not parse git's options. For the state-checked ops, a command that is not
 # plain cd and git segments gets an ask, because the hook can't tell which
 # repo it acts on (see the whitelist comment below). The patterns for the
-# asks do not follow shell variables or aliases and can miss an unusual
-# cluster of options. When you find a form they miss, add it to the
+# asks see git in a variable (`$g push -f`) but not behind an alias, and can
+# miss an unusual cluster of options. When you find a form they miss, add it to the
 # patterns. Fixture tests: tests/test_hooks.py and
 # tests/test_hooks_git_guard_*.py.
 #
@@ -108,6 +108,15 @@ input=$(cat)
 command=$(jq -r '.tool_input.command // empty' <<<"$input")
 cwd=$(jq -r '.cwd // empty' <<<"$input")
 [ -n "$cwd" ] || cwd="${CLAUDE_PROJECT_DIR:-$PWD}"
+
+# Leave out the here-documents that nothing runs, such as a commit message
+# (heredoc_text.py says which). When it fails, the guard reads all of the text.
+if [[ $command == *'<<'* ]]; then
+    if text=$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/heredoc_text.py" <<<"$command" 2>/dev/null) \
+        && [ -n "$text" ]; then
+        command=$text
+    fi
+fi
 
 
 # A short-option cluster or long flag carrying -f/--force (e.g. -f, -uf,
@@ -350,9 +359,12 @@ classify() {
 }
 
 # Skip a command unless it runs git, in any spelling, or has a tier-1 verb,
-# which counts even when the word git is not there.
+# which counts even when the word git is not there. A variable in front of a
+# verb that tier 3 asks about can be git too (`$g push -f`).
 git_word_re='(^|[^[:alnum:]_-])git([[:space:]]|$)'
-if ! [[ $command =~ $git_word_re ]] && [ -z "$(classify "$command" loose)" ]; then
+git_variable_re='\$\{?[A-Za-z_][A-Za-z0-9_]*\}?"?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+(push|branch|stash|restore|worktree|filter-branch|filter-repo)([[:space:]]|$)'
+if ! [[ $command =~ $git_word_re || $command =~ $git_variable_re ]] \
+    && [ -z "$(classify "$command" loose)" ]; then
     exit 0
 fi
 
