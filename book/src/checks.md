@@ -350,7 +350,7 @@ Checks cross-references that the narrower checks miss. It reports:
 - a backticked `just agent <helper>` that names no recipe in the
   justfile that `agent-module` names (default
   `.agents/scripts/agent.just`; without that file, none are checked);
-- a `<skills-dir>/<name>` path, or an unquoted hyphenated skill mention,
+- a local `<skills-dir>/<name>` path or an unquoted hyphenated skill mention
   that names no skill directory under any `[skills] dirs` entry (with
   `dirs = []`, none are checked);
 - backticked paths under directories that moved, listed in a config
