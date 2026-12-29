@@ -25,6 +25,16 @@ class GitGuardAsks(GuardCase):
         self.assertIn('DESTRUCTIVE GIT COMMAND', out['systemMessage'])
         self.assertAsk(self.script, 'git push -f origin main')
 
+    def test_force_flag_of_a_shell_rm_is_not_gits(self):
+        self.assertAllSilent(self.script, (
+            'git push origin x; rm -rf "$S"',
+            'git worktree remove /tmp/wt-x && rm -f /tmp/wt.bak'))
+        self.assertAsk(self.script, 'rm -rf "$S"; git push -f origin x',
+                       'force push')
+        self.assertAsk(self.script,
+                       'rm -f a; git worktree remove --force /tmp/wt-x',
+                       'worktree remove --force')
+
     def test_force_with_lease_passes(self):
         self.assertPass(self.script, 'git push --force-with-lease origin x')
         self.assertPass(self.script, 'git push --force-if-includes origin x')
