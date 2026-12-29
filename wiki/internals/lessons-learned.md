@@ -1,6 +1,6 @@
 # Lessons learned
 
-_Last modified: 2026-12-26_
+_Last modified: 2026-12-28_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -37,6 +37,7 @@ Each entry has these parts:
 - **§10** An unreadable file has to be named — Read a document through `read_text`, which names the file in its error. Seen: 2026-12-21, a file that is not UTF-8 ended the run with a traceback that did not name it (a03aeec). Home: `factcheck/textfile.py`; `wiki/internals/adding-a-check.md`. Enforced: `tests/test_cli_root.py`.
 - **§11** A setting that nothing reads looks like it works — List each config key of a bundled plugin, so that setting it while the plugin is off fails. Seen: 2026-12-21, settings of a bundled plugin that was switched off were accepted, and nothing read them (0381092, 998fe83). Home: `wiki/internals/adding-a-check.md`. Enforced: `tests/test_bundled.py`.
 - **§12** Python and git end lines differently — Split a document with `split_lines`, which ends a line only at a newline. Seen: 2026-12-22, line numbers were too high after a form feed, because `str.splitlines` splits there too (8bfc057). Home: `wiki/internals/adding-a-check.md`; `factcheck/textfile.py`. Enforced: `tests/test_line_numbers.py`.
+- **§13** Writing one region moves the others — Read the line ranges of a file again after each write with `splice`, because a range that ends further down is out of date. Seen: 2026-12-28, `fix-blocks` wrote a block inside another one and then used the old range of the outer one, so old text stayed in the file and the command printed `updated` (6e8f211). Home: `factcheck/markers.py`. Enforced: `tests/test_blocks.py`, for `fix-blocks`.
 
 ## Before you change the tests, CI or the package
 
