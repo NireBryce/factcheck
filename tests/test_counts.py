@@ -80,6 +80,11 @@ class Counts(Tree):
         self.assertEqual(self.findings({'counts': {
             'classes': ['NixOS'], 'counters': {'NIXOS': 3}}}), [])
 
+    def test_last_counter_wins_when_names_differ_only_in_case(self):
+        self.write('docs/guide.md', 'all two web hosts are up.')
+        self.assertEqual(self.findings({'counts': {
+            'counters': {'total': 3, 'Web': 1, 'web': 2}}}), [])
+
     def test_of_the_shape(self):
         self.write('docs/guide.md', 'Two of the two NixOS hosts wipe.\n')
         self.assertEqual(self.findings(), [])

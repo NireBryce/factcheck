@@ -66,7 +66,10 @@ def _num(word):
 
 
 def _class_counters(settings, total_counter, names):
-    """Map explicit or inferred classes to their counters."""
+    """{class: the name of its counter}, all in lowercase. The classes are
+    the ones `classes` lists, or else every one the counters define: a
+    `<class>-counter` setting, and each counter in `names` that no setting
+    names."""
     suffix = '-counter'
     named = {key.removesuffix(suffix).lower(): value.lower()
              for key, value in settings.items()
