@@ -262,7 +262,8 @@ class GitGuardStateChecked(GuardCase):
             'rm -rf "$S" && $g reset --hard',
             'rm -rf "$($g reset --hard)"', 'rm -rf `$g reset --hard`',
             'rm -rf "$S"; $g checkout -f main',
-            'rm -rf "$S"; $g clean -fd'), cwd=repo)
+            'rm -rf "$S"; $g clean -fd', '($g clean -fd; rm -f a)',
+            '$g clean -fd; true', 'rm -rf "$($g clean -fd)"'), cwd=repo)
         self.assertDeny(self.script, 'rm -rf "$S"; git rm -f tracked.txt',
                         'tracked.txt', cwd=repo)
 

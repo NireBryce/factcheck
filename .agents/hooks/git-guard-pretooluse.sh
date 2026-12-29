@@ -310,7 +310,7 @@ t again' <<<"$text"
 # never allowed with no message. The shell's own rm does not count there
 # (without_shell_rm). The per-segment state check uses the strict form only.
 classify() {
-    local seg=$1 a
+    local seg=$1 a spaced
     while IFS= read -r a; do
         if [[ " $a " =~ [[:space:]]--ha(r|rd)?[[:space:]] ]]; then echo tracked; return; fi
     done < <(sub_args "$seg" reset)
@@ -338,10 +338,13 @@ classify() {
     done < <(sub_args "$seg" rm)
     [ "${2:-}" = loose ] || return 0
     seg=$(without_shell_rm "$seg")
+    # force_flag_re wants a space after the flag; a separator, parenthesis or
+    # quote ends it too.
+    spaced=$(tr ';&|()"`'"'" ' ' <<<"$seg")
     if { grep -qE '\breset\b' <<<"$seg" && grep -qE -- '--ha(rd?)?\b' <<<"$seg"; } \
         || grep -qE '\bcheckout\b[[:space:]]+(--[[:space:]]+)?\.([[:space:]]|$)' <<<"$seg" \
         || { grep -qE '\b(checkout|switch|clean|rm)\b' <<<"$seg" \
-             && grep -qE -- "$force_flag_re|--discard-changes\b" <<<"$seg"; }; then
+             && grep -qE -- "$force_flag_re|--discard-changes\b" <<<"$spaced"; }; then
         echo loose
     fi
 }
