@@ -23,6 +23,7 @@ from pathlib import Path
 
 from . import (capabilities, checks, config, fixers, gitfiles, oldnames,
                pintool, plugins, registry, report)
+from .checks.config_keys import builtin_sections
 from .findings import Finding
 from .textfile import NotText
 
@@ -316,6 +317,36 @@ def _command(name):
     return oldnames.current(name, {**registry.CHECKS, **fixers.FIXERS})
 
 
+# The sections that are written as `[[name]]`, once for each entry.
+_ARRAY_SECTIONS = ('mirrors', 'pins')
+
+
+def _load_config(root, path):
+    """The config of `root`, after checking that each built-in section is a
+    table, or an array of tables where it has to be one. Every check reads
+    its section as such, so a line such as `portals = 3` would end the run
+    with a traceback. A plugin's section can hold anything. Raises
+    ConfigError."""
+    cfg = config.load(root, path)
+    problems = []
+    for name in sorted(builtin_sections() & set(cfg.data)):
+        value = cfg.data[name]
+        if name in _ARRAY_SECTIONS:
+            # Their checks report what is wrong inside an array or a table.
+            wanted, valid = f'[[{name}]]', isinstance(value, (list, dict))
+        else:
+            wanted, valid = f'[{name}]', isinstance(value, dict)
+        if not valid:
+            old = next((old for old, new in oldnames.OLD.items()
+                        if new == name), None)
+            also = f" (once called {old})" if old else ''
+            problems.append(f"{name}{also} is not a table; write its settings "
+                            f"under a {wanted} line")
+    if problems:
+        raise config.ConfigError(f"{cfg.source}: {'; '.join(problems)}")
+    return cfg
+
+
 def _takes_files(cmd):
     """True for a fixer or a pin tool. Its arguments are files, and no
     argument is the repository root."""
@@ -342,7 +373,7 @@ def _help_after_plugins(positional, root_override, config_override, out):
         root = Path(root_override or root_arg or Path.cwd()).resolve()
         if root.is_dir():
             try:
-                plugins.load(config.load(root, config_override))
+                plugins.load(_load_config(root, config_override))
             except (config.ConfigError, plugins.PluginConfigError) as error:
                 out.write(f"{error}\n")
                 return 2
@@ -441,7 +472,7 @@ def _load_for_unknown(cmd, args):
     root = Path(args.root or argument or Path.cwd()).resolve()
     if not root.is_dir():
         return None
-    plugins.load(config.load(root, args.config))
+    plugins.load(_load_config(root, args.config))
     return root
 
 
@@ -457,7 +488,7 @@ def _prepare(cmd, args):
         # own root may not register that fixer at all.
         raise _CannotRun(
             f"unexpected argument {args.positional[1]!r} for {cmd!r}")
-    cfg = config.load(root, args.config)
+    cfg = _load_config(root, args.config)
     if loaded_from is None and not _takes_files(_command(cmd)):
         plugins.load(cfg)
     return root, cfg
