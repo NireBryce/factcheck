@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/NireBryce/text-portals",
+  "commit": "c7a85f717949e8c2ae27ac1ae1ffa85dc0b01877",
+  "sha256": {
+    "compare.json": "4ba8eeaedb9fbc826b4b24ed43478a870e82bb472ac740875d76031cb3d620fd",
+    "fill.json": "b3b26d7a0613b9da524a3cbbcf84842ec1d3cfc26312d44b3eb74902cd8a989f",
+    "read.json": "1457ae0117e8eb89fcda7ebac40ea1c7ab2249e3e4266a384a7a58cd73cb61f6"
+  }
+}

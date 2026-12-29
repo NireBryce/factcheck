@@ -1,14 +1,18 @@
-"""Runs the shared test cases of the text portal specification
-(spec/text-portals/) against factcheck: `read` cases against
-markers.read, `compare` cases against the comparison the `blocks` and
-`mirrors` checks use, and `fill` cases against the `fix-blocks` fixer.
-Also checks that the case files, their schema and the specification's error
-table name the same things, because other programs rely on all three."""
+"""Runs the test cases of the text portal specification against factcheck:
+`read` cases against markers.read, `compare` cases against the comparison
+the `blocks` and `mirrors` checks use, and `fill` cases against the
+`fix-blocks` fixer.
+
+The specification is https://github.com/NireBryce/text-portals, and
+tests/text_portals/ holds a copy of its `cases/`, so that the tests need no
+network. source.json there names the commit that the copy is from, and the
+hash of each file. To update the copy, take the files from a newer commit,
+and write that commit and the new hashes (`sha256sum`) to source.json."""
 import contextlib
+import hashlib
 import io
 import json
 import pathlib
-import re
 import unittest
 
 from .helpers import Tree
@@ -17,14 +21,11 @@ from factcheck.checks import blocks
 from factcheck.markers import MarkerError, body, read, trimmed
 from factcheck.textfile import split_lines
 
-SPEC = pathlib.Path(__file__).resolve().parents[1] / 'spec' / 'text-portals'
-SCHEMA = json.loads((SPEC / 'cases.schema.json').read_text(encoding='utf-8'))
-ERRORS = SCHEMA['$defs']['read']['properties']['error']['properties']['name'][
-    'enum']
+CASES = pathlib.Path(__file__).resolve().parent / 'text_portals'
 
 
 def cases(name):
-    path = SPEC / 'cases' / f'{name}.json'
+    path = CASES / f'{name}.json'
     return json.loads(path.read_text(encoding='utf-8'))['cases']
 
 
@@ -80,34 +81,14 @@ class Fill(Tree):
                                  case.get('result', case['text']))
 
 
-class CaseFiles(unittest.TestCase):
-    """The standard library has no JSON Schema validator, so this compares
-    the keys, which is where a hand-edited case goes wrong."""
-
-    def test_cases_have_the_keys_of_the_schema(self):
-        for kind in ('read', 'compare', 'fill'):
-            shape = SCHEMA['$defs'][kind]
-            for case in cases(kind):
-                with self.subTest(kind=kind, case=case['name']):
-                    self.assertLessEqual(set(shape['required']), set(case))
-                    self.assertLessEqual(set(case), set(shape['properties']))
-                    if 'oneOf' in shape:
-                        outcomes = {option['required'][0]
-                                    for option in shape['oneOf']}
-                        self.assertEqual(len(outcomes & set(case)), 1)
-
-    def test_case_names_are_unique(self):
-        for kind in ('read', 'compare', 'fill'):
-            names = [case['name'] for case in cases(kind)]
-            self.assertEqual(len(names), len(set(names)), kind)
-
-    def test_every_error_is_in_the_table_and_has_a_case(self):
-        text = (SPEC / 'README.md').read_text(encoding='utf-8')
-        section = text.split('## Reading a file')[1].split('\n## ')[0]
-        self.assertEqual(sorted(re.findall(r'^\| `([a-z-]+)` \|', section,
-                                           re.M)), sorted(ERRORS))
-        self.assertEqual({case['error']['name'] for case in cases('read')
-                          if 'error' in case}, set(ERRORS))
+class Copies(unittest.TestCase):
+    def test_the_copied_files_are_unchanged(self):
+        source = json.loads((CASES / 'source.json').read_text(encoding='utf-8'))
+        found = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                 for path in CASES.glob('*.json') if path.name != 'source.json'}
+        self.assertEqual(found, source['sha256'],
+                         'change a case in the text-portals repository, and '
+                         'copy the files again')
 
 
 if __name__ == '__main__':

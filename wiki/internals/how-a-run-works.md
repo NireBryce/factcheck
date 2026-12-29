@@ -127,7 +127,7 @@ several definitions of a fence that disagreed.
   `mirrors` checks use it.
 - `factcheck/markers.py` parses text portals (`block:name` marker comments) for pins,
   mirrors and the block library.
-  `spec/text-portals/README.md` defines them.
+  Its docstring links the specification.
 
 ## Where the tests are
 

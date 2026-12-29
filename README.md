@@ -210,7 +210,7 @@ what makes a run fail, and how to leave a check out.
 
 [Blocks, mirrors and pins](book/src/blocks-mirrors-pins.md) describes how
 to keep text that appears in several files the same. The
-[text portal specification](spec/text-portals/README.md) defines the
+[text portal specification](https://github.com/NireBryce/text-portals/blob/main/SPEC.md) defines the
 markers for other programs that read or write them.
 
 ### Pins
