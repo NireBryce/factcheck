@@ -222,6 +222,10 @@ real renderer (`wiki/internals/design-notes.md`). Any new
 assumption about how markdown renders needs the same treatment, plus a
 comment saying where the behaviour was observed.
 
+**After you fix a security issue, suggest a release to the user** (skill
+`security-release`). Consuming repositories pin a revision on `main`, so
+the fix reaches none of them before a promotion.
+
 **Keep severity in proportion.** The project has one maintainer and a
 few consumers. "This is broken, and here is the fix" is the right tone;
 incident-report framing is not.

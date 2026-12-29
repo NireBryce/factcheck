@@ -49,6 +49,7 @@ doesn't move a page up the list.
 
 | Page | Path | Last modified |
 |---|---|---|
+| [Skills index](skills-index.md) | `wiki/meta/skills-index.md` | 2026-12-28 |
 | [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-26 |
 | [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-26 |
 | [Lessons learned](../internals/lessons-learned.md) | `wiki/internals/lessons-learned.md` | 2026-12-26 |
@@ -63,7 +64,6 @@ doesn't move a page up the list.
 | [Design notes and provenance](../internals/design-notes.md) | `wiki/internals/design-notes.md` | 2026-12-24 |
 | [Finding retold passages](../guides/finding-retold-passages.md) | `wiki/guides/finding-retold-passages.md` | 2026-12-23 |
 | [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-23 |
-| [How a run works in the code](../internals/how-a-run-works.md) | `wiki/internals/how-a-run-works.md` | 2026-12-23 |
 
 <!-- /generated -->
 

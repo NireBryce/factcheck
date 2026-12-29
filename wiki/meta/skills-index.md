@@ -1,6 +1,6 @@
 # Skills index
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-28_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -42,6 +42,7 @@ skills.
 | [`port`](../../.agents/skills/port/SKILL.md) | Ports conventions and scaffolding from other repos into this one, adapted to this repo's own vocabulary rather than copied. | A request to adopt, port, extract or sync templates, CI, branch protection, hooks or skills from other repos into this one. |
 | [`propose-issue`](../../.agents/skills/propose-issue/SKILL.md) | Proposes a GitHub issue for a real bug in this repo's code or docs that you found while doing something else. | Noticing a defect while working on something unrelated, such as a check that misfires, a README example that fails, or a doc claim the code contradicts. |
 | [`review`](../../.agents/skills/review/SKILL.md) | Reviews a change using this repo's own checks and the traps a doc checker falls into. | Reviewing a PR, branch or commit, or before saying your own change is done. |
+| [`security-release`](../../.agents/skills/security-release/SKILL.md) | Suggests a release after a security fix, so that the repositories that pin factcheck can get it, and makes the release when the user agrees. | You fixed a security issue here, or a security fix landed and is not released yet, or the user asks for a security release or a point release. |
 | [`ship`](../../.agents/skills/ship/SKILL.md) | Lands work on experimental through a branch, a PR, green CI, one combined merge-and-delete question, the merge and the branch deletion, and opens the promotion PR to main. | A bare "push", ship it, land this or merge this, any ask to get changes onto experimental, or an ask to promote experimental to main. |
 | [`trim-docs`](../../.agents/skills/trim-docs/SKILL.md) | Tightens README, AGENTS.md and skill prose without breaking what the self-check pins or losing facts that matter. | Asked to tighten, trim or make more concise the README, AGENTS.md or a skill. |
 | [`use-a-worktree`](../../.agents/skills/use-a-worktree/SKILL.md) | Sets up an isolated git worktree so work doesn't happen in the shared checkout. | Before any task that will branch, commit, merge or check out, at the first git command that moves a branch or changes what's checked out. |
@@ -80,4 +81,7 @@ wiki skills `new-wiki-page`, `wiki-sync`, `wiki-concepts` and
 `wiki-history-sweep`. `docs-audit` combines that repository's
 `docs-audit-all` and `wiki-fact-check`. `plain-prose` is adapted from the
 skill of that name in dirs-as-categories, another of the user's
-repositories, with nixos-configs' writing rules added.
+repositories, with nixos-configs' writing rules added. `security-release`
+is adapted from the skill of that name in
+[helen](https://github.com/NireBryce/helen), the user's repository of
+shared skills.
