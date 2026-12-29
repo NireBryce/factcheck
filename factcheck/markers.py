@@ -1,51 +1,66 @@
-"""Marked blocks: regions of a file delimited by two marker comments.
+"""Text portals: regions of a file delimited by two marker comments.
 
-    <!-- block:write-plainly -->
-    ...the block's text...
+    <!-- block:write-plainly -- from .agents/blocks/write-plainly.md -->
+    ...the portal's text...
     <!-- /block:write-plainly -->
 
-A marker is a comment line, so it does not show in rendered markdown and
-has no effect in code. It can use any common comment leader, so the same
-block can be marked in markdown, Python, shell, TOML, Nix, C or SQL: the
-line, leading whitespace stripped, starts with one of `<!--`, `#`, `//`,
-`/*`, `;` or `--`, then `block:<name>` (start) or `/block:<name>` (end).
-Text after the name on the same line is a note for readers, as in
-`<!-- block:write-plainly -- copied from AGENTS.md -->`. A name is letters,
-digits, `_`, `.` and `-`.
+spec/text-portals/README.md defines the format, and this module follows
+version 1 of it. The files in spec/text-portals/cases/ are test inputs for
+any program that reads or fills portals; tests/test_text_portals.py runs
+them against this module and the `fix-blocks` fixer. A change here that
+makes one of them fail breaks the format for other programs, so it needs a
+new version of the specification.
 
-In a markdown file only the `<!--` form is a marker, because `# block:x`
-there is a heading, and a marker inside a fenced code block is not a
-marker, so a page can show the syntax. Other files have no fences.
+The keyword in a marker is `block`, and so is the word in config keys,
+check names and messages.
 
-A block's text is the lines strictly between its two markers. A name
-appears at most once per file. A start with no end, an end with no start,
-or a name used twice is a MarkerError, because guessing the range could
-compare or rewrite the wrong lines.
-
-The `block` pin selector (factcheck/pins.py) and the `mirrors` check
-(factcheck/checks/mirrors.py) resolve regions through `scan`.
+`read` gives everything the markers say. `scan` gives only the line ranges,
+which is all that the `block` pin selector (factcheck/pins.py), the
+`mirrors` check (factcheck/checks/mirrors.py) and most plugins need.
 """
 import re
+from typing import NamedTuple
 
 from .mdcore import fences
 from .textfile import split_lines
 
+# A marker line up to its name. The name is what follows the colon, so
+# `# block: some prose` is an ordinary comment.
 MARKER = re.compile(
-    r'^\s*(?:<!--|#|//|/\*|;|--)\s*(?P<end>/)?block:(?P<name>[\w.-]+)'
-    r'(?=\s|-->|\*/|$)')
-MARKDOWN_MARKER = re.compile(
-    r'^\s*<!--\s*(?P<end>/)?block:(?P<name>[\w.-]+)(?=\s|-->|$)')
+    r'[ \t]*(?P<leader><!--|#|//|/\*|;|--)[ \t]*(?P<end>/)?block:')
+CLOSERS = {'<!--': '-->', '/*': '*/'}
+
+# Letters and digits are ASCII, so that every program agrees on them.
+_PART = r'[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?'
+NAME = re.compile(rf'{_PART}(?:\.{_PART})*')
+FIELD = re.compile(r'(?P<key>[a-z][a-z0-9-]*)="(?P<value>[^"]*)"(?=[ \t]|$)')
+SOURCE_NOTE = re.compile(r'--[ \t]+from[ \t]+(?P<path>[^ \t;]+)[ \t]*(?:;|$)')
 
 MARKDOWN_SUFFIXES = ('.md', '.markdown')
 
 
 class MarkerError(ValueError):
-    """Malformed markers. `tag` is AMBIGUOUS for a name used twice and
-    UNRESOLVED otherwise, matching the pin findings that wrap it."""
+    """Malformed markers. `code` is the error's name in the specification
+    and `line` the line it is at. `tag` is AMBIGUOUS for a name used twice
+    and UNRESOLVED otherwise, matching the pin findings that wrap it."""
 
-    def __init__(self, message, tag='UNRESOLVED'):
+    def __init__(self, message, tag='UNRESOLVED', code=None, line=None):
         super().__init__(message)
         self.tag = tag
+        self.code = code
+        self.line = line
+
+
+class Portal(NamedTuple):
+    """One portal. Its text is the 1-based, inclusive lines lo..hi, markers
+    excluded; an empty portal has lo == hi + 1. `parent` is the name of the
+    innermost portal around it, and `source` the path its opening marker
+    names; each is None when there is none."""
+    name: str
+    lo: int
+    hi: int
+    parent: str | None
+    source: str | None
 
 
 def is_markdown(path):
@@ -60,51 +75,118 @@ def _lines_with_fences(text, markdown):
             yield lineno, line, False
 
 
-def scan(text, markdown=True):
-    """{name: (lo, hi)}: the 1-based, inclusive line range of each block's
-    text, markers excluded. An empty block has lo == hi + 1. Raises
-    MarkerError on malformed markers."""
-    pattern = MARKDOWN_MARKER if markdown else MARKER
+def _error(line, code, message, tag='UNRESOLVED'):
+    return MarkerError(f"line {line}: {message}", tag, code, line)
+
+
+def _marker(lineno, line, markdown):
+    """(name, is_end, rest) when `line` is a marker, otherwise None. `rest`
+    is the text after the name, up to the end of the comment."""
+    match = MARKER.match(line)
+    if not match or (markdown and match.group('leader') != '<!--'):
+        return None
+    rest = line[match.end():]
+    closer = CLOSERS.get(match.group('leader'))
+    if closer:
+        rest = rest.partition(closer)[0]
+    name = re.match(r'[^ \t]*', rest).group()
+    if not name:
+        return None
+    if not NAME.fullmatch(name):
+        raise _error(lineno, 'bad-name',
+                     f"{name!r} is not a valid block name; a name is ASCII "
+                     f"letters, digits, `_`, `-` and `.`, and each part "
+                     f"between dots starts and ends with a letter, a digit "
+                     f"or `_`")
+    return name, bool(match.group('end')), rest[len(name):].strip(' \t')
+
+
+def _source(lineno, name, rest):
+    """The path that the text after the name gives, or None."""
+    fields = {}
+    while match := FIELD.match(rest):
+        key = match.group('key')
+        if key in fields:
+            raise _error(lineno, 'bad-field',
+                         f"block {name!r} has the field {key!r} twice")
+        fields[key] = match.group('value')
+        rest = rest[match.end():].lstrip(' \t')
+    if rest.startswith('source=') or fields.get('source') == '':
+        raise _error(lineno, 'bad-field',
+                     f"block {name!r}: write the source as "
+                     f"source=\"path/to/file\"")
+    note = SOURCE_NOTE.match(rest)
+    noted = note.group('path') if note else None
+    source = fields.get('source', noted)
+    if noted and source != noted:
+        raise _error(lineno, 'conflicting-source',
+                     f"block {name!r} names two sources, {source!r} and "
+                     f"{noted!r}")
+    return source
+
+
+def read(text, markdown=True):
+    """{name: Portal}, in the order of their end markers. Raises
+    MarkerError at the first error, reading from the top."""
     open_at, found = {}, {}
     for lineno, line, fenced in _lines_with_fences(text, markdown):
-        if fenced:
+        marker = None if fenced else _marker(lineno, line, markdown)
+        if marker is None:
             continue
-        match = pattern.match(line)
-        if not match:
-            continue
-        name = match.group('name')
-        if match.group('end'):
-            if name not in open_at:
-                raise MarkerError(f"line {lineno}: end marker for block "
-                                  f"{name!r} has no start marker before it")
-            found[name] = (open_at.pop(name) + 1, lineno - 1)
-        else:
+        name, is_end, rest = marker
+        if not is_end:
             if name in open_at or name in found:
-                raise MarkerError(f"line {lineno}: block {name!r} starts a "
-                                  f"second time; a name appears once per "
-                                  f"file", 'AMBIGUOUS')
-            open_at[name] = lineno
-    for name, lineno in open_at.items():
-        raise MarkerError(f"line {lineno}: block {name!r} has no end marker "
-                          f"(/block:{name})")
+                raise _error(lineno, 'duplicate-name',
+                             f"block {name!r} starts a second time; a name "
+                             f"appears once per file", 'AMBIGUOUS')
+            # The parent is settled at the end marker: a portal that is open
+            # here and ends before this one overlaps it.
+            open_at[name] = (lineno, _source(lineno, name, rest))
+            continue
+        if name not in open_at:
+            raise _error(lineno, 'end-without-start',
+                         f"end marker for block {name!r} has no start "
+                         f"marker before it")
+        start, source = open_at.pop(name)
+        for other in found.values():
+            if other.lo - 1 < start <= other.hi + 1:
+                raise _error(lineno, 'overlap',
+                             f"block {name!r} starts inside block "
+                             f"{other.name!r} and ends after it; put one "
+                             f"inside the other, or one after the other")
+        around = [outer for outer, (line_of, _) in open_at.items()
+                  if line_of < start]
+        found[name] = Portal(name, start + 1, lineno - 1,
+                             around[-1] if around else None, source)
+    for name, (lineno, _) in open_at.items():
+        raise _error(lineno, 'start-without-end',
+                     f"block {name!r} has no end marker (/block:{name})")
     return found
+
+
+def scan(text, markdown=True):
+    """{name: (lo, hi)}: the 1-based, inclusive line range of each portal's
+    text, markers excluded. An empty portal has lo == hi + 1. Raises
+    MarkerError on malformed markers."""
+    return {name: (portal.lo, portal.hi)
+            for name, portal in read(text, markdown).items()}
 
 
 def trimmed(lines, lo, hi):
     """(lo, hi) with blank lines at either edge dropped, so the blank line
     that separates a block from its markers or a section from the next
     heading does not count as content. May return lo == hi + 1."""
-    while lo <= hi and not lines[lo - 1].strip():
+    while lo <= hi and not lines[lo - 1].strip(' \t'):
         lo += 1
-    while hi >= lo and not lines[hi - 1].strip():
+    while hi >= lo and not lines[hi - 1].strip(' \t'):
         hi -= 1
     return lo, hi
 
 
 def body(lines, lo, hi):
-    """The text of lines lo..hi, trailing whitespace stripped per line: the
-    form two regions are compared in."""
-    return '\n'.join(line.rstrip() for line in lines[lo - 1:hi])
+    """The text of lines lo..hi, with the spaces and tabs at the end of each
+    line removed: the form two regions are compared in."""
+    return '\n'.join(line.rstrip(' \t') for line in lines[lo - 1:hi])
 
 
 def splice(text, lo, hi, new_body):

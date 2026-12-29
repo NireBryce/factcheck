@@ -1,6 +1,6 @@
 # How a run works in the code
 
-_Last modified: 2026-12-23_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -125,8 +125,9 @@ several definitions of a fence that disagreed.
 - `factcheck/pins.py` resolves a pin selector (a line, a `start`/`end`
   pair, a heading or a block) to a region of a file. The `pins` and
   `mirrors` checks use it.
-- `factcheck/markers.py` parses marked blocks, the regions between
-  `block:name` marker comments, for pins, mirrors and the block library.
+- `factcheck/markers.py` parses text portals (`block:name` marker comments) for pins,
+  mirrors and the block library.
+  `spec/text-portals/README.md` defines them.
 
 ## Where the tests are
 

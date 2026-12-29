@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "replace the text", "format": "markdown", "text": "x\n<!-- block:a -->\nold\n<!-- /block:a -->\ny\n", "sources": {"a": "new 1\nnew 2\n"}, "result": "x\n<!-- block:a -->\nnew 1\nnew 2\n<!-- /block:a -->\ny\n"},
+    {"name": "keep the marker and the blank lines at the edges", "format": "markdown", "text": "<!-- block:a owner=\"helen\" -- a note -->\n\nold\n\n<!-- /block:a -- end -->\n", "sources": {"a": "\nnew\n\n"}, "result": "<!-- block:a owner=\"helen\" -- a note -->\n\nnew\n\n<!-- /block:a -- end -->\n"},
+    {"name": "leave an equal text alone", "format": "markdown", "text": "<!-- block:a -->\nsame  \n<!-- /block:a -->\n", "sources": {"a": "same\n"}, "result": "<!-- block:a -->\nsame  \n<!-- /block:a -->\n"},
+    {"name": "leave a portal without a source alone", "format": "markdown", "text": "<!-- block:b -->\nold\n<!-- /block:b -->\n", "sources": {"a": "new\n"}, "result": "<!-- block:b -->\nold\n<!-- /block:b -->\n"},
+    {"name": "comment leaders in code", "format": "code", "text": "# block:a\n# old\n# /block:a\n", "sources": {"a": "# new\n"}, "result": "# block:a\n# new\n# /block:a\n"},
+    {"name": "two portals that change length", "format": "markdown", "text": "<!-- block:a -->\nx\n<!-- /block:a -->\nbetween\n<!-- block:b -->\ny\n<!-- /block:b -->\n", "sources": {"a": "1\n2\n3\n", "b": "4\n5\n"}, "result": "<!-- block:a -->\n1\n2\n3\n<!-- /block:a -->\nbetween\n<!-- block:b -->\n4\n5\n<!-- /block:b -->\n"},
+    {"name": "a portal inside another, both out of date", "format": "markdown", "text": "<!-- block:outer -->\nouter start\n<!-- block:inner -->\nold\n<!-- /block:inner -->\nouter end\nold end\n<!-- /block:outer -->\nafter\n", "sources": {"outer": "outer start\n<!-- block:inner -->\nINNER\nINNER 2\n<!-- /block:inner -->\nouter end\n", "inner": "INNER\nINNER 2\n"}, "result": "<!-- block:outer -->\nouter start\n<!-- block:inner -->\nINNER\nINNER 2\n<!-- /block:inner -->\nouter end\n<!-- /block:outer -->\nafter\n"},
+    {"name": "only the inner portal has a source", "format": "markdown", "text": "<!-- block:outer -->\nouter start\n<!-- block:inner -->\nold\n<!-- /block:inner -->\nouter end\n<!-- /block:outer -->\nafter\n", "sources": {"inner": "INNER\nINNER 2\n"}, "result": "<!-- block:outer -->\nouter start\n<!-- block:inner -->\nINNER\nINNER 2\n<!-- /block:inner -->\nouter end\n<!-- /block:outer -->\nafter\n"},
+    {"name": "sources that disagree about the inner portal", "format": "markdown", "text": "<!-- block:outer -->\nouter start\n<!-- block:inner -->\nold\n<!-- /block:inner -->\nouter end\n<!-- /block:outer -->\nafter\n", "sources": {"outer": "outer start\n<!-- block:inner -->\none\n<!-- /block:inner -->\nouter end\n", "inner": "two\n"}, "error": true},
+    {"name": "a source that gives a second portal of the same name", "format": "markdown", "text": "<!-- block:outer -->\nouter start\n<!-- block:own -->\nx\n<!-- /block:own -->\nouter end\n<!-- /block:outer -->\nafter\n<!-- block:inner -->\nx\n<!-- /block:inner -->\n", "sources": {"outer": "outer start\n<!-- block:inner -->\nx\n<!-- /block:inner -->\nouter end\n"}, "error": true},
+    {"name": "a source with a marker that has no partner", "format": "markdown", "text": "<!-- block:a -->\nold\n<!-- /block:a -->\n", "sources": {"a": "<!-- block:b -->\n"}, "error": true},
+    {"name": "a file with an error", "format": "markdown", "text": "<!-- block:a -->\nold\n<!-- /block:a -->\n<!-- block:b -->\n", "sources": {"a": "new\n"}, "error": true}
+  ]
+}

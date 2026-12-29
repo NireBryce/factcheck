@@ -8,7 +8,7 @@
 docs = ["README.md", "AGENTS.md", "plugins/example/*.py",
         ".agents/skills/*/SKILL.md", ".agents/rules/**/*.md",
         ".github/pull_request_template.md", "wiki/**/*.md",
-        "book/src/**/*.md"]
+        "book/src/**/*.md", "spec/**/*.md"]
 # The pages that carry page conventions or generated regions: the wiki,
 # the two book chapters with a generated checks table, the README and the
 # agent docs, so docrefs' page-section references resolve against them
@@ -24,10 +24,11 @@ pages = ["README.md", "AGENTS.md", ".agents/skills/*/SKILL.md",
 # notice, .agents/blocks/llm-notice-full.md (required-blocks below). The
 # blocks check reads the same files: the default, every markdown file
 # under the root, would include other worktrees under .claude/worktrees/.
-llm-notice = ["wiki/**/*.md", "book/src/**/*.md"]
+llm-notice = ["wiki/**/*.md", "book/src/**/*.md", "spec/**/*.md"]
 llm-notice-exclude = ["book/src/SUMMARY.md"]
 llm-notice-full = ["README.md"]
-blocks = ["README.md", "wiki/**/*.md", "book/src/**/*.md"]
+blocks = ["README.md", "wiki/**/*.md", "book/src/**/*.md",
+          "spec/**/*.md"]
 
 # Only wiki pages carry the date line and the Contents block.
 [dates]

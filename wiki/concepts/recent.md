@@ -1,6 +1,6 @@
 # Recently introduced concepts
 
-_Last modified: 2026-12-26_
+_Last modified: 2026-12-29_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -19,6 +19,19 @@ describes the entry format, the checks, and the Haiku relevance pass.
 _Last swept for new concepts: 2026-12-08_
 
 ## Entries
+
+### Text portal
+_Introduced: 2026-12-29 · Checked: 2026-12-29_
+
+A text portal is a region of a file between two marker comments,
+`<!-- block:name -->` and `<!-- /block:name -->`, that shows a text kept
+elsewhere, its portal source. In code, the same words follow `#`, `//` or
+another comment leader. The format has a versioned specification, so other
+programs can read it too. Before 2026-12-29 the docs called this a marked
+block, and config keys and messages still say block.
+
+Where: `spec/text-portals/README.md`, `factcheck/markers.py`
+Anchor: `block:write-plainly`
 
 ### Lesson number
 _Introduced: 2026-12-26 · Checked: 2026-12-26_
@@ -152,15 +165,3 @@ document includes a passage by marking a block with that name, and the
 
 Where: `factcheck/checks/blocks.py`
 Anchor: `LibraryError`
-
-### Marked block
-_Introduced: 2026-12-20 · Checked: 2026-12-20_
-
-A marked block is a region of a file between two marker comments,
-`<!-- block:name -->` and `<!-- /block:name -->` in markdown, or the same
-words after `#`, `//` or another comment leader in code. A pin's `block`
-selector resolves to it, and a mirror compares two of them, so a section
-copied between files can be checked against its original.
-
-Where: `factcheck/markers.py`, `factcheck/checks/mirrors.py`
-Anchor: `MARKER`

@@ -1,4 +1,4 @@
-"""blocks: every marked block whose name is a file in the block library
+"""blocks: every text portal whose name is a file in the block library
 holds that file's text, so documents can repeat a passage from the library
 and a copy that no longer matches it is reported.
 

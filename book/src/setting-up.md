@@ -53,7 +53,7 @@ factcheck pin-show               # where each configured pin resolves today
 Fixers edit files, and checks only report. Generated
 regions, mirrors, the block library and pins are ways to keep text that
 appears in more than one place correct.
-[Marked blocks and mirrors](blocks-mirrors-pins.md#marked-blocks-and-mirrors) and
+[Text portals and mirrors](blocks-mirrors-pins.md#text-portals-and-mirrors) and
 [Pins](blocks-mirrors-pins.md#pins) explain them, and the book's chapter
 [Keeping copies in step](keeping-copies-in-step.md) shows each
 one on a small repository.
@@ -64,7 +64,7 @@ A run exits with status 1 when any finding is a hard one. In a terminal it
 groups the findings by file, and everywhere else it prints one line per
 finding, as here. This run is from a repository whose
 `CONTRIBUTING.md` holds a stale copy of a block from its block library <!-- path-ok: a file of the example repository, not of this one -->
-(see [Marked blocks and mirrors](blocks-mirrors-pins.md#marked-blocks-and-mirrors)):
+(see [Text portals and mirrors](blocks-mirrors-pins.md#text-portals-and-mirrors)):
 
 ```text
 $ factcheck check

@@ -13,7 +13,7 @@ and the article it summarises, or a command quoted from a table), and only
 a reader can say which copy should go. The comparison leaves out fenced
 code (commands repeat in many docs), H1 lines (index entries repeat
 titles), `## Contents` blocks (they repeat headings), and copies kept on
-purpose. Those copies are marked blocks (`<!-- block:name -->` to
+purpose. Those copies are text portals (`<!-- block:name -->` to
 `<!-- /block:name -->`, see factcheck/markers.py), which the `blocks` or
 `mirrors` check compares with their source, and generated regions
 (factcheck/genregions.py), which the `generated` check compares with
@@ -100,7 +100,7 @@ PARA_FLOOR = 15
 
 
 def copy_lines(text):
-    """Line numbers inside marked blocks and generated regions, their
+    """Line numbers inside text portals and generated regions, their
     marker lines included. Malformed block markers count no block lines."""
     try:
         blocks = scan(text)
@@ -118,7 +118,7 @@ def copy_lines(text):
 
 def words_of(text):
     """[(word, lineno)] for the lines that are compared: fenced lines, H1
-    lines, the Contents block, marked blocks and generated regions are left
+    lines, the Contents block, text portals and generated regions are left
     out, because they repeat by design."""
     tagged = []
     in_contents = False
