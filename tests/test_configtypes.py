@@ -124,6 +124,14 @@ class Run(Tree):
             self.assertEqual(
                 configtypes.problems({section: {key: False}}), [], key)
 
+    def test_a_tree_of_a_plugin_can_have_options_of_its_own(self):
+        for tree, valid in (({'plugin': 'mine', 'depth': 2}, True),
+                            ({'file': 'x', 'pattern': '(a)', 'n': 2}, True),
+                            ({'plugin': 3}, False), ({'file': 3}, False),
+                            ({'depth': 2}, False)):
+            found = configtypes.problems({'commands': {'tree': tree}})
+            self.assertEqual(found == [], valid, tree)
+
     def test_what_no_builtin_reads_can_hold_anything(self):
         config = {'mine': 3, 'counts': {'nuon': 3}, 'also': [1]}
         self.assertEqual(configtypes.problems(config), [])

@@ -63,10 +63,13 @@ def _is_counter(value):
 
 
 def _is_command_tree(value):
-    if not _table_of(_is_text)(value):
+    if not isinstance(value, dict):
         return False
-    return ('plugin' in value if 'file' not in value
-            else _is_regex(value.get('pattern'), groups=1))
+    if 'file' in value:
+        return (_is_text(value['file'])
+                and _is_regex(value.get('pattern'), groups=1))
+    # The other keys are options of that plugin, and can hold anything.
+    return _is_text(value.get('plugin'))
 
 
 CHECKED = Kind('any value', lambda value: True)
