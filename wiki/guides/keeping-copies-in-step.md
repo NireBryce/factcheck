@@ -60,8 +60,8 @@ setting.
 | a region a test or script refers to | pin | nothing; fix the pin when it breaks | `factcheck check` (`pin-show` prints where each pin resolves) |
 
 A block library and a mirror both compare marked blocks, and they differ
-in where the original lives. A library file holds no markers and appears
-on no page, so every page carries an equal copy. A mirror's source is a
+in where the original lives. A library file does not mark its own text
+and appears on no page, so every page carries an equal copy. A mirror's source is a
 region of a real page, which suits a passage written for that page and
 quoted once elsewhere. Each mirror compares one pair, so a third copy
 needs a second mirror with the same source. Once a passage has more than

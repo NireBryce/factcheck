@@ -49,10 +49,10 @@ doesn't move a page up the list.
 
 | Page | Path | Last modified |
 |---|---|---|
+| [Lessons learned](../internals/lessons-learned.md) | `wiki/internals/lessons-learned.md` | 2026-12-28 |
 | [Skills index](skills-index.md) | `wiki/meta/skills-index.md` | 2026-12-28 |
 | [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-26 |
 | [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-26 |
-| [Lessons learned](../internals/lessons-learned.md) | `wiki/internals/lessons-learned.md` | 2026-12-26 |
 | [Claude language examples](claude-language-examples.md) | `wiki/meta/claude-language-examples.md` | 2026-12-26 |
 | [Rolling out factcheck](../guides/rolling-out-factcheck.md) | `wiki/guides/rolling-out-factcheck.md` | 2026-12-25 |
 | [Developing factcheck](../internals/developing.md) | `wiki/internals/developing.md` | 2026-12-25 |
