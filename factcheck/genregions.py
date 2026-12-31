@@ -26,7 +26,7 @@ import re
 from . import capabilities
 from .findings import Finding
 from .mdcore import fences
-from .textfile import read_text, split_lines
+from .textfile import read_text, split_lines, write_text
 
 START = re.compile(r'(?m)^<!-- generated:([\w-]+)\b[^\n]*-->[ \t]*$')
 END = '<!-- /generated -->'
@@ -247,7 +247,7 @@ def _run_page(root, page, rel, write):
                 f"region '{name}' does not match {region.source} -- "
                 f"regenerate (edit the source, not the region)"))
     if new_text:
-        page.write_text(''.join(new_text) + text[pos:])
+        write_text(page, ''.join(new_text) + text[pos:])
         notes.append(f"updated  {rel}")
     return findings, notes, [match.group('name') for match in matches]
 
