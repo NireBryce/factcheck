@@ -5,6 +5,7 @@ findings of their own. The fixtures are based on a real use of the check:
 one rule passage shared by AGENTS.md and a wiki page."""
 import contextlib
 import io
+from unittest import mock
 
 from .helpers import Tree
 
@@ -160,6 +161,72 @@ class Portals(PortalsCase):
         self.assertEqual(status, 1)
         self.assertIn('AGENTS.md is not UTF-8 text', out)
         self.assertEqual((self.root / 'AGENTS.md').read_bytes(), raw)
+
+
+class OtherSource(PortalsCase):
+    """A marker that names another file than the library's: filled as
+    before, and reported as deprecated."""
+
+    def mark(self, note):
+        self.write('wiki/guide.md', '<!-- block:write-plainly' + note
+                   + ' -->\nold\n<!-- /block:write-plainly -->\n')
+
+    def reported(self):
+        return [(finding.tag, finding.review) for finding in self.check()
+                if finding.tag == 'PORTAL SOURCE']
+
+    def test_another_file_is_reported_and_still_filled(self):
+        for note in (' source="elsewhere/write-plainly.md"',
+                     ' -- from .helen/portals/write-plainly.md; edit it there',
+                     ' source="docs/blocks/other.md"'):
+            with self.subTest(note=note):
+                self.mark(note)
+                self.assertEqual(self.reported(), [('PORTAL SOURCE', True)])
+                status, out = self.fix('wiki/guide.md')
+                self.assertEqual(status, 0, out)
+                self.assertIn('deprecated', out)
+                self.assertIn('Lead with the instruction',
+                              (self.root / 'wiki/guide.md').read_text())
+
+    def test_the_library_file_is_not_reported(self):
+        for note in ('', ' source="docs/blocks/write-plainly.md"',
+                     ' source="./docs/blocks/write-plainly.md"',
+                     ' -- from docs/blocks/write-plainly.md'):
+            with self.subTest(note=note):
+                self.mark(note)
+                self.assertEqual(self.reported(), [])
+                status, out = self.fix('wiki/guide.md')
+                self.assertEqual(status, 0, out)
+                self.assertNotIn('deprecated', out)
+
+
+    def test_a_fill_around_such_a_portal_is_reported(self):
+        inner = ('<!-- block:mine source="elsewhere.md" -->\nmine\n'
+                 '<!-- /block:mine -->\n')
+        for library in (inner.replace('\nmine\n', '\ntheirs\n'), 'new\n'):
+            with self.subTest(library=library):
+                self.write('docs/blocks/write-plainly.md', library)
+                self.write('wiki/guide.md', '<!-- block:write-plainly -->\n'
+                           + inner + '<!-- /block:write-plainly -->\n')
+                status, out = self.fix('wiki/guide.md')
+                self.assertEqual(status, 0, out)
+                self.assertIn("portal 'mine' names the source", out)
+
+    def test_a_link_to_the_library_file_is_not_reported(self):
+        self.write('shared/write-plainly.md', RULE)
+        library = self.root / 'docs/blocks/write-plainly.md'
+        library.unlink()
+        library.symlink_to(self.root / 'shared/write-plainly.md')
+        self.mark(' source="shared/write-plainly.md"')
+        self.assertEqual(self.reported(), [])
+
+    def test_a_source_that_cannot_be_looked_at_is_another_file(self):
+        self.mark(' source="elsewhere/write-plainly.md"')
+        with mock.patch('os.path.samefile', side_effect=PermissionError):
+            self.assertEqual(self.reported(), [('PORTAL SOURCE', True)])
+            status, out = self.fix('wiki/guide.md')
+        self.assertEqual(status, 0, out)
+        self.assertIn('deprecated', out)
 
 
 class NestedPortals(PortalsCase):
