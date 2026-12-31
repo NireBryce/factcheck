@@ -117,6 +117,15 @@ between them has to match that portal's own library file. If the two
 differ, or if new text would leave a marker without its partner,
 `fix-portals` says so, leaves the file as it was and exits 1.
 
+A marker can name the file that its text comes from, as
+`source="docs/blocks/x.md"` or as `-- from docs/blocks/x.md`. factcheck fills
+from the library whatever the marker names. When the marker names another file
+than the library's, this is deprecated: the `portals` check reports a REVIEW
+finding, `fix-portals` says so for each such portal that it rewrites, and a
+later release will leave the portal as it is, as version 2 of the
+specification does. Name the library file, remove the source from the marker,
+or give the portal another name.
+
 The library text is copied as written, so a portal inside a code file
 needs a library file whose lines already carry that language's comment
 leader.

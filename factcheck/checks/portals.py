@@ -17,6 +17,13 @@ finding; a document that is not UTF-8 is checked but never rewritten.
 `factcheck fix-portals <file...>` fills the named files' portals from the
 library; the check never writes.
 
+A portal can name its source in its marker. When that is another file than
+the library's, factcheck still fills the portal from the library, and says
+that this is deprecated: the check with a REVIEW finding, and the fixer with
+a line about each such portal that it rewrites. Version 2 of the text portal
+specification leaves such a portal as it is, so that another program can
+fill it in the same file.
+
 This check was called `blocks`, and its settings and fixer had that word
 too. factcheck/oldnames.py keeps the old names working.
 """
@@ -24,7 +31,8 @@ from pathlib import Path, PurePosixPath
 
 from ..findings import Finding
 from ..fixers import fixer
-from ..markers import MarkerError, body, is_markdown, scan, splice, trimmed
+from ..markers import (MarkerError, body, is_markdown, read, scan, splice,
+                       trimmed)
 from .mirrors import around, first_difference
 from ..registry import check
 from ..textfile import read_text, split_lines
@@ -68,6 +76,36 @@ def library(root, cfg):
 
 def _in_library(rel, library_dir):
     return rel == library_dir or rel.startswith(library_dir + '/')
+
+
+def _is_library_file(root, library_dir, name, source):
+    """Whether the path `source` of a marker is the library file of `name`.
+    A library has one file for each name, so any file there with that stem
+    is it."""
+    path = root / source
+    return (path.stem == name and path.is_file()
+            and path.parent.resolve() == (root / library_dir).resolve())
+
+
+def _other_sources(root, library_dir, texts, rel, text):
+    """{name: source} of the portals that factcheck fills from the library
+    although their marker names another file. {} when the markers are
+    broken, which `_drift` reports."""
+    try:
+        found = read(text, is_markdown(rel))
+    except MarkerError:
+        return {}
+    return {name: portal.source for name, portal in found.items()
+            if name in texts and portal.source is not None
+            and not _is_library_file(root, library_dir, name, portal.source)}
+
+
+def _deprecated(name, source, library_dir):
+    return (f"portal {name!r} names the source {source!r}, and factcheck fills "
+            f"it from the library {library_dir}. This is deprecated: a later "
+            f"release will leave such a portal as it is. Name the library file "
+            f"in the marker, remove the source from it, or give the portal "
+            f"another name")
 
 
 def _drift(rel, text, texts):
@@ -120,9 +158,14 @@ def check_portals(root, cfg):
             continue
         # Markers are ASCII, so a document that is not UTF-8 is still
         # scanned; fix-portals refuses to write such a file.
-        doc_findings, _stale, names = _drift(
-            rel, path.read_text(encoding='utf-8', errors='replace'), texts)
+        text = path.read_text(encoding='utf-8', errors='replace')
+        doc_findings, _stale, names = _drift(rel, text, texts)
         findings += doc_findings
+        findings += [
+            Finding('PORTAL SOURCE', rel,
+                    _deprecated(name, source, library_dir), review=True)
+            for name, source in _other_sources(
+                root, library_dir, texts, rel, text).items()]
         used |= names
     for name in sorted(set(texts) - used):
         findings.append(Finding(
@@ -225,6 +268,7 @@ def fix_portals(root, cfg, files):
             print(f"fix-portals: {rel} is not UTF-8 text; not rewriting it")
             status = 1
             continue
+        other = _other_sources(root, library_dir, texts, rel, text)
         text, written, problems = _rewritten(rel, text, texts)
         if problems:
             for problem in problems:
@@ -234,4 +278,7 @@ def fix_portals(root, cfg, files):
         if written:
             path.write_text(text, encoding='utf-8')
             print(f"updated  {rel} ({', '.join(written)})")
+            for portal in sorted(set(written) & set(other)):
+                print(f"fix-portals: {rel}: "
+                      f"{_deprecated(portal, other[portal], library_dir)}")
     return status

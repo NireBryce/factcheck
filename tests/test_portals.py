@@ -162,6 +162,43 @@ class Portals(PortalsCase):
         self.assertEqual((self.root / 'AGENTS.md').read_bytes(), raw)
 
 
+class OtherSource(PortalsCase):
+    """A marker that names another file than the library's: filled as
+    before, and reported as deprecated."""
+
+    def mark(self, note):
+        self.write('wiki/guide.md', '<!-- block:write-plainly' + note
+                   + ' -->\nold\n<!-- /block:write-plainly -->\n')
+
+    def reported(self):
+        return [(finding.tag, finding.review) for finding in self.check()
+                if finding.tag == 'PORTAL SOURCE']
+
+    def test_another_file_is_reported_and_still_filled(self):
+        for note in (' source="elsewhere/write-plainly.md"',
+                     ' -- from .helen/portals/write-plainly.md; edit it there',
+                     ' source="docs/blocks/other.md"'):
+            with self.subTest(note=note):
+                self.mark(note)
+                self.assertEqual(self.reported(), [('PORTAL SOURCE', True)])
+                status, out = self.fix('wiki/guide.md')
+                self.assertEqual(status, 0, out)
+                self.assertIn('deprecated', out)
+                self.assertIn('Lead with the instruction',
+                              (self.root / 'wiki/guide.md').read_text())
+
+    def test_the_library_file_is_not_reported(self):
+        for note in ('', ' source="docs/blocks/write-plainly.md"',
+                     ' source="./docs/blocks/write-plainly.md"',
+                     ' -- from docs/blocks/write-plainly.md'):
+            with self.subTest(note=note):
+                self.mark(note)
+                self.assertEqual(self.reported(), [])
+                status, out = self.fix('wiki/guide.md')
+                self.assertEqual(status, 0, out)
+                self.assertNotIn('deprecated', out)
+
+
 class NestedPortals(PortalsCase):
     """A portal inside another one. Writing the inner one can change how many
     lines the outer one has, so its range has to be read again."""
