@@ -25,7 +25,7 @@ import re
 from ..findings import Finding
 from ..registry import check
 from ..fixers import fixer
-from ..textfile import read_text, split_lines
+from ..textfile import read_text, split_lines, write_text
 
 CONTENTS_HEADING = re.compile(r'^##\s+Contents\s*$', re.M)
 CONTENTS_ITEM = re.compile(r'^-\s+\[(?P<text>.+)\]\(#(?P<slug>[^)]+)\)\s*$',
@@ -140,7 +140,7 @@ def _regenerate(root, cfg, file_arg):
         new_text = ''.join(lines[:insert_at]) + block + '\n' + ''.join(
             lines[insert_at:])
     if new_text != text:
-        path.write_text(new_text)
+        write_text(path, new_text)
         print(f"updated {path}")
     else:
         print(f"unchanged {path}")

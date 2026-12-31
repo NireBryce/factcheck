@@ -53,7 +53,7 @@ import re
 import subprocess
 
 from ..fixers import fixer
-from ..textfile import read_text, split_lines
+from ..textfile import read_text, split_lines, write_text
 
 USAGE = "usage: factcheck fix-refs apply|dry-run [OLD=NEW ...]\n"
 
@@ -327,7 +327,7 @@ def _fix_refs(root, exclude, pairs, dry_run):
         if out != text:
             changed_files.append(name)
             if not dry_run:
-                path.write_text(out, encoding="utf-8")
+                write_text(path, out)
         if name.endswith((".py", ".sh", ".bash", ".just", ".justfile", ".nix")):
             review += segment_review(out, name, moved_segments)
         if name in old_name_of and name.endswith((".py", ".sh", ".bash")):

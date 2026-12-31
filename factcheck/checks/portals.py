@@ -36,7 +36,7 @@ from ..markers import (MarkerError, body, is_markdown, read, scan, splice,
                        trimmed)
 from .mirrors import around, first_difference
 from ..registry import check
-from ..textfile import read_text, split_lines
+from ..textfile import read_text, split_lines, write_text
 
 
 class LibraryError(ValueError):
@@ -284,7 +284,7 @@ def fix_portals(root, cfg, files):
             status = 1
             continue
         if written:
-            path.write_text(text, encoding='utf-8')
+            write_text(path, text)
             print(f"updated  {rel} ({', '.join(written)})")
             # A portal around such a one changes or removes it too.
             after = _other_sources(root, library_dir, rel, text)
