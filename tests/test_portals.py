@@ -5,6 +5,7 @@ findings of their own. The fixtures are based on a real use of the check:
 one rule passage shared by AGENTS.md and a wiki page."""
 import contextlib
 import io
+from unittest import mock
 
 from .helpers import Tree
 
@@ -197,6 +198,35 @@ class OtherSource(PortalsCase):
                 status, out = self.fix('wiki/guide.md')
                 self.assertEqual(status, 0, out)
                 self.assertNotIn('deprecated', out)
+
+
+    def test_a_fill_around_such_a_portal_is_reported(self):
+        inner = ('<!-- block:mine source="elsewhere.md" -->\nmine\n'
+                 '<!-- /block:mine -->\n')
+        for library in (inner.replace('\nmine\n', '\ntheirs\n'), 'new\n'):
+            with self.subTest(library=library):
+                self.write('docs/blocks/write-plainly.md', library)
+                self.write('wiki/guide.md', '<!-- block:write-plainly -->\n'
+                           + inner + '<!-- /block:write-plainly -->\n')
+                status, out = self.fix('wiki/guide.md')
+                self.assertEqual(status, 0, out)
+                self.assertIn("portal 'mine' names the source", out)
+
+    def test_a_link_to_the_library_file_is_not_reported(self):
+        self.write('shared/write-plainly.md', RULE)
+        library = self.root / 'docs/blocks/write-plainly.md'
+        library.unlink()
+        library.symlink_to(self.root / 'shared/write-plainly.md')
+        self.mark(' source="shared/write-plainly.md"')
+        self.assertEqual(self.reported(), [])
+
+    def test_a_source_that_cannot_be_looked_at_is_another_file(self):
+        self.mark(' source="elsewhere/write-plainly.md"')
+        with mock.patch('os.path.samefile', side_effect=PermissionError):
+            self.assertEqual(self.reported(), [('PORTAL SOURCE', True)])
+            status, out = self.fix('wiki/guide.md')
+        self.assertEqual(status, 0, out)
+        self.assertIn('deprecated', out)
 
 
 class NestedPortals(PortalsCase):

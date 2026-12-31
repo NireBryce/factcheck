@@ -216,7 +216,9 @@ pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 Checks that every text portal named after a file in the portal library
 holds that file's text, ignoring blank lines at either end and trailing
 whitespace. Broken markers are a finding, and a library file that no
-document marks is a REVIEW. [Text portals, mirrors and
+document marks is a REVIEW. So is a portal whose marker names another file
+as its source than the library's (`PORTAL SOURCE`), which is deprecated.
+[Text portals, mirrors and
 pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 
 ## `counts`
@@ -445,7 +447,8 @@ with `enable = true`.
 ## `fix-portals`
 
 This fixer rewrites the named files' text portals from the portal
-library and prints each file it rewrote. It exits 1 on a file with
+library and prints each file it rewrote, and a line for each portal with a
+deprecated source that it changed or removed. It exits 1 on a file with
 broken markers or one that is not UTF-8, and 2 on a bad config or a
 missing file.
 

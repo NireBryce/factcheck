@@ -121,9 +121,9 @@ A marker can name the file that its text comes from, as
 `source="docs/blocks/x.md"` or as `-- from docs/blocks/x.md`. factcheck fills
 from the library whatever the marker names. When the marker names another file
 than the library's, this is deprecated: the `portals` check reports a REVIEW
-finding, `fix-portals` says so for each such portal that it rewrites, and a
-later release will leave the portal as it is, as version 2 of the
-specification does. Name the library file, remove the source from the marker,
+finding, `fix-portals` says so for each such portal that it changes or
+removes, also through a portal around it, and a later release will leave the
+portal as it is, as version 2 of the specification does. Name the library file, remove the source from the marker,
 or give the portal another name.
 
 The library text is copied as written, so a portal inside a code file
