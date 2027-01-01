@@ -218,6 +218,33 @@ class Tools(Tree):
         self.assertEqual(code, 2)
         self.assertIn('unresolvable', out)
 
+    def test_pin_gen_prints_a_portal_pin(self):
+        self.write('docs/p.md', PAGE
+                   + '\n<!-- block:demo -->\n\nportal body line\n\n'
+                   '<!-- /block:demo -->\n')
+        code, out = self.run_cli('pin-gen', 'docs/p.md', '--id', 't',
+                                 '--portal', 'demo')
+        self.assertEqual(code, 0, out)
+        self.assertIn('portal = "demo"', out)
+        self.assertIn('contains = "portal body line"', out)
+
+    def test_pin_gen_takes_the_old_selector_name_as_its_flag(self):
+        # `--block` is the old spelling of `--portal`; the TOML it prints
+        # uses the current name.
+        self.write('docs/p.md', PAGE
+                   + '\n<!-- block:demo -->\n\nportal body line\n\n'
+                   '<!-- /block:demo -->\n')
+        code, out = self.run_cli('pin-gen', 'docs/p.md', '--id', 't',
+                                 '--block', 'demo')
+        self.assertEqual(code, 0, out)
+        self.assertIn('portal = "demo"', out)
+
+    def test_pin_gen_refuses_the_portal_flag_under_both_names(self):
+        code, out = self.run_cli('pin-gen', 'docs/p.md', '--id', 't',
+                                 '--portal', 'demo', '--block', 'demo')
+        self.assertEqual(code, 2)
+        self.assertIn('--block is the old name of --portal', out)
+
     def test_pin_gen_refuses_absolute_files(self):
         code, out = self.run_cli('pin-gen', str(self.root / 'docs/p.md'),
                              '--id', 't', '--line', '1')

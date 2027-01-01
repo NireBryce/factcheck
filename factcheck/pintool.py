@@ -15,12 +15,13 @@ COMMANDS = ('pin-gen', 'pin-show')
 HELP = {
     'pin-gen': (
         "usage: factcheck pin-gen <file> --id NAME "
-        "(--line N | --start S [--end E] | --heading NAME [--level N]) "
-        "[--contains TEXT] [--write]\n"
+        "(--line N | --start S [--end E] | --heading NAME [--level N] | "
+        "--portal NAME) [--contains TEXT] [--write]\n"
         "pin-gen: resolve a selector against the file as it stands today "
         "and print the pin's TOML (--write appends it to the config "
         "file). contains is filled with the region's first non-blank "
-        "line unless given, so every generated pin is a drift tripwire."),
+        "line unless given, so every generated pin is a drift tripwire. "
+        "--block NAME is the old spelling of --portal NAME."),
     'pin-show': (
         "usage: factcheck pin-show [ID]\n"
         "pin-show: print where every configured pin resolves today, as "
@@ -30,8 +31,9 @@ HELP = {
 
 # The keys of a `[[pins]]` table that pin-gen writes after `id` and `file`,
 # in the order it writes them.
-_SELECTOR_ORDER = ('line', 'start', 'end', 'heading', 'level', 'contains')
-_GEN_FLAGS = {'id', 'write', *_SELECTOR_ORDER}
+_SELECTOR_ORDER = ('line', 'start', 'end', 'heading', 'level', 'portal',
+                   'contains')
+_GEN_FLAGS = {'id', 'write', 'block', *_SELECTOR_ORDER}
 
 
 class _UsageError(Exception):
@@ -94,9 +96,16 @@ def _requested_pin(args):
             except ValueError:
                 raise _UsageError(f"--{key} must be an integer: "
                                   f"{flags[key]!r}\n") from None
-    for key in ('start', 'end', 'heading', 'contains'):
+    for key in ('start', 'end', 'heading', 'contains', 'portal'):
         if key in flags:
             pin[key] = flags[key]
+    if 'block' in flags:
+        # The old name of the `portal` selector; the generated TOML uses
+        # the current one.
+        if 'portal' in pin:
+            raise _UsageError("--block is the old name of --portal; pass "
+                              "one of them\n")
+        pin['portal'] = flags['block']
     return pin, bool(flags.get('write'))
 
 
