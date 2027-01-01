@@ -18,10 +18,12 @@ factcheck prints findings in one of three layouts. `--format` chooses one:
   fields `tag`, `path`, `message` and `review`, and `see` when the finding
   carries advice. Every other line of a run, the status line included, goes
   to stderr, so stdout holds nothing but the objects, and a run with no
-  findings prints none. Use it for a program that reads findings.
+  findings prints none. `tag` is `null` for a finding that has none. The
+  layout applies to runs of checks, not to `checks`, the fixers or the pin
+  tools. Use it for a program that reads findings.
 
-[The walk-through](walkthrough.md#break-the-docs) shows a run in both
-layouts.
+[The walk-through](walkthrough.md#break-the-docs) shows a run in the
+`lines` and `grouped` layouts.
 
 In a terminal, `grouped` prints hard findings in red and REVIEW findings in
 yellow. To turn color off, set the environment variable `NO_COLOR` to any
@@ -38,8 +40,9 @@ present, so they are not missed. Every other finding is a hard finding and
 makes the run exit with status 1. A repository that wants REVIEW findings
 to fail a run, such as a CI job that gates on them, passes the global
 option `--fail-on-review`: a run that printed any REVIEW finding then
-exits with status 1, and says that the flag failed it. A run with no
-findings still exits 0.
+exits with status 1. When the REVIEW findings are the only reason, the run
+says that the flag failed it. Exit status 2 still takes precedence, and a
+run with no findings still exits 0.
 
 ## Exit status 2
 
