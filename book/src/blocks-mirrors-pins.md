@@ -176,7 +176,7 @@ an optional `end`, `heading` with an optional `level`, or `portal`.
 exactly one line (`end` is searched after `start`), and the region
 includes both lines. `heading` (with an optional `level`) selects a
 section the same way a markdown renderer nests headings; a heading
-inside a fenced code block is never matched. `block` selects the lines
+inside a fenced code block is never matched. `portal` selects the lines
 between two marker comments, described under [Text portals and
 mirrors](#text-portals-and-mirrors). The `pins` check reports a hard
 finding when a pin no longer resolves, when it matches more than one
@@ -188,6 +188,7 @@ where existing pins resolve:
 
 ```sh
 factcheck pin-gen README.md --id install-steps --heading Install
+factcheck pin-gen README.md --id style-guide --portal write-plainly
 factcheck pin-show              # one line per pin: "id file:lo-hi" and the region's first non-blank line
 ```
 

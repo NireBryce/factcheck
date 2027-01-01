@@ -15,12 +15,13 @@ COMMANDS = ('pin-gen', 'pin-show')
 HELP = {
     'pin-gen': (
         "usage: factcheck pin-gen <file> --id NAME "
-        "(--line N | --start S [--end E] | --heading NAME [--level N]) "
-        "[--contains TEXT] [--write]\n"
+        "(--line N | --start S [--end E] | --heading NAME [--level N] | "
+        "--portal NAME) [--contains TEXT] [--write]\n"
         "pin-gen: resolve a selector against the file as it stands today "
         "and print the pin's TOML (--write appends it to the config "
         "file). contains is filled with the region's first non-blank "
-        "line unless given, so every generated pin is a drift tripwire."),
+        "line unless given, so every generated pin is a drift tripwire. "
+        "--block NAME is the old spelling of --portal NAME."),
     'pin-show': (
         "usage: factcheck pin-show [ID]\n"
         "pin-show: print where every configured pin resolves today, as "
@@ -30,8 +31,9 @@ HELP = {
 
 # The keys of a `[[pins]]` table that pin-gen writes after `id` and `file`,
 # in the order it writes them.
-_SELECTOR_ORDER = ('line', 'start', 'end', 'heading', 'level', 'contains')
-_GEN_FLAGS = {'id', 'write', *_SELECTOR_ORDER}
+_SELECTOR_ORDER = ('line', 'start', 'end', 'heading', 'level', 'portal',
+                   'contains')
+_GEN_FLAGS = {'id', 'write', 'block', *_SELECTOR_ORDER}
 
 
 class _UsageError(Exception):
@@ -94,9 +96,16 @@ def _requested_pin(args):
             except ValueError:
                 raise _UsageError(f"--{key} must be an integer: "
                                   f"{flags[key]!r}\n") from None
-    for key in ('start', 'end', 'heading', 'contains'):
+    for key in ('start', 'end', 'heading', 'contains', 'portal'):
         if key in flags:
             pin[key] = flags[key]
+    if 'block' in flags:
+        # The old name of the `portal` selector; the generated TOML uses
+        # the current one.
+        if 'portal' in pin:
+            raise _UsageError("--block is the old name of --portal; pass "
+                              "one of them\n")
+        pin['portal'] = flags['block']
     return pin, bool(flags.get('write'))
 
 
@@ -105,12 +114,25 @@ def _first_line(lines):
     return next((line.strip() for line in lines if line.strip()), '')
 
 
+def _toml_string(value):
+    """`value` as an ASCII TOML basic string, so that any terminal can print
+    it. JSON's escapes are TOML's, except that JSON writes a character above
+    U+FFFF as a surrogate pair and leaves DEL as it is, and TOML refuses
+    both, so those two are escaped here."""
+    escaped = ''.join(
+        f'\\U{ord(char):08x}' if ord(char) > 0xFFFF
+        else '\\u007f' if char == '\x7f'
+        else json.dumps(char)[1:-1]
+        for char in value)
+    return f'"{escaped}"'
+
+
 def _toml_block(pin):
     lines = ['[[pins]]']
     for key in ('id', 'file', *_SELECTOR_ORDER):
         if key in pin:
             value = pin[key]
-            shown = value if isinstance(value, int) else json.dumps(value)
+            shown = value if isinstance(value, int) else _toml_string(value)
             lines.append(f"{key} = {shown}")
     return '\n'.join(lines) + '\n'
 
@@ -123,7 +145,7 @@ def _append(cfg, root, text):
     target.parent.mkdir(parents=True, exist_ok=True)
     separator = '' if not target.exists() or \
         read_text(target).endswith('\n') else '\n'
-    with open(target, 'a') as handle:
+    with open(target, 'a', encoding='utf-8') as handle:
         handle.write(separator + text)
     return target
 
