@@ -215,6 +215,16 @@ class Runs(unittest.TestCase):
         self.assertEqual(entry['path'], 'page.md:7')
         self.assertFalse(entry['review'])
 
+    def test_json_format_keeps_early_errors_off_stdout(self):
+        for argv in (('--format=json', 'check', '--bogus'),
+                     ('--format', 'json', '--config', 'missing.toml')):
+            with self.subTest(argv=argv):
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    code, out = self.run_cli(*argv)
+                self.assertEqual(code, 2)
+                self.assertEqual(out, '')
+                self.assertTrue(err.getvalue())
+
     def test_json_format_puts_the_status_lines_on_stderr(self):
         # A run whose findings are REVIEW only says so on stderr (issue
         # 217), while stdout holds nothing but the JSON objects.
@@ -243,6 +253,7 @@ class Runs(unittest.TestCase):
                 self.assertEqual(code, 1, out)
                 self.assertIn('REVIEW findings fail this run '
                               '(--fail-on-review)', out)
+                self.assertNotIn('Passed:', out)
 
     def test_fail_on_review_leaves_other_runs_alone(self):
         code, out = self.run_cli('checks', '--fail-on-review')
