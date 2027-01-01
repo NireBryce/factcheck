@@ -18,8 +18,8 @@ the check.
 ## Quick facts
 
 - Set `enable = true` and `paraphrase = true` under `[restatement]` to turn
-  the comparison on. Its findings are REVIEW findings, which never fail a
-  run.
+  the comparison on. Its findings are REVIEW findings, which do not fail a
+  run by themselves.
 - It scores two sections in different files from 0 to 1 by the words they
   share, in any order, and reports a pair at `paraphrase-min` (0.45) or
   above.
@@ -47,8 +47,8 @@ paraphrase = true
 ```
 
 `factcheck restatement` runs the check alone, and `factcheck check` runs
-it with the others. Every paraphrase finding is a REVIEW finding, so it
-never fails a run.
+it with the others. Every paraphrase finding is a REVIEW finding, so by
+itself it does not fail a run.
 
 ## An example
 

@@ -72,7 +72,9 @@ def json_lines(findings):
 
 def grouped(findings, width, color, finished=True, fail_review=False):
     """The findings by file, the advice, and a closing count. `finished` is
-    False when a check could not run, so the run has not passed."""
+    False when a check could not run, so the run has not passed.
+    `fail_review` is True under `--fail-on-review`, where REVIEW findings
+    fail the run."""
     out = []
     by_file = {}
     for finding in findings:
