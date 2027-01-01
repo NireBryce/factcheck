@@ -25,14 +25,18 @@ factcheck prints findings in one of three layouts. `--format` chooses one:
 [The walk-through](walkthrough.md#break-the-docs) shows a run in the
 `lines` and `grouped` layouts.
 
-The `grouped` layout ends with a count line. It reads `Failed: 3 findings
-in 2 files` when hard findings were present, `Failed: 1 finding in 1 file,
-and 1 more to review` when REVIEW findings were present as well, and
-`Passed: 1 finding to review in 1 file` when there were only REVIEW
-findings. When a check could not run, the count carries no `Passed:` word,
-because the run has not passed: the last line reads `2 to review in 1 file`
-and the run still exits with status 2. The lines after the count say which
-checks could not run.
+The `grouped` layout ends a run that has findings with a count line. It
+reads `Failed: 3 findings in 2 files` when hard findings were present,
+`Failed: 1 finding in 1 file, and 1 more to review` when REVIEW findings
+were present as well, and `Passed: 1 finding to review in 1 file` when there
+were only REVIEW findings. Under `--fail-on-review`, that last case reads
+`Failed: 1 finding to review in 1 file`.
+
+When a check could not run because the root is not in a git checkout, a count
+of REVIEW findings has no `Passed:` word, as in
+`2 findings to review in 1 file`, and the run exits with status 2. A
+`skipped` line before the findings names each such check, and the line after
+the count says how many there were.
 
 In a terminal, `grouped` prints hard findings in red and REVIEW findings in
 yellow. To turn color off, set the environment variable `NO_COLOR` to any
