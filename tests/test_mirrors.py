@@ -95,6 +95,48 @@ class Mirrors(Tree):
         self.assertTrue(guide.endswith('## Read-through\n'))
         self.assertEqual(self.check(), [])
 
+    def test_dry_run_prints_the_copy_and_writes_nothing(self):
+        self.write('AGENTS.md', AGENTS.replace(
+            'in one sentence.', 'in one short sentence.'))
+        before = (self.root / 'wiki/guide.md').read_text()
+        status, out = self.fix('dry-run', 'write-plainly')
+        self.assertEqual(status, 0)
+        self.assertIn('would update  wiki/guide.md', out)
+        self.assertNotIn('updated  wiki/guide.md', out)
+        self.assertEqual((self.root / 'wiki/guide.md').read_text(), before)
+        status, out = self.fix('write-plainly')
+        self.assertEqual(status, 0)
+        self.assertIn('updated  wiki/guide.md', out)
+        self.assertIn('in one short sentence.',
+                      (self.root / 'wiki/guide.md').read_text())
+
+    def test_dry_run_after_an_id_writes_nothing(self):
+        self.write('AGENTS.md', AGENTS.replace(
+            'in one sentence.', 'in one short sentence.'))
+        before = (self.root / 'wiki/guide.md').read_text()
+        status, out = self.fix('write-plainly', 'dry-run')
+        self.assertEqual(status, 2)
+        self.assertIn('usage:', out)
+        self.assertEqual((self.root / 'wiki/guide.md').read_text(), before)
+
+    def test_dry_run_previews_a_mirror_of_a_mirror(self):
+        self.write('AGENTS.md', AGENTS.replace(
+            'in one sentence.', 'in one short sentence.'))
+        self.write('copy.md', (self.root / 'wiki/guide.md').read_text())
+        second = {'id': 'second',
+                  'source': {'file': 'wiki/guide.md', 'portal': 'write-plainly'},
+                  'target': {'file': 'copy.md', 'portal': 'write-plainly'}}
+        status, out = self.fix('dry-run', 'all', mirrors=[MIRROR, second])
+        self.assertEqual(status, 0)
+        self.assertIn('would update  copy.md', out)
+        self.assertIn('in one short sentence.', out)
+        self.assertNotIn('short', (self.root / 'copy.md').read_text())
+
+    def test_dry_run_needs_an_id_after_the_word(self):
+        status, out = self.fix('dry-run')
+        self.assertEqual(status, 2)
+        self.assertIn('usage: factcheck fix-mirrors [dry-run]', out)
+
     def test_fix_fills_an_empty_target_portal_with_blank_edges(self):
         self.write('wiki/guide.md',
                    '# G\n\n<!-- block:write-plainly -->\n'
@@ -146,6 +188,9 @@ class Mirrors(Tree):
             {'id': 'x', 'source': {'file': 'AGENTS.md'},
              'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
             {'id': 'all', 'source': {'file': 'AGENTS.md', 'portal': 'a'},
+             'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
+            {'id': 'dry-run',
+             'source': {'file': 'AGENTS.md', 'portal': 'a'},
              'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
             {'id': 'x', 'extra': 1},
         ]

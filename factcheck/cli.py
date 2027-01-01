@@ -46,9 +46,9 @@ commands:
   fix-contents <f...>  rewrite pages' Contents blocks (a fixer, not a check)
   fix-refs apply|dry-run [OLD=NEW...]
                        rewrite references to paths moved with `git mv`
-  fix-generated <f...> rewrite generated regions from their sources
-  fix-mirrors <id|all> copy mirrors' source regions over their targets
-  fix-portals <f...>   rewrite files' text portals from the portal library
+  fix-generated [dry-run] <f...>  rewrite generated regions from their sources
+  fix-mirrors [dry-run] <id|all>  copy mirrors' source regions over targets
+  fix-portals [dry-run] <f...>    rewrite text portals from the library
   pin-gen <file> ...   print (or --write: append) a pin's TOML, resolved
                        against today's file
   pin-show [ID]        where each configured pin resolves today
