@@ -50,6 +50,9 @@ def parse(entries):
         if mirror_id == 'all':
             raise MirrorError(f"{where}: id 'all' is reserved for "
                               f"`fix-mirrors all`")
+        if mirror_id == 'dry-run':
+            raise MirrorError(f"{where}: id 'dry-run' is reserved for "
+                              f"`fix-mirrors dry-run`")
         if mirror_id in seen:
             raise MirrorError(f"duplicate mirror id {mirror_id!r}")
         seen.add(mirror_id)
@@ -71,9 +74,11 @@ def parse(entries):
     return out
 
 
-def _region(root, pin):
-    """(lines, lo, hi) of the pin's region with blank edges dropped."""
-    lo, hi, lines = resolve(root, pin)
+def _region(root, pin, pending=None):
+    """(lines, lo, hi) of the pin's region with blank edges dropped. `pending`
+    maps a path to the text a dry run would have written there."""
+    text = (pending or {}).get((root / pin['file']).resolve())
+    lo, hi, lines = resolve(root, pin, text)
     lo, hi = trimmed(lines, lo, hi)
     return lines, lo, hi
 
@@ -103,13 +108,13 @@ def around(text, column, width=50):
             + ('...' if start + width < len(text) else ''))
 
 
-def compare(root, mirror):
+def compare(root, mirror, pending=None):
     """None when the target matches its source; otherwise a Finding."""
     regions = {}
     for side in SIDES:
         pin = mirror[side]
         try:
-            regions[side] = _region(root, pin)
+            regions[side] = _region(root, pin, pending)
         except PinError as error:
             message = str(error)
             prefix = f"{pin['file']}: "
@@ -160,6 +165,10 @@ def fix_mirrors(root, cfg, ids):
     not resolve, 2 on a bad config."""
     ids = list(ids)
     dry_run = ids[0] == 'dry-run'
+    if not dry_run and 'dry-run' in ids:
+        # A misplaced word must not turn a preview into a write.
+        print(USAGE, end='')
+        return 2
     if dry_run:
         ids = ids[1:]
         if not ids:
@@ -172,7 +181,9 @@ def fix_mirrors(root, cfg, ids):
         return 2
     by_id = {mirror['id']: mirror for mirror in mirrors}
     wanted = list(by_id) if 'all' in ids else ids
-    status = 0
+    # A dry run keeps what it would write, so that a later mirror that copies
+    # from an earlier target previews what the real run would copy.
+    status, pending = 0, {}
     for mirror_id in wanted:
         mirror = by_id.get(mirror_id)
         if mirror is None:
@@ -180,25 +191,32 @@ def fix_mirrors(root, cfg, ids):
                   f"(configured: {', '.join(by_id) or 'none'})")
             status = 1
             continue
-        finding = compare(root, mirror)
+        finding = compare(root, mirror, pending)
         if finding is None:
             continue
         if finding.tag != 'MIRROR DRIFT':
             print(finding)
             status = 1
             continue
-        source_lines, source_lo, source_hi = _region(root, mirror['source'])
+        source_lines, source_lo, source_hi = _region(root, mirror['source'],
+                                                   pending)
         new_body = body(source_lines, source_lo, source_hi)
         target_path = root / mirror['target']['file']
-        target_lines, target_lo, target_hi = _region(root, mirror['target'])
+        target_lines, target_lo, target_hi = _region(root, mirror['target'],
+                                                   pending)
         if target_lo > target_hi and is_markdown(target_path):
             # An empty target portal: keep a blank line on each side so the
             # copied markdown does not run into the marker lines.
             new_body = f"\n{new_body}\n"
-        text = read_text(target_path)
-        if not dry_run:
-            write_text(target_path,
-                       splice(text, target_lo, target_hi, new_body))
+        key = target_path.resolve()
+        text = pending[key] if key in pending else read_text(target_path)
+        spliced = splice(text, target_lo, target_hi, new_body)
+        if dry_run:
+            pending[key] = spliced
+        else:
+            write_text(target_path, spliced)
         print(f"{'would update' if dry_run else 'updated'}  "
               f"{mirror['target']['file']} (mirror {mirror_id!r})")
+        if dry_run:
+            print(new_body.strip('\n'))
     return status

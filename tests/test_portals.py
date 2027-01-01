@@ -103,12 +103,22 @@ class Portals(PortalsCase):
         status, out = self.fix('dry-run', 'wiki/guide.md')
         self.assertEqual(status, 0)
         self.assertIn('would update  wiki/guide.md (write-plainly)', out)
+        self.assertIn('one short sentence', out)
         self.assertNotIn('updated  wiki/guide.md', out)
         self.assertEqual((self.root / 'wiki/guide.md').read_text(), before)
         status, out = self.fix('wiki/guide.md')
         self.assertEqual(status, 0)
         self.assertIn('one short sentence',
                       (self.root / 'wiki/guide.md').read_text())
+
+    def test_dry_run_after_a_file_writes_nothing(self):
+        self.write('docs/blocks/write-plainly.md',
+                   RULE.replace('one sentence', 'one short sentence'))
+        before = (self.root / 'wiki/guide.md').read_text()
+        status, out = self.fix('wiki/guide.md', 'dry-run')
+        self.assertEqual(status, 2)
+        self.assertIn('usage:', out)
+        self.assertEqual((self.root / 'wiki/guide.md').read_text(), before)
 
     def test_dry_run_needs_a_file_after_the_word(self):
         status, out = self.fix('dry-run')

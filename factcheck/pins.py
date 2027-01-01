@@ -99,20 +99,22 @@ def parse(pins):
     return out
 
 
-def resolve(root, pin):
+def resolve(root, pin, text=None):
     """(lo, hi, lines) for the pin's selector: its first and last line,
     1-based and inclusive, and the file's lines. Raises PinError saying why
     the selector doesn't resolve. For an empty `portal`, lo is hi + 1. Lines
     inside fenced code are not headings, so a `# comment` in a ```sh block
-    does not match a `heading` selector."""
+    does not match a `heading` selector. A caller that passes `text` has
+    it resolved in place of the file's contents."""
     path = root / pin['file']
-    try:
-        text = read_text(path)
-    except OSError as os_error:
-        raise PinError(f"{pin['file']}: {os_error.strerror or os_error}",
-                       'UNKNOWN PIN FILE')
-    except NotText:
-        raise PinError(f"{pin['file']}: not UTF-8 text") from None
+    if text is None:
+        try:
+            text = read_text(path)
+        except OSError as os_error:
+            raise PinError(f"{pin['file']}: {os_error.strerror or os_error}",
+                           'UNKNOWN PIN FILE')
+        except NotText:
+            raise PinError(f"{pin['file']}: not UTF-8 text") from None
     lines = split_lines(text)
     if 'line' in pin:
         lo, hi = _line_span(pin, lines)

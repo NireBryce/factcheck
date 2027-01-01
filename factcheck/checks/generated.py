@@ -30,6 +30,10 @@ def fix_generated(root, cfg, files):
     write (an empty hand cell to fill in); exits 1 while any remain."""
     files = list(files)
     dry_run = files[0] == 'dry-run'
+    if not dry_run and 'dry-run' in files:
+        # A misplaced word must not turn a preview into a write.
+        print(USAGE, end='')
+        return 2
     if dry_run:
         files = files[1:]
         if not files:

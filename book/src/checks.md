@@ -451,8 +451,10 @@ library and prints each file it rewrote, and a line for each portal with a
 deprecated source that it changed or removed. It exits 1 on a file with
 broken markers or one that is not UTF-8, and 2 on a bad config or a
 missing file. A leading `dry-run` word, as in
-`factcheck fix-portals dry-run <file...>`, prints what it would rewrite
-and writes nothing.
+`factcheck fix-portals dry-run <file...>`, prints what it would rewrite,
+with each portal's new text, and writes nothing. `dry-run` anywhere after
+the first argument is a usage error, as it is for `fix-mirrors` and
+`fix-generated`; write `./dry-run` to name a file that is called that.
 
 ## `fix-contents`
 
@@ -469,7 +471,9 @@ finding remains, such as an empty hand-written cell. A leading `dry-run`
 word, as in `factcheck fix-generated dry-run <page>`, prints the same
 notes, with each stale region's new text, and writes nothing: which rows
 keep their hand-written cells, and which rows drop, is decided at
-rewrite time, and the dry run shows both.
+rewrite time, and the dry run shows both. A region whose source reads
+another region that the same run would rewrite is previewed from the text
+on disk, so its preview can differ from what is written.
 
 ## `fix-mirrors`
 
@@ -477,7 +481,7 @@ This fixer copies each named mirror's source region over its target;
 `all` names every mirror. It prints each target it rewrote, and exits 1
 on an unknown mirror or one that does not resolve. A leading `dry-run`
 word, as in `factcheck fix-mirrors dry-run <id>`, prints what it would
-copy and writes nothing.
+copy and writes nothing. No mirror can have the id `dry-run` or `all`.
 
 ## `fix-refs`
 

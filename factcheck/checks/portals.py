@@ -261,6 +261,10 @@ def fix_portals(root, cfg, files):
     file."""
     files = list(files)
     dry_run = files[0] == 'dry-run'
+    if not dry_run and 'dry-run' in files:
+        # A misplaced word must not turn a preview into a write.
+        print(USAGE, end='')
+        return 2
     if dry_run:
         files = files[1:]
         if not files:
@@ -275,13 +279,16 @@ def fix_portals(root, cfg, files):
         print("fix-portals: no [portals] dir configured")
         return 2
     root = Path(root).resolve()
-    status = 0
+    status, seen = 0, set()
     for name in files:
         path = (Path(name) if Path(name).is_absolute()
                 else Path.cwd() / name).resolve()
         if not path.is_file() or not path.is_relative_to(root):
             print(f"fix-portals: {name} is not a file under {root}")
             return 2
+        if path in seen:
+            continue
+        seen.add(path)
         rel = path.relative_to(root).as_posix()
         try:
             text = read_text(path)
@@ -301,6 +308,10 @@ def fix_portals(root, cfg, files):
                 write_text(path, text)
             print(f"{'would update' if dry_run else 'updated'}  {rel} "
                   f"({', '.join(written)})")
+            if dry_run:
+                for portal in dict.fromkeys(written):
+                    print(f"--- {portal}")
+                    print(texts[portal])
             # A portal around such a one changes or removes it too.
             after = _other_sources(root, library_dir, rel, text)
             for portal, (source, old) in sorted(before.items()):
