@@ -11,10 +11,11 @@ bundled plugin (`factcheck.bundled`) is registered but runs only where
 exits 2, because "no findings" would suggest that it ran.
 
 Exit codes: 0 = no findings or only REVIEW findings (the output says
-which), 1 = at least one hard finding, 2 = the run could not do its job:
-a usage error, a config or plugin error, or a check that could not run
-(no git checkout, a file that is not UTF-8, a check that returned
-something other than Findings).
+which), 1 = at least one hard finding (also REVIEW findings, with
+--fail-on-review), 2 = the run could not do its job: a usage error, a
+config or plugin error, or a check that could not run (no git checkout,
+a file that is not UTF-8, a check that returned something other than
+Findings).
 """
 import dataclasses
 import os
@@ -62,6 +63,8 @@ global options:
                        .agents/factcheck, .agents/.factcheck, factcheck or
                        .factcheck; the legacy factcheck.toml
   --skip=a,b           leave named checks out of `check`
+  --fail-on-review     exit 1 when the run printed a REVIEW finding, which
+                       by itself never fails a run
   --format NAME        `lines` prints one line per finding, `grouped` puts each
                        file's findings together; `auto` (default) is grouped
                        on a terminal and lines everywhere else
@@ -195,10 +198,11 @@ def _refusal(cmd, cfg, skip):
     return None
 
 
-def _report(cmd, findings, no_git, layout, out):
+def _report(cmd, findings, no_git, layout, out, fail_on_review=False):
     """Prints a run's findings and status line; returns the exit code.
-    `no_git` names the checks that could not run without a git checkout, and
-    `layout` is 'lines' or 'grouped'."""
+    `no_git` names the checks that could not run without a git checkout,
+    `layout` is 'lines' or 'grouped', and `fail_on_review` makes a printed
+    REVIEW finding exit 1."""
     is_grouped = layout == 'grouped' and bool(findings)
     printed = (report.grouped(findings, report.terminal_width(),
                               report.use_color(out), finished=not no_git)
@@ -211,15 +215,22 @@ def _report(cmd, findings, no_git, layout, out):
         out.write(f"{cmd}: {len(no_git)} check(s) could not run without "
                   f"a git checkout -- pass the repository with --root\n")
         return 2
+    if hard:
+        return 1
+    if fail_on_review and findings:
+        out.write(f"{cmd}: REVIEW findings fail this run "
+                  f"(--fail-on-review)\n")
+        return 1
     if not findings:
         out.write(f"{cmd}: no findings\n")
-    elif not hard and not is_grouped:
+    elif not is_grouped:
         out.write(f"{cmd}: only REVIEW findings (heuristic, needs a human "
                   f"look) -- not failing on those alone\n")
-    return 1 if hard else 0
+    return 0
 
 
-def _run_checks(cmd, root, cfg, skip, out, layout='lines'):
+def _run_checks(cmd, root, cfg, skip, out, layout='lines',
+                fail_on_review=False):
     skip = _current(skip)
     if cmd == 'checks':
         return _list_checks(cfg, out)
@@ -264,7 +275,7 @@ def _run_checks(cmd, root, cfg, skip, out, layout='lines'):
 
     if cmd == 'check' and skip:
         out.write(f"check: skipped {', '.join(sorted(skip))} (--skip)\n")
-    return _report(cmd, all_findings, no_git, layout, out)
+    return _report(cmd, all_findings, no_git, layout, out, fail_on_review)
 
 
 def _summary(name, fn):
@@ -367,6 +378,7 @@ class _Args:
     root: str | None = None
     config: str | None = None
     skip: set[str] = dataclasses.field(default_factory=set)
+    fail_on_review: bool = False
     format: str = 'auto'
     help: bool = False
 
@@ -389,6 +401,8 @@ def _parse_args(argv):
             if args.format not in report.FORMATS:
                 raise _UsageError(f"--format is auto, lines or grouped, not "
                                   f"{args.format!r}")
+        elif word == '--fail-on-review':
+            args.fail_on_review = True
         elif word in ('-h', '--help'):
             args.help = True
         elif option == '--skip' and equals:
@@ -518,4 +532,4 @@ def main(argv=None, out=None):
     if _takes_files(cmd):
         return _run_on_files(cmd, root, cfg, args.positional[1:], out)
     return _run_checks(cmd, root, cfg, args.skip, out,
-                       report.choose(args.format, out))
+                       report.choose(args.format, out), args.fail_on_review)

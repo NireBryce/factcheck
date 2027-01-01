@@ -30,7 +30,11 @@ checkout.
 A finding from a heuristic that cannot be sure is tagged `REVIEW` and
 never fails a run by itself; the output says when REVIEW findings were
 present, so they are not missed. Every other finding is a hard finding and
-makes the run exit with status 1.
+makes the run exit with status 1. A repository that wants REVIEW findings
+to fail a run, such as a CI job that gates on them, passes the global
+option `--fail-on-review`: a run that printed any REVIEW finding then
+exits with status 1, and says that the flag failed it. A run with no
+findings still exits 0.
 
 ## Exit status 2
 
