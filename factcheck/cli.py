@@ -66,8 +66,9 @@ global options:
   --fail-on-review     exit 1 when the run printed a REVIEW finding, which
                        by itself never fails a run
   --format NAME        `lines` prints one line per finding, `grouped` puts each
-                       file's findings together; `auto` (default) is grouped
-                       on a terminal and lines everywhere else
+                       file's findings together, `json` prints one JSON
+                       object per finding; `auto` (default) is grouped on a
+                       terminal and lines everywhere else
 """
 
 def _capability_skips():
@@ -201,43 +202,54 @@ def _refusal(cmd, cfg, skip):
 def _report(cmd, findings, no_git, layout, out, fail_on_review=False):
     """Prints a run's findings and status line; returns the exit code.
     `no_git` names the checks that could not run without a git checkout,
-    `layout` is 'lines' or 'grouped', and `fail_on_review` makes a printed
-    REVIEW finding exit 1."""
-    is_grouped = layout == 'grouped' and bool(findings)
-    printed = (report.grouped(findings, report.terminal_width(),
-                              report.use_color(out), finished=not no_git)
-               if is_grouped else report.lines(findings))
+    `layout` is 'lines', 'grouped' or 'json', and `fail_on_review` makes a
+    printed REVIEW finding exit 1. In the `json` layout the findings go to
+    `out` as one JSON object per line, and every status line goes to
+    stderr, so a program can read stdout as JSON Lines."""
+    status = sys.stderr if layout == 'json' else out
+    if layout == 'json':
+        printed = report.json_lines(findings)
+    else:
+        is_grouped = layout == 'grouped' and bool(findings)
+        printed = (report.grouped(findings, report.terminal_width(),
+                                  report.use_color(out), finished=not no_git)
+                   if is_grouped else report.lines(findings))
     for line in printed:
         out.write(line + '\n')
     hard = [finding for finding in findings if not finding.review]
     if no_git:
         # A check that couldn't run has not passed, so the run exits 2.
-        out.write(f"{cmd}: {len(no_git)} check(s) could not run without "
-                  f"a git checkout -- pass the repository with --root\n")
+        status.write(f"{cmd}: {len(no_git)} check(s) could not run without "
+                     f"a git checkout -- pass the repository with --root\n")
         return 2
     if hard:
         return 1
     if fail_on_review and findings:
-        out.write(f"{cmd}: REVIEW findings fail this run "
-                  f"(--fail-on-review)\n")
+        status.write(f"{cmd}: REVIEW findings fail this run "
+                     f"(--fail-on-review)\n")
         return 1
     if not findings:
-        out.write(f"{cmd}: no findings\n")
-    elif not is_grouped:
-        out.write(f"{cmd}: only REVIEW findings (heuristic, needs a human "
-                  f"look) -- not failing on those alone\n")
+        status.write(f"{cmd}: no findings\n")
+    elif not hard and layout != 'grouped':
+        # `grouped` leaves this out: its count line already says the run
+        # passed with findings to review.
+        status.write(f"{cmd}: only REVIEW findings (heuristic, needs a "
+                     f"human look) -- not failing on those alone\n")
     return 0
 
 
 def _run_checks(cmd, root, cfg, skip, out, layout='lines',
                 fail_on_review=False):
+    # In the json layout the findings go to `out` and every other line the
+    # run prints goes to stderr, so stdout stays one JSON object per line.
+    status = sys.stderr if layout == 'json' else out
     skip = _current(skip)
     if cmd == 'checks':
         return _list_checks(cfg, out)
 
     cap_skip = _capability_skips()
     if refusal := _refusal(cmd, cfg, skip):
-        out.write(refusal + '\n')
+        status.write(refusal + '\n')
         return 2
 
     disabled = _current(cfg.disabled())
@@ -247,34 +259,34 @@ def _run_checks(cmd, root, cfg, skip, out, layout='lines',
         if cmd not in (name, 'check') or name in skip or name in disabled:
             continue
         if name in cap_skip:
-            out.write(f"{name}: skipped (needs {cap_skip[name]}, "
-                      f"unavailable here)\n")
+            status.write(f"{name}: skipped (needs {cap_skip[name]}, "
+                         f"unavailable here)\n")
             continue
         try:
             all_findings += [
                 _repo_relative(finding, root) for finding
                 in _findings_of(name, entry, entry.fn(root, cfg))]
         except gitfiles.NotAGitCheckout as error:
-            out.write(f"{name}: skipped -- {error}; it reads git-tracked "
-                      f"files\n")
+            status.write(f"{name}: skipped -- {error}; it reads git-tracked "
+                         f"files\n")
             no_git.append(name)
         except _BadCheckResult as error:
-            out.write(f"{error}\n")
+            status.write(f"{error}\n")
             return 2
         except NotText as error:
-            out.write(_not_text_line(name, error, root))
+            status.write(_not_text_line(name, error, root))
             return 2
         except UnicodeDecodeError as error:
             # A plugin that reads with Path.read_text(): its error does not
             # name the file, so the message says how to get the name.
-            out.write(f"{name}: could not run -- a file it read is not "
-                      f"UTF-8 text ({error.reason} at byte {error.start}); "
-                      f"read files with factcheck.textfile.read_text to "
-                      f"have the file named\n")
+            status.write(f"{name}: could not run -- a file it read is not "
+                         f"UTF-8 text ({error.reason} at byte {error.start}); "
+                         f"read files with factcheck.textfile.read_text to "
+                         f"have the file named\n")
             return 2
 
     if cmd == 'check' and skip:
-        out.write(f"check: skipped {', '.join(sorted(skip))} (--skip)\n")
+        status.write(f"check: skipped {', '.join(sorted(skip))} (--skip)\n")
     return _report(cmd, all_findings, no_git, layout, out, fail_on_review)
 
 
@@ -399,8 +411,8 @@ def _parse_args(argv):
                     raise _UsageError(f"{word} needs a value")
             setattr(args, option[2:], value)
             if args.format not in report.FORMATS:
-                raise _UsageError(f"--format is auto, lines or grouped, not "
-                                  f"{args.format!r}")
+                raise _UsageError(f"--format is auto, lines, grouped or "
+                                  f"json, not {args.format!r}")
         elif word == '--fail-on-review':
             args.fail_on_review = True
         elif word in ('-h', '--help'):

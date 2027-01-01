@@ -6,7 +6,7 @@ _An LLM (Claude, through Claude Code) wrote this page. The maintainer checks it,
 
 <!-- /block:llm-notice -->
 
-factcheck prints findings in one of two layouts. `--format` chooses one:
+factcheck prints findings in one of three layouts. `--format` chooses one:
 
 - `auto`, the default, is `grouped` when the output goes to a terminal and
   `lines` everywhere else, such as in a pipe, a CI log or an agent's shell.
@@ -14,6 +14,11 @@ factcheck prints findings in one of two layouts. `--format` chooses one:
   order the checks ran. Use it for output that a script reads.
 - `grouped` prints the findings of each file together, sorted by line, wraps
   long messages to the width of the terminal, and ends with a count.
+- `json` prints one JSON object per finding, one object per line, with the
+  fields `tag`, `path`, `message` and `review`, and `see` when the finding
+  carries advice. Every other line of a run, the status line included, goes
+  to stderr, so stdout holds nothing but the objects, and a run with no
+  findings prints none. Use it for a program that reads findings.
 
 [The walk-through](walkthrough.md#break-the-docs) shows a run in both
 layouts.
@@ -73,7 +78,8 @@ After the findings, factcheck prints each piece of fix
 advice the findings carry once, with the tags it applies to: under "How to
 fix" in the `grouped` layout, and as a `-> TAG: see <advice>` line in the
 `lines` layout. A finding that carries no advice
-adds no such line.
+adds no such line. The `json` layout has no such lines: each finding's
+`see` field carries its advice.
 
 ## Checks left out of a run
 
