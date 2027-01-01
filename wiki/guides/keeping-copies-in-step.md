@@ -1,6 +1,6 @@
 # Keeping copies in step
 
-_Last modified: 2026-12-29_
+_Last modified: 2026-12-31_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -128,6 +128,12 @@ cover these points:
   reads only that scope. `fix-generated` writes any page you name, but
   for a page outside the scope, `factcheck check` reports
   `MISSING REGION`.
+- **Declare the programs a region's rows read with `needs`.** A region
+  takes `needs=("gh",)` (factcheck.genregions.Region), naming the
+  capabilities a row source requires; the names a check can use are
+  `gh` and `nix`. Where one is unavailable, the region is skipped and
+  the check reports `REGION NEEDS`, a REVIEW finding, so a machine
+  without the program still checks everything else.
 - `factcheck.genregions` is used by this repository's plugins and by
   consumers', but `AGENTS.md` does not list it among the public API
   modules, so its signatures may change without notice.
@@ -163,6 +169,14 @@ every line. Two more points apply to code files:
 - **A region no loaded plugin registered.** `UNKNOWN REGION` means no
   plugin in `[plugins] load` registered that name; check the list and
   the spelling.
+- **A region's markers twice on one page.** The `generated` check
+  reports `DUPLICATE REGION`; delete one copy, because a fixer run
+  rewrites each of them.
+- **A region whose program is missing.** `REGION NEEDS` is a REVIEW
+  finding: the region declared a capability, such as `gh`, and that
+  program is unavailable on this machine. The region is skipped and
+  everything else is still checked; run factcheck where the program
+  exists.
 - **A `|` in a hand-written cell.** Write it as `\|`; an unescaped one
   adds a column, and the check reports `GEN ERROR`.
 - **A start marker without its end.** The checks report `BROKEN PORTAL`
