@@ -189,6 +189,9 @@ class Mirrors(Tree):
              'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
             {'id': 'all', 'source': {'file': 'AGENTS.md', 'portal': 'a'},
              'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
+            {'id': 'dry-run',
+             'source': {'file': 'AGENTS.md', 'portal': 'a'},
+             'target': {'file': 'wiki/guide.md', 'portal': 'a'}},
             {'id': 'x', 'extra': 1},
         ]
         for entry in cases:

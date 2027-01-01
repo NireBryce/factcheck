@@ -453,7 +453,8 @@ broken markers or one that is not UTF-8, and 2 on a bad config or a
 missing file. A leading `dry-run` word, as in
 `factcheck fix-portals dry-run <file...>`, prints what it would rewrite,
 with each portal's new text, and writes nothing. `dry-run` anywhere after
-the first argument is a usage error, as it is for `fix-mirrors` and
+the first argument is a usage error unless the first is `dry-run` too, as it is
+for `fix-mirrors` and
 `fix-generated`; write `./dry-run` to name a file that is called that.
 
 ## `fix-contents`

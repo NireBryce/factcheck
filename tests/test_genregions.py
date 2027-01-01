@@ -162,6 +162,18 @@ class GenRegions(Tree):
         self.assertIn('| `unit-a` | x | does a |', out.getvalue())
         self.assertEqual(page.read_text(), before)
 
+    def test_fix_generated_refuses_a_late_dry_run_word(self):
+        self.region_page(self.TABLE.replace('x | does a', 'OLD | does a'))
+        page = self.root / 'wiki/table.md'
+        before = page.read_text()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = generated.fix_generated(
+                self.root, None, [str(page), 'dry-run'])
+        self.assertEqual(status, 2)
+        self.assertIn('usage:', out.getvalue())
+        self.assertEqual(page.read_text(), before)
+
     def test_fix_generated_dry_run_word_needs_a_page_after_it(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
