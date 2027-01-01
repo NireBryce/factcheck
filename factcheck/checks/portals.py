@@ -15,7 +15,8 @@ mirror (checks/mirrors.py) may use it. A library file that no document shows
 is a REVIEW finding. A library file that is not UTF-8 text is a BAD PORTALS
 finding; a document that is not UTF-8 is checked but never rewritten.
 `factcheck fix-portals <file...>` fills the named files' portals from the
-library; the check never writes.
+library, and a leading `dry-run` word prints what it would fill; the
+check never writes.
 
 A portal can name its source in its marker. When that is another file than
 the library's, factcheck still fills the portal from the library, and says
@@ -246,13 +247,25 @@ def _nested_with(name, others, text, rel):
                      <= found[other][1]))
 
 
-@fixer('fix-portals')
+USAGE = "usage: factcheck fix-portals [dry-run] <file.md> [file.md ...]\n"
+
+
+@fixer('fix-portals', usage=USAGE)
 def fix_portals(root, cfg, files):
     """Rewrites the named files' portals from the portal library; the
-    `portals` check only reports them. Prints each file it rewrote. Returns
-    1 when a file has broken markers, is not UTF-8 text, or has portals that
-    cannot all match the library, and still rewrites the other files;
-    returns 2 at once on a bad config or a missing file."""
+    `portals` check only reports them. A leading `dry-run` word prints
+    what it would rewrite and writes nothing. Prints each file it
+    rewrote. Returns 1 when a file has broken markers, is not UTF-8 text,
+    or has portals that cannot all match the library, and still rewrites
+    the other files; returns 2 at once on a bad config or a missing
+    file."""
+    files = list(files)
+    dry_run = files[0] == 'dry-run'
+    if dry_run:
+        files = files[1:]
+        if not files:
+            print(USAGE, end='')
+            return 2
     try:
         library_dir, texts = library(root, cfg)
     except LibraryError as error:
@@ -284,8 +297,10 @@ def fix_portals(root, cfg, files):
             status = 1
             continue
         if written:
-            write_text(path, text)
-            print(f"updated  {rel} ({', '.join(written)})")
+            if not dry_run:
+                write_text(path, text)
+            print(f"{'would update' if dry_run else 'updated'}  {rel} "
+                  f"({', '.join(written)})")
             # A portal around such a one changes or removes it too.
             after = _other_sources(root, library_dir, rel, text)
             for portal, (source, old) in sorted(before.items()):

@@ -1,11 +1,13 @@
 """The generated-region engine: region syntax, stale regions, hand-written
-cells kept per row, broken, duplicate and missing regions, and markers
-inside fenced code."""
+cells kept per row, broken, duplicate and missing regions, markers
+inside fenced code, and the fixer's dry-run mode."""
+import contextlib
+import io
 import unittest
 
 from .helpers import Tree
 
-from factcheck import genregions
+from factcheck import cli, genregions
 from factcheck.checks import generated
 
 REGION_DEF = genregions.Region(
@@ -123,6 +125,51 @@ class GenRegions(Tree):
         self.assertIn('does a', text)       # carried to the matching row
         self.assertIn('precious', str(notes))
         self.assertNotIn('unit-gone', text)
+
+    def test_dry_run_shows_the_rewrite_and_writes_nothing(self):
+        self.region_page(
+            self.TABLE
+            + '| `unit-gone` | x | precious |\n')
+        page = self.root / 'wiki/table.md'
+        before = page.read_text()
+        findings, notes = genregions.run(self.root, [page], write=True,
+                                         dry_run=True)
+        self.assertEqual(findings, [])
+        self.assertTrue(any(note.startswith('would update  wiki/table.md')
+                            for note in notes), notes)
+        self.assertTrue(any(note.startswith('would drop  wiki/table.md')
+                            and 'precious' in note for note in notes), notes)
+        # The last note is the stale region's new text, so a reader sees
+        # which hand cells would carry over before anything is written.
+        shown_text = notes[-1]
+        self.assertIn('| `unit-a` | x | does a |', shown_text)
+        self.assertNotIn('unit-gone', shown_text)
+        self.assertEqual(page.read_text(), before)
+        genregions.run(self.root, [page], write=True)
+        self.assertIn('| `unit-a` | x | does a |', page.read_text())
+        self.assertNotIn('unit-gone', page.read_text())
+
+    def test_fix_generated_dry_run_word_writes_nothing(self):
+        self.region_page(self.TABLE.replace('x | does a', 'OLD | does a'))
+        page = self.root / 'wiki/table.md'
+        before = page.read_text()
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = cli.main(['--root', str(self.root), 'fix-generated',
+                               'dry-run', str(page)])
+        self.assertEqual(status, 0, out.getvalue())
+        self.assertIn('would update  wiki/table.md', out.getvalue())
+        self.assertIn('| `unit-a` | x | does a |', out.getvalue())
+        self.assertEqual(page.read_text(), before)
+
+    def test_fix_generated_dry_run_word_needs_a_page_after_it(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = cli.main(['--root', str(self.root), 'fix-generated',
+                               'dry-run'])
+        self.assertEqual(status, 2)
+        self.assertIn('usage: factcheck fix-generated [dry-run]',
+                      out.getvalue())
 
     def test_row_id_with_a_dot_keeps_its_hand_cells(self):
         scripts = genregions.Region(

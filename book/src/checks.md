@@ -49,9 +49,9 @@ them on, have their own chapter, [Bundled plugins](bundled-plugins.md).
 | [`issue-refs`](#issue-refs) | Reports a closed issue cited in a sentence that still reads as pending. | scope `docs`, `[issue-refs] enable, repo, all, foreign` |
 | [`restatement`](#restatement) | Reports prose, fenced code or sections stated twice across the docs. | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs, code, code-min-lines, code-ratio, paraphrase, paraphrase-min` |
 | [`fix-contents`](#fix-contents) | This fixer rewrites or inserts a page's Contents block. | `[dates] line` (to skip the date line when inserting) |
-| [`fix-generated`](#fix-generated) | This fixer rewrites generated regions from their sources. | regions registered by plugins |
-| [`fix-mirrors`](#fix-mirrors) | This fixer copies a mirror's source region over its target. | config `[[mirrors]]` |
-| [`fix-portals`](#fix-portals) | This fixer rewrites text portals from the portal library. | config `[portals] dir` |
+| [`fix-generated`](#fix-generated) | This fixer rewrites generated regions from their sources. | regions registered by plugins; an optional leading `dry-run` word previews the rewrite |
+| [`fix-mirrors`](#fix-mirrors) | This fixer copies a mirror's source region over its target. | config `[[mirrors]]`; an optional leading `dry-run` word previews the copy |
+| [`fix-portals`](#fix-portals) | This fixer rewrites text portals from the portal library. | config `[portals] dir`; an optional leading `dry-run` word previews the rewrite |
 | [`fix-refs`](#fix-refs) | This fixer rewrites references to paths that `git mv` moved. | `[fix-refs] exclude`; a mode, `apply` or `dry-run`, then extra moves as `OLD=NEW` arguments |
 
 <!-- /generated -->
@@ -450,7 +450,9 @@ This fixer rewrites the named files' text portals from the portal
 library and prints each file it rewrote, and a line for each portal with a
 deprecated source that it changed or removed. It exits 1 on a file with
 broken markers or one that is not UTF-8, and 2 on a bad config or a
-missing file.
+missing file. A leading `dry-run` word, as in
+`factcheck fix-portals dry-run <file...>`, prints what it would rewrite
+and writes nothing.
 
 ## `fix-contents`
 
@@ -463,13 +465,19 @@ never the prose around it.
 This fixer rewrites every registered region on the named pages from its
 source, keeping hand-written cells per row. It prints any hand-written
 text that a dropped row carried, and exits 1 while any `generated`
-finding remains, such as an empty hand-written cell.
+finding remains, such as an empty hand-written cell. A leading `dry-run`
+word, as in `factcheck fix-generated dry-run <page>`, prints the same
+notes, with each stale region's new text, and writes nothing: which rows
+keep their hand-written cells, and which rows drop, is decided at
+rewrite time, and the dry run shows both.
 
 ## `fix-mirrors`
 
 This fixer copies each named mirror's source region over its target;
 `all` names every mirror. It prints each target it rewrote, and exits 1
-on an unknown mirror or one that does not resolve.
+on an unknown mirror or one that does not resolve. A leading `dry-run`
+word, as in `factcheck fix-mirrors dry-run <id>`, prints what it would
+copy and writes nothing.
 
 ## `fix-refs`
 
