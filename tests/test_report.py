@@ -130,7 +130,8 @@ class Runs(unittest.TestCase):
         (self.root / 'justfile').write_text('ok:\n\ttrue\n')
         (self.root / '.agents').mkdir()
         (self.root / '.agents/factcheck').write_text(
-            '[counts]\nclasses = []\n[counts.counters]\ntotal = 3\n')
+            '[counts]\nclasses = []\n[counts.counters]\ntotal = 3\n'
+            '[paths]\nenable = true\n')
 
     def run_cli(self, *argv, out=None, **env):
         out = out or io.StringIO()
@@ -182,6 +183,29 @@ class Runs(unittest.TestCase):
         code, out = self.run_cli('links', '--format=json')
         self.assertEqual(code, 2)
         self.assertIn('auto, lines or grouped', out)
+
+    def test_fail_on_review_fails_a_run_that_has_only_review_findings(self):
+        # Outside git, `paths` reports a REVIEW finding (issue 219), which
+        # on its own never fails a run.
+        code, out = self.run_cli('paths')
+        self.assertEqual(code, 0, out)
+        self.assertIn('not failing on those alone', out)
+        for layout in ('lines', 'grouped'):
+            with self.subTest(layout=layout):
+                code, out = self.run_cli('paths', '--fail-on-review',
+                                         '--format=' + layout)
+                self.assertEqual(code, 1, out)
+                self.assertIn('REVIEW findings fail this run '
+                              '(--fail-on-review)', out)
+                self.assertNotIn('Passed:', out)
+
+    def test_fail_on_review_leaves_other_runs_alone(self):
+        code, out = self.run_cli('checks', '--fail-on-review')
+        self.assertEqual(code, 0, out)
+        self.assertNotIn('REVIEW findings fail this run', out)
+        code, out = self.run_cli('links', '--fail-on-review')
+        self.assertEqual(code, 1, out)
+        self.assertNotIn('REVIEW findings fail this run', out)
 
     def test_both_layouts_exit_the_same(self):
         for name in ('links', 'siblings', 'rules', 'paths'):
