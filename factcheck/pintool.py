@@ -114,12 +114,19 @@ def _first_line(lines):
     return next((line.strip() for line in lines if line.strip()), '')
 
 
+def _toml_string(value):
+    """`value` as a TOML basic string. JSON's escapes are TOML's, except that
+    JSON writes a character above U+FFFF as a surrogate pair, which TOML
+    refuses, and leaves DEL unescaped, which TOML refuses too."""
+    return json.dumps(value, ensure_ascii=False).replace('\x7f', '\\u007f')
+
+
 def _toml_block(pin):
     lines = ['[[pins]]']
     for key in ('id', 'file', *_SELECTOR_ORDER):
         if key in pin:
             value = pin[key]
-            shown = value if isinstance(value, int) else json.dumps(value)
+            shown = value if isinstance(value, int) else _toml_string(value)
             lines.append(f"{key} = {shown}")
     return '\n'.join(lines) + '\n'
 
@@ -132,7 +139,7 @@ def _append(cfg, root, text):
     target.parent.mkdir(parents=True, exist_ok=True)
     separator = '' if not target.exists() or \
         read_text(target).endswith('\n') else '\n'
-    with open(target, 'a') as handle:
+    with open(target, 'a', encoding='utf-8') as handle:
         handle.write(separator + text)
     return target
 

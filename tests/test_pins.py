@@ -239,6 +239,17 @@ class Tools(Tree):
         self.assertEqual(code, 0, out)
         self.assertIn('portal = "demo"', out)
 
+    def test_pin_gen_writes_a_pin_that_the_check_accepts(self):
+        # An emoji and a DEL character in the text that fills `contains`.
+        self.write('docs/p.md', PAGE
+                   + '\n<!-- block:demo -->\n\U0001f680 launch \x7f\n'
+                   '<!-- /block:demo -->\n')
+        code, out = self.run_cli('pin-gen', 'docs/p.md', '--id', 't',
+                                 '--portal', 'demo', '--write')
+        self.assertEqual(code, 0, out)
+        code, out = self.run_cli('pins')
+        self.assertEqual(code, 0, out)
+
     def test_pin_gen_refuses_the_portal_flag_under_both_names(self):
         code, out = self.run_cli('pin-gen', 'docs/p.md', '--id', 't',
                                  '--portal', 'demo', '--block', 'demo')
