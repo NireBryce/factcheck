@@ -37,7 +37,7 @@ versions that agents follow.
   dependencies, including development ones.
 - Merge with a merge commit. Don't squash or rebase.
 - A hard finding fails the run. A `REVIEW` finding asks a person to look
-  and never fails it.
+  and does not fail it by itself.
 - Text between `generated` or `block` marker comments is written by a
   command. Edit its source, then run the command.
 - For your own work, use plain `git commit` and `gh pr create`. The

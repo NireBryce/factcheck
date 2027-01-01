@@ -53,7 +53,7 @@ In practice this means:
 - **Read a finding before acting on it.** The checks are heuristics that
   read prose. A hard finding (one that fails the run) usually means
   something is wrong, but the check can be mistaken. A REVIEW finding
-  never fails the run; it marks a line for a person to read and decide
+  does not fail the run by itself; it marks a line for a person to read and decide
   about.
 - **Check that each check's settings fit your repository before making
   anything depend on it.** The defaults come from the repository

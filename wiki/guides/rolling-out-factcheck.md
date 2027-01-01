@@ -83,7 +83,7 @@ A reasonable order, from the fewest false findings to the most:
    `skill-files` read `.agents/skills` unless `[skills] dirs` names
    other directories.
 2. `paths` (`[paths] enable = true`). Its findings are REVIEW only, so
-   it never fails a run. Mark a name that is meant not to resolve with
+   by itself it does not fail a run. Mark a name that is meant not to resolve with
    `<!-- path-ok: reason -->`.
 3. Bundled plugins, only for the conventions your docs already follow.
    `dates` requires a date line under every title, `contents` a

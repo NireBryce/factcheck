@@ -247,8 +247,8 @@ incident-report framing is not.
   must be overridable in config. A default that only makes sense for
   nixos-configs belongs in that repo's config or plugins.
 - **A heuristic that can't be sure reports a REVIEW finding.** When a
-  check can't be sure of its result, it reports a `REVIEW` finding, which never fails a run. A
-  hard finding claims to be correct and fails the run.
+  check can't be sure of its result, it reports a `REVIEW` finding, which does not fail a run by
+  itself. A hard finding claims to be correct and fails the run.
 - **The plugin API is public.** Consumers' plugins import from
   `factcheck.findings`, `factcheck.registry`, `factcheck.fixers`,
   `factcheck.mdcore` and `factcheck.textfile`, and their tests import

@@ -132,6 +132,13 @@ class Json(unittest.TestCase):
         self.assertTrue(entry['review'])
 
 
+    def test_a_tag_and_advice_that_are_not_text_print_as_text(self):
+        # A plugin may use its own types, such as an enum, for either.
+        finding = Finding(Path('TAG'), 'a.md', 'message', see=Path('b.md'))
+        entry = json.loads(report.json_lines([finding])[0])
+        self.assertEqual((entry['tag'], entry['see']), ('TAG', 'b.md'))
+
+
 class AtLine(unittest.TestCase):
     def test_counts_newlines_before_the_offset(self):
         text = 'one\ntwo\nthree\n'
@@ -254,6 +261,9 @@ class Runs(unittest.TestCase):
                 self.assertIn('REVIEW findings fail this run '
                               '(--fail-on-review)', out)
                 self.assertNotIn('Passed:', out)
+                if layout == 'grouped':
+                    self.assertIn('Failed: 1 finding to review in 1 file',
+                                  out)
 
     def test_fail_on_review_leaves_other_runs_alone(self):
         code, out = self.run_cli('checks', '--fail-on-review')
