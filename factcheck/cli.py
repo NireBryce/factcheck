@@ -212,7 +212,8 @@ def _report(cmd, findings, no_git, layout, out, fail_on_review=False):
     else:
         is_grouped = layout == 'grouped' and bool(findings)
         printed = (report.grouped(findings, report.terminal_width(),
-                                  report.use_color(out), finished=not no_git)
+                                  report.use_color(out), finished=not no_git,
+                                  fail_review=fail_on_review)
                    if is_grouped else report.lines(findings))
     for line in printed:
         out.write(line + '\n')
@@ -432,6 +433,12 @@ def _parse_args(argv):
     return args
 
 
+def _asks_for_json(argv):
+    """True when `argv` asks for `--format json`, for an error raised before
+    the arguments are parsed."""
+    return '--format=json' in argv or ('--format', 'json') in zip(argv, argv[1:])
+
+
 class _CannotRun(Exception):
     """The command can't run with these arguments; the message says why."""
 
@@ -522,10 +529,12 @@ def _run_on_files(cmd, root, cfg, files, out):
 
 def main(argv=None, out=None):
     out = out or sys.stdout
+    argv = sys.argv[1:] if argv is None else list(argv)
     try:
-        args = _parse_args(sys.argv[1:] if argv is None else argv)
+        args = _parse_args(argv)
     except _UsageError as error:
-        out.write(f"{error}\n" + USAGE)
+        errors = sys.stderr if _asks_for_json(argv) else out
+        errors.write(f"{error}\n" + USAGE)
         return 2
     if args.help:
         return _help_after_plugins(args.positional, args.root, args.config,
@@ -538,7 +547,8 @@ def main(argv=None, out=None):
         root, cfg = _prepare(cmd, args)
     except (_CannotRun, config.ConfigError,
             plugins.PluginConfigError) as error:
-        out.write(f"{error}\n")
+        errors = sys.stderr if args.format == 'json' else out
+        errors.write(f"{error}\n")
         return 2
     cmd = _command(cmd)
     if _takes_files(cmd):
