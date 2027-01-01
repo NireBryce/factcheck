@@ -49,12 +49,12 @@ doesn't move a page up the list.
 
 | Page | Path | Last modified |
 |---|---|---|
+| [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-31 |
 | [factcheck wiki](../00-INDEX.md) | `wiki/00-INDEX.md` | 2026-12-29 |
 | [Concepts glossary](../concepts/glossary.md) | `wiki/concepts/glossary.md` | 2026-12-29 |
 | [Recently introduced concepts](../concepts/recent.md) | `wiki/concepts/recent.md` | 2026-12-29 |
 | [Guides for using factcheck](../guides/00-INDEX.md) | `wiki/guides/00-INDEX.md` | 2026-12-29 |
 | [Finding retold passages](../guides/finding-retold-passages.md) | `wiki/guides/finding-retold-passages.md` | 2026-12-29 |
-| [Keeping copies in step](../guides/keeping-copies-in-step.md) | `wiki/guides/keeping-copies-in-step.md` | 2026-12-29 |
 | [factcheck internals](../internals/00-INDEX.md) | `wiki/internals/00-INDEX.md` | 2026-12-29 |
 | [How a run works in the code](../internals/how-a-run-works.md) | `wiki/internals/how-a-run-works.md` | 2026-12-29 |
 | [Lessons learned](../internals/lessons-learned.md) | `wiki/internals/lessons-learned.md` | 2026-12-29 |
