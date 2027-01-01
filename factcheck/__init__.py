@@ -35,4 +35,4 @@ factcheck needs only the standard library (Python 3.11+) and runs from a
 checkout with no install step, so it can run in git hooks and CI without a
 package manager.
 """
-__version__ = '0.4.0'
+__version__ = '0.5.0'
