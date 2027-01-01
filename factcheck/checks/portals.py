@@ -15,19 +15,29 @@ mirror (checks/mirrors.py) may use it. A library file that no document shows
 is a REVIEW finding. A library file that is not UTF-8 text is a BAD PORTALS
 finding; a document that is not UTF-8 is checked but never rewritten.
 `factcheck fix-portals <file...>` fills the named files' portals from the
-library; the check never writes.
+library, and a leading `dry-run` word prints what it would fill; the
+check never writes.
+
+A portal can name its source in its marker. When that is another file than
+the library's, factcheck still fills the portal from the library, and says
+that this is deprecated: the check with a REVIEW finding, and the fixer with
+a line about each such portal that it rewrites. Version 2 of the text portal
+specification leaves such a portal as it is, also inside a portal that is
+filled, so that another program can fill it in the same file.
 
 This check was called `blocks`, and its settings and fixer had that word
 too. factcheck/oldnames.py keeps the old names working.
 """
+import os
 from pathlib import Path, PurePosixPath
 
 from ..findings import Finding
 from ..fixers import fixer
-from ..markers import MarkerError, body, is_markdown, scan, splice, trimmed
+from ..markers import (MarkerError, body, is_markdown, read, scan, splice,
+                       trimmed)
 from .mirrors import around, first_difference
 from ..registry import check
-from ..textfile import read_text, split_lines
+from ..textfile import read_text, split_lines, write_text
 
 
 class LibraryError(ValueError):
@@ -68,6 +78,43 @@ def library(root, cfg):
 
 def _in_library(rel, library_dir):
     return rel == library_dir or rel.startswith(library_dir + '/')
+
+
+def _is_library_file(root, library_dir, name, source):
+    """Whether the path `source` of a marker is the library file of `name`,
+    by whichever path or link. A library has one file for each name."""
+    try:
+        return any(os.path.samefile(root / source, file)
+                   for file in (root / library_dir).iterdir()
+                   if file.stem == name and not file.name.startswith('.'))
+    except (OSError, ValueError):
+        # The source does not exist, or cannot be looked at.
+        return False
+
+
+def _other_sources(root, library_dir, rel, text):
+    """{name: (source, text)} of the portals whose marker names another file
+    than the library's file for their name. {} when the markers are broken,
+    which `_drift` reports."""
+    try:
+        found = read(text, is_markdown(rel))
+    except MarkerError:
+        return {}
+    lines = split_lines(text)
+    return {name: (portal.source,
+                   body(lines, *trimmed(lines, portal.lo, portal.hi)))
+            for name, portal in found.items()
+            if portal.source is not None
+            and not _is_library_file(root, library_dir, name, portal.source)}
+
+
+def _deprecated(name, source, library_dir):
+    return (f"portal {name!r} names the source {source!r}, which is not its "
+            f"file in the library {library_dir}, and factcheck writes the "
+            f"library's text there. This is deprecated: a later release will "
+            f"leave such a portal as it is. Name the library file in the "
+            f"marker, remove the source from it, or give the portal another "
+            f"name")
 
 
 def _drift(rel, text, texts):
@@ -120,9 +167,14 @@ def check_portals(root, cfg):
             continue
         # Markers are ASCII, so a document that is not UTF-8 is still
         # scanned; fix-portals refuses to write such a file.
-        doc_findings, _stale, names = _drift(
-            rel, path.read_text(encoding='utf-8', errors='replace'), texts)
+        text = path.read_text(encoding='utf-8', errors='replace')
+        doc_findings, _stale, names = _drift(rel, text, texts)
         findings += doc_findings
+        findings += [
+            Finding('PORTAL SOURCE', rel,
+                    _deprecated(name, source, library_dir), review=True)
+            for name, (source, _text) in _other_sources(
+                root, library_dir, rel, text).items() if name in texts]
         used |= names
     for name in sorted(set(texts) - used):
         findings.append(Finding(
@@ -195,13 +247,29 @@ def _nested_with(name, others, text, rel):
                      <= found[other][1]))
 
 
-@fixer('fix-portals')
+USAGE = "usage: factcheck fix-portals [dry-run] <file.md> [file.md ...]\n"
+
+
+@fixer('fix-portals', usage=USAGE)
 def fix_portals(root, cfg, files):
     """Rewrites the named files' portals from the portal library; the
-    `portals` check only reports them. Prints each file it rewrote. Returns
-    1 when a file has broken markers, is not UTF-8 text, or has portals that
-    cannot all match the library, and still rewrites the other files;
-    returns 2 at once on a bad config or a missing file."""
+    `portals` check only reports them. A leading `dry-run` word prints
+    what it would rewrite and writes nothing. Prints each file it
+    rewrote. Returns 1 when a file has broken markers, is not UTF-8 text,
+    or has portals that cannot all match the library, and still rewrites
+    the other files; returns 2 at once on a bad config or a missing
+    file."""
+    files = list(files)
+    dry_run = files[0] == 'dry-run'
+    if not dry_run and 'dry-run' in files:
+        # A misplaced word must not turn a preview into a write.
+        print(USAGE, end='')
+        return 2
+    if dry_run:
+        files = files[1:]
+        if not files:
+            print(USAGE, end='')
+            return 2
     try:
         library_dir, texts = library(root, cfg)
     except LibraryError as error:
@@ -211,13 +279,16 @@ def fix_portals(root, cfg, files):
         print("fix-portals: no [portals] dir configured")
         return 2
     root = Path(root).resolve()
-    status = 0
+    status, seen = 0, set()
     for name in files:
         path = (Path(name) if Path(name).is_absolute()
                 else Path.cwd() / name).resolve()
         if not path.is_file() or not path.is_relative_to(root):
             print(f"fix-portals: {name} is not a file under {root}")
             return 2
+        if path in seen:
+            continue
+        seen.add(path)
         rel = path.relative_to(root).as_posix()
         try:
             text = read_text(path)
@@ -225,6 +296,7 @@ def fix_portals(root, cfg, files):
             print(f"fix-portals: {rel} is not UTF-8 text; not rewriting it")
             status = 1
             continue
+        before = _other_sources(root, library_dir, rel, text)
         text, written, problems = _rewritten(rel, text, texts)
         if problems:
             for problem in problems:
@@ -232,6 +304,18 @@ def fix_portals(root, cfg, files):
             status = 1
             continue
         if written:
-            path.write_text(text, encoding='utf-8')
-            print(f"updated  {rel} ({', '.join(written)})")
+            if not dry_run:
+                write_text(path, text)
+            print(f"{'would update' if dry_run else 'updated'}  {rel} "
+                  f"({', '.join(written)})")
+            if dry_run:
+                for portal in dict.fromkeys(written):
+                    print(f"--- {portal}")
+                    print(texts[portal])
+            # A portal around such a one changes or removes it too.
+            after = _other_sources(root, library_dir, rel, text)
+            for portal, (source, old) in sorted(before.items()):
+                if after.get(portal, (None, None))[1] != old:
+                    print(f"fix-portals: {rel}: "
+                          f"{_deprecated(portal, source, library_dir)}")
     return status

@@ -26,7 +26,7 @@ import re
 from . import capabilities
 from .findings import Finding
 from .mdcore import fences
-from .textfile import read_text, split_lines
+from .textfile import read_text, split_lines, write_text
 
 START = re.compile(r'(?m)^<!-- generated:([\w-]+)\b[^\n]*-->[ \t]*$')
 END = '<!-- /generated -->'
@@ -191,15 +191,18 @@ def _unfenced(text):
     return fences.blank_fences(text)
 
 
-def run(root, pages, write):
+def run(root, pages, write, dry_run=False):
     """Walks `pages` (a file list, typically the `pages` scope) for regions.
     Returns (findings, notes). `notes` are lines a write run prints: the
     pages it updated and the hand-written text of dropped rows. With
-    `write`, stale regions are rewritten in place."""
+    `write`, stale regions are rewritten in place. `dry_run` prints the
+    notes a write run would, with each stale region's new text, and
+    writes nothing."""
     findings, notes, pages_of = [], [], {}
     for page in pages:
         rel = page.relative_to(root).as_posix()
-        page_findings, page_notes, names = _run_page(root, page, rel, write)
+        page_findings, page_notes, names = _run_page(root, page, rel,
+                                                     write or dry_run, dry_run)
         findings += page_findings
         notes += page_notes
         for name in names:
@@ -208,14 +211,15 @@ def run(root, pages, write):
     return findings, notes
 
 
-def _run_page(root, page, rel, write):
+def _run_page(root, page, rel, write, dry_run=False):
     """(findings, notes, [name of each region on the page]) for one page,
-    `rel` in findings. With `write`, rewrites its stale regions."""
+    `rel` in findings. With `write`, rewrites its stale regions; `dry_run`
+    collects the same notes and the regions' new text without writing."""
     text = read_text(page)
     scan = _unfenced(text)
     matches = list(REGION.finditer(scan))
     findings, notes = _marker_findings(scan, rel, len(matches)), []
-    new_text, pos = [], 0
+    new_text, pos, region_texts = [], 0, []
     for match in matches:
         name = match.group('name')
         region, problem = _usable_region(name, rel)
@@ -238,17 +242,21 @@ def _run_page(root, page, rel, write):
         if fresh == text[match.start():match.end()]:
             continue
         if write:
-            notes += _dropped_notes(region, dropped, rel)
+            notes += _dropped_notes(region, dropped, rel, dry_run)
             new_text.append(text[pos:match.start()] + fresh)
             pos = match.end()
+            if dry_run:
+                region_texts.append(fresh)
         else:
             findings.append(Finding(
                 'STALE GENERATED', rel,
                 f"region '{name}' does not match {region.source} -- "
                 f"regenerate (edit the source, not the region)"))
     if new_text:
-        page.write_text(''.join(new_text) + text[pos:])
-        notes.append(f"updated  {rel}")
+        if not dry_run:
+            write_text(page, ''.join(new_text) + text[pos:])
+        notes.append(f"{'would update' if dry_run else 'updated'}  {rel}")
+        notes += region_texts
     return findings, notes, [match.group('name') for match in matches]
 
 
@@ -286,7 +294,7 @@ def _usable_region(name, rel):
     return region, None
 
 
-def _dropped_notes(region, dropped, rel):
+def _dropped_notes(region, dropped, rel, dry_run=False):
     """A note for each dropped row that had hand-written text, with that
     text in it."""
     notes = []
@@ -294,7 +302,8 @@ def _dropped_notes(region, dropped, rel):
         kept = {column: row.get(column, '') for column in region.hand}
         if any(kept.values()):
             notes.append(
-                f"dropped  {rel}: region '{region.name}' row "
+                f"{'would drop' if dry_run else 'dropped'}  {rel}: "
+                f"region '{region.name}' row "
                 f"{row.get(region.key, '?')!r} (no longer in "
                 f"{region.source}); its hand cells were {kept}")
     return notes

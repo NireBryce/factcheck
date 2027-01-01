@@ -117,6 +117,15 @@ between them has to match that portal's own library file. If the two
 differ, or if new text would leave a marker without its partner,
 `fix-portals` says so, leaves the file as it was and exits 1.
 
+A marker can name the file that its text comes from, as
+`source="docs/blocks/x.md"` or as `-- from docs/blocks/x.md`. factcheck fills
+from the library whatever the marker names. When the marker names another file
+than the library's, this is deprecated: the `portals` check reports a REVIEW
+finding, `fix-portals` says so for each such portal that it changes or
+removes, also through a portal around it, and a later release will leave the
+portal as it is, as version 2 of the specification does. Name the library file, remove the source from the marker,
+or give the portal another name.
+
 The library text is copied as written, so a portal inside a code file
 needs a library file whose lines already carry that language's comment
 leader.
@@ -167,7 +176,7 @@ an optional `end`, `heading` with an optional `level`, or `portal`.
 exactly one line (`end` is searched after `start`), and the region
 includes both lines. `heading` (with an optional `level`) selects a
 section the same way a markdown renderer nests headings; a heading
-inside a fenced code block is never matched. `block` selects the lines
+inside a fenced code block is never matched. `portal` selects the lines
 between two marker comments, described under [Text portals and
 mirrors](#text-portals-and-mirrors). The `pins` check reports a hard
 finding when a pin no longer resolves, when it matches more than one
@@ -179,6 +188,7 @@ where existing pins resolve:
 
 ```sh
 factcheck pin-gen README.md --id install-steps --heading Install
+factcheck pin-gen README.md --id style-guide --portal write-plainly
 factcheck pin-show              # one line per pin: "id file:lo-hi" and the region's first non-blank line
 ```
 

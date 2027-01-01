@@ -1,6 +1,6 @@
 # Keeping copies in step
 
-_Last modified: 2026-12-29_
+_Last modified: 2026-12-31_
 
 <!-- block:llm-notice -- from .agents/blocks/llm-notice.md; edit it there -->
 
@@ -112,8 +112,9 @@ repository, so there is no original text to edit: change the facts or
 the plugin, then run `fix-generated`. The book chapter
 [Generating a table](../../book/src/generating-a-table.md) writes such a
 plugin, a table of the scripts under `scripts/` with a hand-written
-description column, and shows each finding the `generated` check and
-the `fix-generated` fixer print. The chapter does not
+description column, and shows the `GEN ERROR`,
+`EMPTY HAND CELL` and `STALE GENERATED` findings; "Mistakes the checks
+report" below covers others. The chapter does not
 cover these points:
 
 - **Use the key cell's text as the row id.** A hand cell is carried over
@@ -128,6 +129,13 @@ cover these points:
   reads only that scope. `fix-generated` writes any page you name, but
   for a page outside the scope, `factcheck check` reports
   `MISSING REGION`.
+- **Declare the programs a region's row source runs with `needs`.** A region
+  takes `needs=("gh",)` (factcheck.genregions.Region). The names a region can
+  use are `gh` and `nix`; any other name counts as unavailable, so a
+  misspelled one skips the region on every machine. Where a capability is
+  unavailable, the region is skipped and the check reports `REGION NEEDS`, a
+  REVIEW finding, so a machine without the program still checks everything
+  else.
 - `factcheck.genregions` is used by this repository's plugins and by
   consumers', but `AGENTS.md` does not list it among the public API
   modules, so its signatures may change without notice.
@@ -163,6 +171,16 @@ every line. Two more points apply to code files:
 - **A region no loaded plugin registered.** `UNKNOWN REGION` means no
   plugin in `[plugins] load` registered that name; check the list and
   the spelling.
+- **A region's markers twice on one page.** The `generated` check
+  reports `DUPLICATE REGION`. Delete one copy by hand, because
+  `fix-generated` updates both and removes neither. If the table has
+  hand-written columns, compare them first: each copy keeps its own cells.
+- **A region whose program is missing.** `REGION NEEDS` is a REVIEW
+  finding: the region declared a capability, such as `gh`, and that
+  program is unavailable on this machine. The region is skipped and
+  everything else is still checked; run factcheck where the program
+  exists. `factcheck check` does not fail on it, but `fix-generated` leaves
+  the region unchanged and exits 1.
 - **A `|` in a hand-written cell.** Write it as `\|`; an unescaped one
   adds a column, and the check reports `GEN ERROR`.
 - **A start marker without its end.** The checks report `BROKEN PORTAL`

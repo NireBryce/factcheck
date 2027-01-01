@@ -1,8 +1,9 @@
 """The Finding model and how findings print.
 
 A finding is a message with a tag and a path. `review=True` marks a finding
-the check can't be sure of, which a reader has to judge. It never fails a
-run: when a run has only REVIEW findings, it says so and exits 0.
+the check can't be sure of, which a reader has to judge. By itself it does
+not fail a run: a run with only REVIEW findings says so and exits 0, unless
+`--fail-on-review` was passed.
 
 `str(finding)` is one line: its tag, its path, then its message. A
 REVIEW finding prints `REVIEW` in place of the tag, so `grep -v '^REVIEW'`
@@ -21,7 +22,7 @@ class Finding:
     `BROKEN LINK`; `path` is the file it is in, with `:line` appended when
     the check has a line number; `message` says what is wrong.
     `review=True` makes it a REVIEW finding: printed with `REVIEW` in
-    place of the tag, and never failing a run. `see`, when set, is advice
+    place of the tag, and not failing a run by itself. `see`, when set, is advice
     the runner prints after all findings, once per distinct advice text,
     on a line listing every tag that carries it (`see_lines`). `sep` is the
     text printed between the tag and the path, for a check that aligns its

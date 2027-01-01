@@ -62,8 +62,8 @@ A hard finding fails the run. Report one only when the check is sure
 the claim is wrong, as when a link names a file that does not exist.
 Report a REVIEW finding (`review=True`) when the check can be wrong: a
 heuristic over prose, a name that might be historical, a count that
-might mean something else. A REVIEW finding never fails a run, so a
-wrong guess costs a reader a look and blocks no commit.
+might mean something else. A REVIEW finding does not fail a run by
+itself, so a wrong guess costs a reader a look and blocks no commit.
 
 When the check can report a line that is correct, let the line opt out
 with a marker such as `<!-- todo-ok: reason -->`. factcheck does not

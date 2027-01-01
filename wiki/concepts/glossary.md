@@ -141,7 +141,7 @@ Anchor: `CHANGED_LIMIT`
 _Introduced: 2026-10-30 · Checked: 2026-12-08_
 
 A REVIEW finding comes from a heuristic that can't be sure it is right. It prints
-with the `REVIEW` prefix and never fails a run. A hard finding, by
+with the `REVIEW` prefix and fails a run only under `--fail-on-review`. A hard finding, by
 contrast, claims to be correct and fails the run.
 
 Where: `factcheck/findings.py`

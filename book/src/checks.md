@@ -49,9 +49,9 @@ them on, have their own chapter, [Bundled plugins](bundled-plugins.md).
 | [`issue-refs`](#issue-refs) | Reports a closed issue cited in a sentence that still reads as pending. | scope `docs`, `[issue-refs] enable, repo, all, foreign` |
 | [`restatement`](#restatement) | Reports prose, fenced code or sections stated twice across the docs. | scope `docs`, `[siblings] suffix`, `[restatement] enable, min-words, top, siblings, exempt-pairs, code, code-min-lines, code-ratio, paraphrase, paraphrase-min` |
 | [`fix-contents`](#fix-contents) | This fixer rewrites or inserts a page's Contents block. | `[dates] line` (to skip the date line when inserting) |
-| [`fix-generated`](#fix-generated) | This fixer rewrites generated regions from their sources. | regions registered by plugins |
-| [`fix-mirrors`](#fix-mirrors) | This fixer copies a mirror's source region over its target. | config `[[mirrors]]` |
-| [`fix-portals`](#fix-portals) | This fixer rewrites text portals from the portal library. | config `[portals] dir` |
+| [`fix-generated`](#fix-generated) | This fixer rewrites generated regions from their sources. | regions registered by plugins; an optional leading `dry-run` word previews the rewrite |
+| [`fix-mirrors`](#fix-mirrors) | This fixer copies a mirror's source region over its target. | config `[[mirrors]]`; an optional leading `dry-run` word previews the copy |
+| [`fix-portals`](#fix-portals) | This fixer rewrites text portals from the portal library. | config `[portals] dir`; an optional leading `dry-run` word previews the rewrite |
 | [`fix-refs`](#fix-refs) | This fixer rewrites references to paths that `git mv` moved. | `[fix-refs] exclude`; a mode, `apply` or `dry-run`, then extra moves as `OLD=NEW` arguments |
 
 <!-- /generated -->
@@ -216,7 +216,9 @@ pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 Checks that every text portal named after a file in the portal library
 holds that file's text, ignoring blank lines at either end and trailing
 whitespace. Broken markers are a finding, and a library file that no
-document marks is a REVIEW. [Text portals, mirrors and
+document marks is a REVIEW. So is a portal whose marker names another file
+as its source than the library's (`PORTAL SOURCE`), which is deprecated.
+[Text portals, mirrors and
 pins](blocks-mirrors-pins.md#text-portals-and-mirrors) shows the syntax.
 
 ## `counts`
@@ -445,9 +447,15 @@ with `enable = true`.
 ## `fix-portals`
 
 This fixer rewrites the named files' text portals from the portal
-library and prints each file it rewrote. It exits 1 on a file with
+library and prints each file it rewrote, and a line for each portal with a
+deprecated source that it changed or removed. It exits 1 on a file with
 broken markers or one that is not UTF-8, and 2 on a bad config or a
-missing file.
+missing file. A leading `dry-run` word, as in
+`factcheck fix-portals dry-run <file...>`, prints what it would rewrite,
+with each portal's new text, and writes nothing. `dry-run` anywhere after
+the first argument is a usage error unless the first is `dry-run` too, as it is
+for `fix-mirrors` and
+`fix-generated`; write `./dry-run` to name a file that is called that.
 
 ## `fix-contents`
 
@@ -460,13 +468,21 @@ never the prose around it.
 This fixer rewrites every registered region on the named pages from its
 source, keeping hand-written cells per row. It prints any hand-written
 text that a dropped row carried, and exits 1 while any `generated`
-finding remains, such as an empty hand-written cell.
+finding remains, such as an empty hand-written cell. A leading `dry-run`
+word, as in `factcheck fix-generated dry-run <page>`, prints the same
+notes, with each stale region's new text, and writes nothing: which rows
+keep their hand-written cells, and which rows drop, is decided at
+rewrite time, and the dry run shows both. A region whose source reads
+another region that the same run would rewrite is previewed from the text
+on disk, so its preview can differ from what is written.
 
 ## `fix-mirrors`
 
 This fixer copies each named mirror's source region over its target;
 `all` names every mirror. It prints each target it rewrote, and exits 1
-on an unknown mirror or one that does not resolve.
+on an unknown mirror or one that does not resolve. A leading `dry-run`
+word, as in `factcheck fix-mirrors dry-run <id>`, prints what it would
+copy and writes nothing. No mirror can have the id `dry-run` or `all`.
 
 ## `fix-refs`
 

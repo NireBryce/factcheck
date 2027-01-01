@@ -3,12 +3,14 @@
 `lines` prints one line per finding, in the order the checks ran, so a
 script can search the output. `grouped` is for a person: it puts the
 findings of each file together, sorted by line, wraps long messages to the
-terminal's width and ends with a count. `choose` picks one from the
-`--format` option.
+terminal's width and ends with a count. `json` prints one JSON object per
+finding, for a program to read. `choose` picks one from the `--format`
+option.
 
-Both take findings whose paths the CLI has already made relative to the
-repository root, and return a list of lines.
+All three take findings whose paths the CLI has already made relative to
+the repository root, and return a list of lines.
 """
+import json
 import os
 import re
 import shutil
@@ -16,7 +18,7 @@ import textwrap
 
 from .findings import advice_by_text, see_lines
 
-FORMATS = ('auto', 'lines', 'grouped')
+FORMATS = ('auto', 'lines', 'grouped', 'json')
 # A finding's path may end in `:12` or `:4-6`.
 LOCATION = re.compile(r'^(?P<file>.+?):(?P<first>\d+)(?P<rest>-\d+)?$')
 BOLD, RED, YELLOW, RESET = '\x1b[1m', '\x1b[1;31m', '\x1b[33m', '\x1b[0m'
@@ -26,8 +28,9 @@ MIN_MESSAGE = 36
 
 
 def choose(wanted, out):
-    """'lines' or 'grouped' for the `--format` value `wanted`. `auto` means
-    grouped when `out` is a terminal."""
+    """The layout for the `--format` value `wanted`. `auto` means grouped
+    when `out` is a terminal and lines everywhere else; any other name is
+    itself, so `json` passes through."""
     if wanted == 'auto':
         return 'grouped' if out.isatty() else 'lines'
     return wanted
@@ -50,9 +53,28 @@ def lines(findings):
     return [*map(str, findings), *see_lines(findings)]
 
 
-def grouped(findings, width, color, finished=True):
+def json_lines(findings):
+    """One JSON object per finding, for a program to read. An object has
+    tag, path, message and review, and see when the finding carries
+    advice. The CLI prints a run's status lines on stderr, so stdout
+    holds nothing but these objects, and a run with no findings prints
+    none."""
+    objects = []
+    for finding in findings:
+        tag = None if finding.tag is None else str(finding.tag)
+        entry = {'tag': tag, 'path': str(finding.path),
+                 'message': finding.message, 'review': finding.review}
+        if finding.see:
+            entry['see'] = str(finding.see)
+        objects.append(json.dumps(entry))
+    return objects
+
+
+def grouped(findings, width, color, finished=True, fail_review=False):
     """The findings by file, the advice, and a closing count. `finished` is
-    False when a check could not run, so the run has not passed."""
+    False when a check could not run, so the run has not passed.
+    `fail_review` is True under `--fail-on-review`, where REVIEW findings
+    fail the run."""
     out = []
     by_file = {}
     for finding in findings:
@@ -67,7 +89,7 @@ def grouped(findings, width, color, finished=True):
         for text, tags in advice.items():
             out += _wrap(f"{', '.join(tags)}: {text}", width, '  ', '    ')
         out.append('')
-    return [*out, _count(findings, color, finished)]
+    return [*out, _count(findings, color, finished, fail_review)]
 
 
 def _location(path):
@@ -132,7 +154,7 @@ def _paint(text, code, color):
     return f'{code}{text}{RESET}' if color else text
 
 
-def _count(findings, color, finished):
+def _count(findings, color, finished, fail_review):
     hard = [finding for finding in findings if not finding.review]
     counted = hard or findings
     review = len(findings) - len(hard)
@@ -140,7 +162,8 @@ def _count(findings, color, finished):
     number = f"{len(counted)} finding{'s' * (len(counted) != 1)}"
     where = f"in {files} file{'s' * (files != 1)}"
     if not hard:
-        passed = 'Passed: ' if finished else ''
-        return _paint(f'{passed}{number} to review {where}', YELLOW, color)
+        verdict = 'Failed: ' if fail_review else 'Passed: '
+        return _paint(f"{verdict if finished else ''}{number} to review "
+                      f"{where}", RED if fail_review else YELLOW, color)
     more = f', and {review} more to review' if review else ''
     return _paint(f'Failed: {number} {where}{more}', RED, color)
