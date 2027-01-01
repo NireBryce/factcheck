@@ -45,11 +45,10 @@ value, such as `1`.
 The path has the line number after it, as in `README.md:3`, when the check
 knows the line. It may instead carry a line range, as in `README.md:4-6`,
 for a finding that covers several lines: `grouped` sorts a file's findings
-by that number and prints a range as `lines 4-6`. No check that factcheck
-ships emits a range today; the form exists for a plugin's findings. Files
-are named relative to the repository root, in the path
-and in the message, so the same finding prints the same line in every
-checkout.
+by the range's first line and prints a range as `lines 4-6`. No check that
+factcheck ships emits a range today; the form exists for a plugin's
+findings. Files are named relative to the repository root, in the path and in
+the message, so the same finding prints the same line in every checkout.
 
 A finding from a heuristic that cannot be sure is tagged `REVIEW` and
 never fails a run by itself; the output says when REVIEW findings were
