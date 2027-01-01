@@ -1,7 +1,9 @@
-"""The two layouts of a run's findings: one line per finding, and grouped by
-file for a person at a terminal. Also which layout a run picks, and the line
-numbers the checks give."""
+"""The layouts of a run's findings: one line per finding, grouped by file
+for a person at a terminal, and one JSON object per finding. Also which
+layout a run picks, and the line numbers the checks give."""
+import contextlib
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -109,6 +111,27 @@ Failed: 3 findings in 2 files''')
         self.assertNotIn('\x1b', grouped(LINK, SOFT))
 
 
+class Json(unittest.TestCase):
+    def test_one_object_per_finding(self):
+        line, = report.json_lines([LINK])
+        self.assertEqual(json.loads(line),
+                         {'tag': 'BROKEN LINK', 'path': 'README.md:12',
+                          'message': '(a.md) is gone', 'review': False,
+                          'see': SEE})
+
+    def test_a_finding_without_advice_has_no_see_key(self):
+        line, = report.json_lines([Finding('TAG', 'a.md', 'message')])
+        self.assertNotIn('see', json.loads(line))
+
+    def test_a_path_object_is_a_string_and_a_missing_tag_is_null(self):
+        line, = report.json_lines([Finding(None, Path('a.md'), 'message',
+                                           review=True)])
+        entry = json.loads(line)
+        self.assertEqual(entry['path'], 'a.md')
+        self.assertIsNone(entry['tag'])
+        self.assertTrue(entry['review'])
+
+
 class AtLine(unittest.TestCase):
     def test_counts_newlines_before_the_offset(self):
         text = 'one\ntwo\nthree\n'
@@ -180,9 +203,42 @@ class Runs(unittest.TestCase):
         self.assertTrue(out.startswith('BROKEN LINK  page.md:7: '), out)
 
     def test_an_unknown_format_is_a_usage_error(self):
-        code, out = self.run_cli('links', '--format=json')
+        code, out = self.run_cli('links', '--format=yaml')
         self.assertEqual(code, 2)
-        self.assertIn('auto, lines or grouped', out)
+        self.assertIn('auto, lines, grouped or json', out)
+
+    def test_json_format_prints_one_object_per_finding(self):
+        code, out = self.run_cli('links', '--format=json')
+        self.assertEqual(code, 1, out)
+        entry, = (json.loads(line) for line in out.splitlines())
+        self.assertEqual(entry['tag'], 'BROKEN LINK')
+        self.assertEqual(entry['path'], 'page.md:7')
+        self.assertFalse(entry['review'])
+
+    def test_json_format_keeps_early_errors_off_stdout(self):
+        for argv in (('--format=json', 'check', '--bogus'),
+                     ('--format', 'json', '--config', 'missing.toml')):
+            with self.subTest(argv=argv):
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    code, out = self.run_cli(*argv)
+                self.assertEqual(code, 2)
+                self.assertEqual(out, '')
+                self.assertTrue(err.getvalue())
+
+    def test_json_format_puts_the_status_lines_on_stderr(self):
+        # A run whose findings are REVIEW only says so on stderr (issue
+        # 217), while stdout holds nothing but the JSON objects.
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            code, out = self.run_cli('paths', '--format=json')
+        self.assertEqual(code, 0)
+        entry, = (json.loads(line) for line in out.splitlines())
+        self.assertTrue(entry['review'])
+        self.assertIn('not failing on those alone', err.getvalue())
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            code, out = self.run_cli('paths', '--format=json',
+                                     '--fail-on-review')
+        self.assertEqual(code, 1)
+        self.assertIn('REVIEW findings fail this run', err.getvalue())
 
     def test_fail_on_review_fails_a_run_that_has_only_review_findings(self):
         # Outside git, `paths` reports a REVIEW finding (issue 219), which
@@ -213,6 +269,9 @@ class Runs(unittest.TestCase):
                 self.assertEqual(
                     self.run_cli(name, '--format=lines')[0],
                     self.run_cli(name, '--format=grouped')[0])
+                self.assertEqual(
+                    self.run_cli(name, '--format=lines')[0],
+                    self.run_cli(name, '--format=json')[0])
 
 
 if __name__ == '__main__':
