@@ -197,6 +197,7 @@ class Runs(unittest.TestCase):
                 self.assertEqual(code, 1, out)
                 self.assertIn('REVIEW findings fail this run '
                               '(--fail-on-review)', out)
+                self.assertNotIn('Passed:', out)
 
     def test_fail_on_review_leaves_other_runs_alone(self):
         code, out = self.run_cli('checks', '--fail-on-review')

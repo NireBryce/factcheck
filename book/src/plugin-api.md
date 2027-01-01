@@ -68,7 +68,7 @@ have it return its own tuples or strings, and convert them to `Finding`
 objects in the plugin.
 
 Pass `review=True` to `Finding` when the check can be wrong; that makes
-it a REVIEW finding, which never fails a run. Pass `see='...'` to attach
+it a REVIEW finding, which does not fail a run by itself. Pass `see='...'` to attach
 advice, which the run prints once after the findings.
 [Writing a plugin](../../wiki/guides/writing-a-plugin.md) covers both.
 

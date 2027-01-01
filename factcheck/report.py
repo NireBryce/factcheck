@@ -50,7 +50,7 @@ def lines(findings):
     return [*map(str, findings), *see_lines(findings)]
 
 
-def grouped(findings, width, color, finished=True):
+def grouped(findings, width, color, finished=True, fail_review=False):
     """The findings by file, the advice, and a closing count. `finished` is
     False when a check could not run, so the run has not passed."""
     out = []
@@ -67,7 +67,7 @@ def grouped(findings, width, color, finished=True):
         for text, tags in advice.items():
             out += _wrap(f"{', '.join(tags)}: {text}", width, '  ', '    ')
         out.append('')
-    return [*out, _count(findings, color, finished)]
+    return [*out, _count(findings, color, finished, fail_review)]
 
 
 def _location(path):
@@ -132,7 +132,7 @@ def _paint(text, code, color):
     return f'{code}{text}{RESET}' if color else text
 
 
-def _count(findings, color, finished):
+def _count(findings, color, finished, fail_review):
     hard = [finding for finding in findings if not finding.review]
     counted = hard or findings
     review = len(findings) - len(hard)
@@ -140,7 +140,8 @@ def _count(findings, color, finished):
     number = f"{len(counted)} finding{'s' * (len(counted) != 1)}"
     where = f"in {files} file{'s' * (files != 1)}"
     if not hard:
-        passed = 'Passed: ' if finished else ''
-        return _paint(f'{passed}{number} to review {where}', YELLOW, color)
+        verdict = 'Failed: ' if fail_review else 'Passed: '
+        return _paint(f"{verdict if finished else ''}{number} to review "
+                      f"{where}", RED if fail_review else YELLOW, color)
     more = f', and {review} more to review' if review else ''
     return _paint(f'Failed: {number} {where}{more}', RED, color)

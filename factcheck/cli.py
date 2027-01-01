@@ -205,7 +205,8 @@ def _report(cmd, findings, no_git, layout, out, fail_on_review=False):
     REVIEW finding exit 1."""
     is_grouped = layout == 'grouped' and bool(findings)
     printed = (report.grouped(findings, report.terminal_width(),
-                              report.use_color(out), finished=not no_git)
+                              report.use_color(out), finished=not no_git,
+                              fail_review=fail_on_review)
                if is_grouped else report.lines(findings))
     for line in printed:
         out.write(line + '\n')

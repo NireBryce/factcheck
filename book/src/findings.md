@@ -33,8 +33,9 @@ present, so they are not missed. Every other finding is a hard finding and
 makes the run exit with status 1. A repository that wants REVIEW findings
 to fail a run, such as a CI job that gates on them, passes the global
 option `--fail-on-review`: a run that printed any REVIEW finding then
-exits with status 1, and says that the flag failed it. A run with no
-findings still exits 0.
+exits with status 1. When the REVIEW findings are the only reason, the run
+says that the flag failed it. Exit status 2 still takes precedence, and a
+run with no findings still exits 0.
 
 ## Exit status 2
 
