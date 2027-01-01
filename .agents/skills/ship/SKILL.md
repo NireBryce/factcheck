@@ -314,13 +314,18 @@ merge.
 
 ## In a cloud session
 
-In a cloud session `gh` can only read. The proxy answers HTTP 403 to
-any PR write, to branch deletion (`gh api -X DELETE`,
-`git push --delete`), and to reads of repositories not attached to the
-session. Create, retarget and merge PRs with the GitHub MCP tools
-instead. For the branch deletion, tell the user it was refused and ask
-them to delete the branch themselves or turn on GitHub's "automatically
-delete head branches" setting. Don't retry.
+In a cloud session, the `gh pr` and `gh issue` commands (`gh pr create`,
+`gh pr merge`, `gh issue list`), which use GraphQL, and changes to a
+repository's settings are refused with HTTP 403. The REST calls of
+`gh api` work: PR #183 was opened and merged with `gh api` from a cloud
+session on 2026-12-24. `scripts/ship.py` runs `gh pr` in its `pr`,
+`ready` and `land` commands, so those fail there too; run those steps by
+hand with `gh api` on `/repos/<owner>/<repo>/pulls` instead, or with the
+GitHub MCP tools. The proxy still answers 403 to branch deletion
+(`gh api -X DELETE`, `git push --delete`), and to reads of repositories
+not attached to the session. For the branch deletion, tell the user it
+was refused and ask them to delete the branch themselves or turn on
+GitHub's "automatically delete head branches" setting. Don't retry.
 
 ## See also
 
