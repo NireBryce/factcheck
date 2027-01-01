@@ -247,6 +247,7 @@ class Tools(Tree):
         code, out = self.run_cli('pin-gen', 'docs/p.md', '--id', 't',
                                  '--portal', 'demo', '--write')
         self.assertEqual(code, 0, out)
+        self.assertTrue(out.split('[[pins]]')[1].isascii(), out)
         code, out = self.run_cli('pins')
         self.assertEqual(code, 0, out)
 

@@ -115,10 +115,16 @@ def _first_line(lines):
 
 
 def _toml_string(value):
-    """`value` as a TOML basic string. JSON's escapes are TOML's, except that
-    JSON writes a character above U+FFFF as a surrogate pair, which TOML
-    refuses, and leaves DEL unescaped, which TOML refuses too."""
-    return json.dumps(value, ensure_ascii=False).replace('\x7f', '\\u007f')
+    """`value` as an ASCII TOML basic string, so that any terminal can print
+    it. JSON's escapes are TOML's, except that JSON writes a character above
+    U+FFFF as a surrogate pair and leaves DEL as it is, and TOML refuses
+    both, so those two are escaped here."""
+    escaped = ''.join(
+        f'\\U{ord(char):08x}' if ord(char) > 0xFFFF
+        else '\\u007f' if char == '\x7f'
+        else json.dumps(char)[1:-1]
+        for char in value)
+    return f'"{escaped}"'
 
 
 def _toml_block(pin):
