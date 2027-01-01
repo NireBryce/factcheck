@@ -314,18 +314,28 @@ merge.
 
 ## In a cloud session
 
-In a cloud session, the `gh pr` and `gh issue` commands (`gh pr create`,
-`gh pr merge`, `gh issue list`), which use GraphQL, and changes to a
-repository's settings are refused with HTTP 403. The REST calls of
-`gh api` work: PR #183 was opened and merged with `gh api` from a cloud
-session on 2026-12-24. `scripts/ship.py` runs `gh pr` in its `pr`,
-`ready` and `land` commands, so those fail there too; run those steps by
-hand with `gh api` on `/repos/<owner>/<repo>/pulls` instead, or with the
-GitHub MCP tools. The proxy still answers 403 to branch deletion
-(`gh api -X DELETE`, `git push --delete`), and to reads of repositories
-not attached to the session. For the branch deletion, tell the user it
-was refused and ask them to delete the branch themselves or turn on
-GitHub's "automatically delete head branches" setting. Don't retry.
+In a cloud session on 2026-12-24, the proxy answered HTTP 403 to every `gh`
+command that uses GraphQL, such as `gh pr create`, `gh pr merge` and
+`gh issue list`, and to a change to the repository's settings. `gh api`
+could still write pull requests through the REST API: PR #183 was opened
+and merged that way in that session.
+
+`scripts/ship.py` runs `gh pr` in its `pr`, `ready` and `land` commands, so
+those likely fail there too (not run as of 2026-12-31). Do those steps with
+the GitHub MCP tools or with `gh api`, and keep the checks that steps 2 to 4
+describe. Merge only the commit you showed the user:
+
+```sh
+gh api -X POST repos/NireBryce/factcheck/pulls -f base=experimental -f head=<branch> -f title="<title>" -F body=@<body-file>
+gh api -X PATCH repos/NireBryce/factcheck/pulls/<n> -f base=experimental   # retarget
+gh api -X PUT repos/NireBryce/factcheck/pulls/<n>/merge -f merge_method=merge -f sha=<headRefOid>
+```
+
+As recorded on 2026-11-07, the proxy also answers 403 to branch deletion
+(`gh api -X DELETE`, `git push --delete`), and to reads of repositories not
+attached to the session. For the branch deletion, tell the user it was
+refused and ask them to delete the branch themselves or turn on GitHub's
+"automatically delete head branches" setting. Don't retry.
 
 ## See also
 
