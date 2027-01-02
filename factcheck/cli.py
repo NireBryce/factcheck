@@ -71,6 +71,31 @@ global options:
                        terminal and lines everywhere else
 """
 
+# Help for `check` and `checks`, the two commands that are neither a
+# check, a fixer nor a pin tool; `_help` prints each instead of the
+# general USAGE, which a bare `factcheck --help` still prints.
+COMMAND_HELP = {
+    'check': (
+        "usage: factcheck [global options] check [repo-root]\n"
+        "check: run every check the config turns on, in registered "
+        "order, over the repository at the optional repo-root argument "
+        "or --root (default: the current directory); a bare `factcheck` "
+        "runs it. A fixer is never part of the run, and --skip and "
+        "[checks] disabled leave named checks out. Exit 0 with no "
+        "findings or only REVIEW findings, 1 on a hard finding (also "
+        "with --fail-on-review), 2 when a check could not run or the "
+        "config is bad. To run one check, name it: `factcheck "
+        "<check-name>` (`factcheck checks` lists them).\n"),
+    'checks': (
+        "usage: factcheck [global options] checks\n"
+        "checks: list every registered check, built-in and plugin, one "
+        "per line, each with the capabilities it needs and, for a "
+        "bundled one, whether the config turns it on; then one line "
+        "naming the fixers. The config is the one at --root (default: "
+        "the current directory), or the --config file.\n"),
+}
+
+
 def _capability_skips():
     """{name: capability} for checks whose capability isn't available."""
     skips = {}
@@ -327,8 +352,8 @@ def _help(cmd, out):
         if registry.CHECKS[cmd].bundled:
             out.write(_bundled_hint(cmd) + '\n')
         return 0
-    if cmd in ('check', 'checks'):
-        out.write(USAGE)
+    if cmd in COMMAND_HELP:
+        out.write(COMMAND_HELP[cmd])
         return 0
     out.write(f"unknown command {cmd!r} -- try `factcheck checks`\n")
     return 2
