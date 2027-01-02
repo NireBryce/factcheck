@@ -35,6 +35,22 @@ class Help(unittest.TestCase):
         self.assertIn('links [repo-root]', out)
         self.assertIn('links: every relative markdown link', out)
 
+    def test_check_help_is_its_own_text(self):
+        rc, out = run('check', '--help')
+        self.assertEqual(rc, 0)
+        self.assertTrue(
+            out.startswith('usage: factcheck [global options] check'))
+        self.assertIn('run every check the config turns on', out)
+        self.assertNotIn('commands:', out)  # not the general usage block
+
+    def test_checks_help_is_its_own_text(self):
+        rc, out = run('checks', '--help')
+        self.assertEqual(rc, 0)
+        self.assertTrue(
+            out.startswith('usage: factcheck [global options] checks'))
+        self.assertIn('naming the fixers', out)
+        self.assertNotIn('commands:', out)  # not the general usage block
+
     def test_flag_position_does_not_matter(self):
         self.assertEqual(run('--help', 'links'), run('links', '--help'))
 
